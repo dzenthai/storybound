@@ -304,6 +304,19 @@ A second event on `entity_killed` with `"by_anyone": true` and the same selector
 `{ "type": "entities", "entity": { "tag": "night_raider" }, "radius": 64, "max": 0 }`: when the last raider is
 gone, it removes the waypoint and pays the player.
 
+A kill only reaches players near it. If the last raiders can die while the player is far away (killed by an iron golem
+or a fellow NPC while the player respawns after dying, or by another mob), no kill is ever counted for that player and
+a quest waiting for one is stuck. Then finish it by a state that is checked every second instead: a trigger that
+announces where the player is, such as `structure_entered` or `area_entered`, with the same `entities` condition
+around the player. The objective counts as soon as the player is back in the place and none are left, whoever killed
+them:
+
+```json
+{ "text": "mypack.quest.raid.drive",
+  "trigger": { "type": "structure_entered", "structure": "#minecraft:village" },
+  "conditions": [ { "type": "entities", "entity": { "tag": "night_raider" }, "radius": 96, "max": 0 } ] }
+```
+
 To build a sequence such as "a cutscene plays, five seconds later Kairen appears, then he speaks", use one story event
 on `cutscene_finished` with a `wait` and a `spawn_entity`, and start the dialogue or quest that follows from there.
 

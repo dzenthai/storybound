@@ -86,7 +86,9 @@ has to be a `pos`. The steps lie at the points' own heights, on any ground.
 
 **A creature's tracks.** With `"trace": {}` and a target that finds a creature (`entity`, `nearest`, `npc` or
 `boss`), the trail is the creature's real steps of the last five minutes: where it walked, with its turns and loops.
-Fresh steps near it give motes often, old ones seldom. Steps show only on ground that takes tracks, such as earth,
+Steps are only recorded while the trail is shown to a player, so show it from the moment the creature appears, not
+from the stage where the player starts to follow it: a creature spawned a stage earlier would otherwise leave no steps
+until then, and its trail would start where it stands. Fresh steps near it give motes often, old ones seldom. Steps show only on ground that takes tracks, such as earth,
 sand, snow or gravel, so they break off on stone. A creature that flies or swims leaves none.
 
 ```json

@@ -49,6 +49,15 @@ public final class ConfigTexts {
         public Texts(String sourceLanguage, Map<String, Map<String, String>> translations, Map<String, Map<ResourceLocation, String>> documents) {
             this(sourceLanguage, translations, documents, translations.getOrDefault(sourceLanguage, Map.of()), documents.getOrDefault(sourceLanguage, Map.of()));
         }
+
+        /** Whether {@code language} has any non-blank translation or long text in this story. */
+        public boolean hasContent(String language) {
+            String code = language.toLowerCase(java.util.Locale.ROOT);
+            if (translations.getOrDefault(code, Map.of()).values().stream().anyMatch(v -> v != null && !v.isBlank())) {
+                return true;
+            }
+            return documents.getOrDefault(code, Map.of()).values().stream().anyMatch(v -> v != null && !v.isBlank());
+        }
         public static final Texts EMPTY = new Texts(ProjectSettings.DEFAULT_SOURCE, Map.of(), Map.of());
         private static final StreamCodec<ByteBuf, String> LONG_STRING = ByteBufCodecs.stringUtf8(MAX_TEXT);
         private static final StreamCodec<ByteBuf, Map<String, String>> TRANSLATIONS = ByteBufCodecs.map(HashMap::new, LONG_STRING, LONG_STRING);

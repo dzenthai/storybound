@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.client;
 
+import dev.dzenthai.storybound.client.scene.ClientScene;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -60,11 +61,23 @@ public final class ScreenFadeOverlay {
         if (minecraft.player != null && minecraft.player.isDeadOrDying()) {
             clear();
         }
-        float alpha = alpha(Util.getMillis());
-        if (alpha <= 0) {
+        float overlayAlpha = alpha(Util.getMillis());
+        float transitionAlpha = ClientScene.transitionFadeAlpha(deltaTracker.getGameTimeDeltaPartialTick(true));
+        if (overlayAlpha <= 0 && transitionAlpha <= 0) {
             return;
         }
-        int a = Math.min(255, Math.round(alpha * 255));
-        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (a << 24) | color);
+        if (color == 0) {
+            int a = Math.min(255, Math.round(Math.max(overlayAlpha, transitionAlpha) * 255));
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), a << 24);
+            return;
+        }
+        if (overlayAlpha > 0) {
+            int a = Math.min(255, Math.round(overlayAlpha * 255));
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (a << 24) | color);
+        }
+        if (transitionAlpha > 0) {
+            int a = Math.min(255, Math.round(transitionAlpha * 255));
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), a << 24);
+        }
     }
 }

@@ -100,6 +100,11 @@ final class Catalog {
     private @Nullable Callback callback;
     /** What the field holds now: marked in the list, and {@link #CLEAR} offered over it. */
     private @Nullable String selected;
+    /** Entries already added/active (e.g. a story's languages): highlighted green with a check mark. */
+    private Set<String> marked = Set.of();
+    /** Subset of {@link #marked} entries that can be removed via an inline ✕ button on the row. */
+    private Set<String> removable = Set.of();
+    private @Nullable java.util.function.Consumer<Entry> onRemove;
 
     boolean isOpen() {
         return open;
@@ -142,8 +147,29 @@ final class Catalog {
 
     /** A list made by the caller: logic types, story nodes, a dialogue's nodes. */
     void openList(Component title, List<Entry> list, Callback callback) {
+        openList(title, list, Set.of(), callback);
+    }
+
+    /** A list made by the caller, with {@code marked} ids highlighted green as already chosen. */
+    void openList(Component title, List<Entry> list, Set<String> marked, Callback callback) {
+        openList(title, list, marked, Set.of(), callback, null);
+    }
+
+    /** A list with green {@code marked} ids and an inline ✕ button for {@code removable} ids (keeps the window open). */
+    void openList(Component title, List<Entry> list, Set<String> marked, Set<String> removable,
+                  Callback callback, @Nullable java.util.function.Consumer<Entry> onRemove) {
         show(title, Kind.LIST, callback);
         this.entries = List.copyOf(list);
+        this.marked = Set.copyOf(marked);
+        this.removable = Set.copyOf(removable);
+        this.onRemove = onRemove;
+    }
+
+    /** Replaces the open list's rows and markers without resetting the search box or scroll. */
+    void updateList(List<Entry> list, Set<String> marked, Set<String> removable) {
+        this.entries = List.copyOf(list);
+        this.marked = Set.copyOf(marked);
+        this.removable = Set.copyOf(removable);
     }
 
     private void show(Component title, Kind kind, Callback callback) {
@@ -154,6 +180,9 @@ final class Catalog {
         this.kind = kind;
         this.scroll = 0;
         this.selected = null;
+        this.marked = Set.of();
+        this.removable = Set.of();
+        this.onRemove = null;
     }
 
     void close() {
@@ -300,7 +329,7 @@ final class Catalog {
         scroll = Mth.clamp(scroll, 0, Math.max(0, shown.size() - rows()));
         graphics.fill(left + 6, listTop - 1, left + WIDTH - 6, top + HEIGHT - 6, DevUi.BACKGROUND);
         if (shown.isEmpty()) {
-            graphics.drawString(font, DevUi.text("catalog.empty"), left + 14, listTop + 12, DevUi.MUTED, false);
+            graphics.drawString(font, DevUi.text(kind == Kind.LIST ? "catalog.empty_list" : "catalog.empty"), left + 14, listTop + 12, DevUi.MUTED, false);
             return;
         }
         for (int i = 0; i < rows() && scroll + i < shown.size(); i++) {
@@ -316,31 +345,50 @@ final class Catalog {
                 continue;
             }
             boolean canPreview = (kind == Kind.SOUND || kind == Kind.MUSIC) && !entry.id().equals(CLEAR) && !entry.id().startsWith(PROBLEM);
-            int playX = left + WIDTH - 26;
-            boolean hoverPlay = canPreview && DevUi.inside(mouseX, mouseY, playX, y, 18, ROW_H);
+            boolean canRemove = onRemove != null && removable.contains(entry.id());
+            boolean hasAction = canPreview || canRemove;
+            int actionX = left + WIDTH - 26;
+            boolean hoverAction = hasAction && DevUi.inside(mouseX, mouseY, actionX, y, 18, ROW_H);
             boolean hover = DevUi.inside(mouseX, mouseY, left + 8, y, WIDTH - 16, ROW_H);
             boolean chosen = entry.id().equals(selected);
-            if (hover || chosen) {
+            boolean isMarked = marked.contains(entry.id());
+            if (isMarked) {
+                graphics.fill(left + 7, y, left + WIDTH - 7, y + ROW_H - 1, hover ? 0xFF2E4326 : 0xFF21301B);
+                graphics.fill(left + 7, y, left + 9, y + ROW_H - 1, DevUi.GOOD);
+            } else if (hover || chosen) {
                 graphics.fill(left + 7, y, left + WIDTH - 7, y + ROW_H - 1, DevUi.ROW_SELECTED);
+                if (chosen) {
+                    graphics.fill(left + 7, y, left + 9, y + ROW_H - 1, DevUi.ACCENT);
+                }
             }
-            if (chosen) {
-                graphics.fill(left + 7, y, left + 9, y + ROW_H - 1, DevUi.ACCENT);
+            if (entry.icon().isEmpty()) {
+                if (isMarked) {
+                    graphics.drawString(font, "✔", left + 13, y + 5, DevUi.GOOD, false);
+                }
+            } else {
+                graphics.pose().pushPose();
+                // Keep modal item icons behind tooltips (renderItem adds +150 Z internally).
+                graphics.pose().translate(0, 0, -140);
+                graphics.renderItem(entry.icon(), left + 10, y + 1);
+                graphics.pose().popPose();
             }
-            graphics.pose().pushPose();
-            // Keep modal item icons behind tooltips (renderItem adds +150 Z internally).
-            graphics.pose().translate(0, 0, -140);
-            graphics.renderItem(entry.icon(), left + 10, y + 1);
-            graphics.pose().popPose();
-            String label = font.plainSubstrByWidth(entry.label(), canPreview ? 140 : 155);
-            graphics.drawString(font, label, left + 30, y + 5, (hover && !hoverPlay) ? DevUi.WARN : chosen ? DevUi.ACCENT : entry.id().equals(CLEAR) ? DevUi.MUTED : DevUi.TEXT, false);
-            String id = font.plainSubstrByWidth(entry.id(), canPreview ? 102 : 118);
-            graphics.drawString(font, id, (canPreview ? playX - 4 : left + WIDTH - 12) - font.width(id), y + 5, DevUi.MUTED, false);
+            String id = font.plainSubstrByWidth(entry.id(), hasAction ? 102 : 118);
+            int idRight = hasAction ? actionX - 4 : left + WIDTH - 12;
+            int maxLabelW = Math.max(120, idRight - font.width(id) - 8 - (left + 30));
+            String label = font.plainSubstrByWidth(entry.label(), maxLabelW);
+            int labelColor = (hover && !hoverAction) ? DevUi.WARN : isMarked ? DevUi.GOOD : chosen ? DevUi.ACCENT : entry.id().equals(CLEAR) ? DevUi.MUTED : DevUi.TEXT;
+            graphics.drawString(font, label, left + 30, y + 5, labelColor, false);
+            graphics.drawString(font, id, idRight - font.width(id), y + 5, isMarked ? DevUi.GOOD : DevUi.MUTED, false);
             if (canPreview) {
                 boolean active = DevSoundPreview.isPlaying(entry.id());
-                graphics.fill(playX, y + 1, playX + 16, y + ROW_H - 2, hoverPlay ? DevUi.ROW_HOVER : DevUi.CARD);
-                DevUi.frame(graphics, playX, y + 1, 16, ROW_H - 3, hoverPlay || active ? DevUi.ACCENT : DevUi.CARD_EDGE);
-                DevIcons.draw(graphics, active ? "stop" : "play", playX + 3, y + (ROW_H - DevIcons.SIZE) / 2,
-                        active ? DevUi.ACCENT : hoverPlay ? DevUi.WARN : DevUi.LABEL);
+                graphics.fill(actionX, y + 1, actionX + 16, y + ROW_H - 2, hoverAction ? DevUi.ROW_HOVER : DevUi.CARD);
+                DevUi.frame(graphics, actionX, y + 1, 16, ROW_H - 3, hoverAction || active ? DevUi.ACCENT : DevUi.CARD_EDGE);
+                DevIcons.draw(graphics, active ? "stop" : "play", actionX + 3, y + (ROW_H - DevIcons.SIZE) / 2,
+                        active ? DevUi.ACCENT : hoverAction ? DevUi.WARN : DevUi.LABEL);
+            } else if (canRemove) {
+                graphics.fill(actionX, y + 1, actionX + 16, y + ROW_H - 2, hoverAction ? 0xFF4A2018 : DevUi.CARD);
+                DevUi.frame(graphics, actionX, y + 1, 16, ROW_H - 3, hoverAction ? DevUi.BAD : DevUi.CARD_EDGE);
+                graphics.drawString(font, "✕", actionX + 5, y + 5, hoverAction ? DevUi.BAD : DevUi.MUTED, false);
             }
         }
     }
@@ -364,6 +412,11 @@ final class Catalog {
                         && !entry.id().equals(CLEAR) && !entry.id().startsWith(PROBLEM);
                 if (canPreview && DevUi.inside(mouseX, mouseY, left + WIDTH - 26, rowY, 18, ROW_H)) {
                     DevSoundPreview.toggle(entry.id());
+                    return true;
+                }
+                boolean canRemove = onRemove != null && removable.contains(entry.id());
+                if (canRemove && DevUi.inside(mouseX, mouseY, left + WIDTH - 26, rowY, 18, ROW_H)) {
+                    onRemove.accept(entry);
                     return true;
                 }
                 if (pickable(entry)) {

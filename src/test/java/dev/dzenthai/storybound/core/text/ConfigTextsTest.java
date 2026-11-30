@@ -1,6 +1,7 @@
 package dev.dzenthai.storybound.core.text;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.dzenthai.storybound.core.data.ValidationIssue;
@@ -60,6 +61,19 @@ class ConfigTextsTest {
         assertEquals(texts, decoded);
         assertTrue(decoded.documents().get("en_us").get(ResourceLocation.fromNamespaceAndPath("mypack", "long")).length() == 100_000,
                 "long texts are not cut at the usual string limit");
+    }
+
+    @Test
+    void detectsWhetherALanguageHasAnyContent() throws IOException {
+        write("lang/en_us.json", "{ \"k\": \"Hello\" }");
+        write("lang/de_de.json", "{ \"k\": \"   \" }");
+        write("texts/fr_fr/mypack/note.sbt", "Bonjour");
+        ConfigTexts.Texts texts = ConfigTexts.load(root, new ArrayList<>());
+
+        assertTrue(texts.hasContent("en_us"), "non-blank translation counts as content");
+        assertTrue(texts.hasContent("FR_FR"), "non-blank document counts as content (case-insensitive)");
+        assertFalse(texts.hasContent("de_de"), "blank-only translation does not block removing the language");
+        assertFalse(texts.hasContent("es_es"), "language with no files has no content");
     }
 
     private void write(String relative, String content) throws IOException {

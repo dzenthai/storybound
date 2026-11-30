@@ -1189,25 +1189,37 @@ public final class ScenePreview extends Screen implements Catalog.Host {
         return -1;
     }
 
-    /** How black the screen is at the scene's second: a fade around the cut into a shot that fades in. */
+    /** How black the screen is at the scene's second: matches {@link dev.dzenthai.storybound.client.scene.ClientScene#transitionFadeAlpha}. */
     private double sceneFade(double at) {
         double start = 0;
+        double max = 0;
+        double firstHold = 0.05;
+        double holdHalf = 0.075;
         for (int i = 0; i < shots().size(); i++) {
             if (talk(i)) {
                 continue;
             }
             if (transition(i).equals("fade")) {
-                double distance = Math.abs(at - start);
-                if (start == 0 && at < FADE) {
-                    return 1 - at / FADE;
+                double alpha = 0;
+                if (start == 0) {
+                    if (at <= firstHold) {
+                        alpha = 1;
+                    } else if (at < firstHold + FADE) {
+                        alpha = 1 - (at - firstHold) / FADE;
+                    }
+                } else {
+                    double distance = Math.abs(at - start);
+                    if (distance <= holdHalf) {
+                        alpha = 1;
+                    } else if (distance < holdHalf + FADE) {
+                        alpha = 1 - (distance - holdHalf) / FADE;
+                    }
                 }
-                if (start > 0 && distance < FADE) {
-                    return 1 - distance / FADE;
-                }
+                max = Math.max(max, alpha);
             }
             start += seconds(i);
         }
-        return 0;
+        return max;
     }
 
     /** The camera this frame, as the view shows it. */

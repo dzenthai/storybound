@@ -1,6 +1,7 @@
 package dev.dzenthai.storybound.client.scene;
 
 import dev.dzenthai.storybound.client.camera.SceneCamera;
+import dev.dzenthai.storybound.module.scene.SceneDefinition;
 import dev.dzenthai.storybound.network.ScenePayloads;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -20,6 +21,12 @@ public final class ClientScene {
     private static final int OVERRUN = 100;
     /** Duration of the smooth letterbox bar slide-in and slide-out, in ticks (~300 ms). */
     static final double LETTERBOX_EASE_TICKS = 6.0;
+    /** Fade ramp on each side of a {@code fade} shot transition, in ticks (0.4 s). */
+    static final double TRANSITION_FADE_TICKS = 8.0;
+    /** Guaranteed solid-black padding on each side of the shot cut so frame N never leaks into N+1 (1.5 ticks each side = 150 ms). */
+    static final double TRANSITION_HOLD_HALF = 1.5;
+    /** Solid-black hold at tick 0 when shot 0 opens with a {@code fade} transition, so frame 0 never flashes. */
+    static final double TRANSITION_FIRST_HOLD = 1.0;
 
     private static int session = -1;
     private static boolean letterbox;
@@ -271,6 +278,52 @@ public final class ClientScene {
     /** How much of the line shows (0 to 1): it fades in over its first ticks and out over its last, as the caption does. */
     static float lineAlpha(float partialTick) {
         return fadeAlpha(tick + partialTick, lineFrom, lineUntil);
+    }
+
+    /**
+     * Opacity (0 to 1) of the automatic fade-to-black transitions between shots, evaluated on the exact same client
+     * clock ({@link #time(float)}) that {@link SceneCamera} uses to switch shots — so server/chunk lag or frame
+     * hitches can never desync the black hold from the cut.
+     */
+    public static float transitionFadeAlpha(float partialTick) {
+        if (!framing() || shots.isEmpty()) {
+            return 0f;
+        }
+        return transitionFadeAlpha(time(partialTick), shots);
+    }
+
+    static float transitionFadeAlpha(double now, List<ScenePayloads.Shot> list) {
+        int fadeOrdinal = SceneDefinition.Transition.FADE.ordinal();
+        double max = 0.0;
+        for (ScenePayloads.Shot shot : list) {
+            if (shot.transition() != fadeOrdinal) {
+                continue;
+            }
+            int start = shot.start();
+            double alpha;
+            if (start <= 0) {
+                if (now <= TRANSITION_FIRST_HOLD) {
+                    alpha = 1.0;
+                } else if (now < TRANSITION_FIRST_HOLD + TRANSITION_FADE_TICKS) {
+                    alpha = 1.0 - (now - TRANSITION_FIRST_HOLD) / TRANSITION_FADE_TICKS;
+                } else {
+                    alpha = 0.0;
+                }
+            } else {
+                double distance = Math.abs(now - start);
+                if (distance <= TRANSITION_HOLD_HALF) {
+                    alpha = 1.0;
+                } else if (distance < TRANSITION_HOLD_HALF + TRANSITION_FADE_TICKS) {
+                    alpha = 1.0 - (distance - TRANSITION_HOLD_HALF) / TRANSITION_FADE_TICKS;
+                } else {
+                    alpha = 0.0;
+                }
+            }
+            if (alpha > max) {
+                max = alpha;
+            }
+        }
+        return (float) Math.clamp(max, 0.0, 1.0);
     }
 
     /**

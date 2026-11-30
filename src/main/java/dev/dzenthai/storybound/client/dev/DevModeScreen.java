@@ -8,10 +8,13 @@ import dev.dzenthai.storybound.core.story.StoryLinks.NodeKey;
 import dev.dzenthai.storybound.core.story.StoryRenames;
 import dev.dzenthai.storybound.module.document.DocumentDefinition;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,9 +26,11 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.LanguageInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -109,7 +114,6 @@ public class DevModeScreen extends Screen implements Catalog.Host {
     private int menuX;
     private int menuY;
     private boolean languageOpen;
-    private @Nullable EditBox languageBox;
     private Component languageError = Component.empty();
     /**
      * The modal window shows the story's namespace instead of a new language: first its box, then, after a change, the
@@ -232,7 +236,6 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         // A removed text box must not keep the keyboard (Delete would go nowhere, snapshots would wait forever).
         setFocused(null);
         clearWidgets();
-        languageBox = null;
         if (catalog.isOpen()) {
             catalog.addWidgets(this);
             return;
@@ -250,11 +253,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
             return;
         }
         if (languageOpen) {
-            if (namespaceWindow) {
-                addNamespaceWidgets();
-            } else {
-                addLanguageWidgets();
-            }
+            addNamespaceWidgets();
             return;
         }
         addTopBar();
@@ -476,11 +475,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
                 }
             }));
         }
-        items.add(MenuItem.of(Component.literal("+ ").append(DevUi.text("top.menu.language")), () -> {
-            languageOpen = true;
-            languageError = Component.empty();
-            rebuild();
-        }));
+        items.add(MenuItem.of(Component.literal("+ ").append(DevUi.text("top.menu.language")), this::openLanguagePicker));
         return items;
     }
 
@@ -630,37 +625,107 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         return (height - LANGUAGE_H) / 2;
     }
 
-    private void addLanguageWidgets() {
-        int left = languageLeft();
-        int top = languageTop();
-        add(Button.builder(Component.literal("✕"), b -> closeLanguage()).bounds(left + LANGUAGE_W - 22, top + 4, 18, 16).build());
-        languageBox = new EditBox(font, left + 16, top + 34, 208, 18, DevUi.text("language.code"));
-        languageBox.setMaxLength(16);
-        languageBox.setHint(DevUi.text("language.code_hint"));
-        add(languageBox);
-        focus(languageBox);
-        add(Button.builder(DevUi.text("language.add"), b -> addLanguage()).bounds(left + 16, top + 60, 100, 20).build());
-        add(Button.builder(DevUi.text("cancel"), b -> closeLanguage()).bounds(left + 124, top + 60, 100, 20).build());
+    private record LanguageList(List<Catalog.Entry> entries, Set<String> added, Set<String> removable) {}
+
+    private LanguageList buildLanguageList() {
+        Set<String> added = new LinkedHashSet<>();
+        added.add(ClientDevStore.sourceLanguage().toLowerCase(Locale.ROOT));
+        for (String code : ClientDevStore.languages()) {
+            added.add(code.toLowerCase(Locale.ROOT));
+        }
+        Set<String> removable = new LinkedHashSet<>();
+        Map<String, LanguageInfo> available = minecraft.getLanguageManager().getLanguages();
+        List<Catalog.Entry> chosen = new ArrayList<>();
+        for (String code : added) {
+            chosen.add(languageEntry(code, available.get(code)));
+            if (ClientDevStore.canRemoveLanguage(code)) {
+                removable.add(code);
+            }
+        }
+        List<Catalog.Entry> rest = new ArrayList<>();
+        for (Map.Entry<String, LanguageInfo> entry : available.entrySet()) {
+            String code = entry.getKey().toLowerCase(Locale.ROOT);
+            if (!added.contains(code) && ConfigStorySource.isLanguageCode(code)) {
+                rest.add(languageEntry(code, entry.getValue()));
+            }
+        }
+        rest.sort(Comparator.comparing(Catalog.Entry::label, String.CASE_INSENSITIVE_ORDER));
+        List<Catalog.Entry> list = new ArrayList<>();
+        if (!chosen.isEmpty()) {
+            list.add(new Catalog.Entry(Catalog.SECTION + "added", DevUi.str("language.section_added"), ItemStack.EMPTY));
+            list.addAll(chosen);
+        }
+        if (!rest.isEmpty()) {
+            list.add(new Catalog.Entry(Catalog.SECTION + "all", DevUi.str("language.section_all"), ItemStack.EMPTY));
+            list.addAll(rest);
+        }
+        return new LanguageList(list, added, removable);
     }
 
-    private void addLanguage() {
-        if (languageBox == null) {
-            return;
+    /** Searchable list of Minecraft's languages; those already in the story come first, marked green, and empty ones can be removed. */
+    private void openLanguagePicker() {
+        LanguageList data = buildLanguageList();
+        catalog.openList(DevUi.text("language.title"), data.entries(), data.added(), data.removable(),
+                (kind, picked) -> pickLanguage(picked.id()), entry -> removeLanguage(entry.id()));
+        rebuild();
+    }
+
+    private static Catalog.Entry languageEntry(String code, @Nullable LanguageInfo info) {
+        if (info == null) {
+            return new Catalog.Entry(code, code, ItemStack.EMPTY);
         }
-        String code = languageBox.getValue().trim().toLowerCase(Locale.ROOT);
-        // The server takes only codes that are safe as file names; checking here explains the refusal.
+        String name = info.name();
+        String region = info.region();
+        String label = region != null && !region.isBlank() && !region.equalsIgnoreCase(name)
+                ? name + " (" + region + ")" : name;
+        return new Catalog.Entry(code, label, ItemStack.EMPTY);
+    }
+
+    private void pickLanguage(String rawCode) {
+        String code = rawCode.trim().toLowerCase(Locale.ROOT);
         if (!ConfigStorySource.isLanguageCode(code)) {
-            languageError = DevUi.text("language.invalid");
+            status(DevUi.text("language.invalid"), DevUi.BAD);
             return;
         }
         List<String> languages = new ArrayList<>(ClientDevStore.languages());
-        if (!languages.contains(code)) {
+        boolean isNew = languages.stream().noneMatch(lang -> lang.equalsIgnoreCase(code))
+                && !code.equalsIgnoreCase(ClientDevStore.sourceLanguage());
+        if (isNew) {
             languages.add(code);
+            ClientDevStore.setLanguagesLocal(languages);
             DevRequests.saveLanguages(ClientDevStore.sourceLanguage(), languages);
+            status(DevUi.text("status.language_added", code), DevUi.OK);
         }
-        languageOpen = false;
-        status(DevUi.text("status.language_added", code), DevUi.OK);
-        setLanguage(code);
+        if (!code.equalsIgnoreCase(ClientDevStore.activeLanguage())) {
+            view().saveEdits(this);
+            setLanguage(code);
+        } else {
+            rebuild();
+        }
+    }
+
+    private void removeLanguage(String rawCode) {
+        String code = rawCode.trim().toLowerCase(Locale.ROOT);
+        if (!ClientDevStore.canRemoveLanguage(code)) {
+            status(DevUi.text("language.cannot_remove", code), DevUi.BAD);
+            return;
+        }
+        List<String> languages = new ArrayList<>(ClientDevStore.languages());
+        languages.removeIf(lang -> lang.equalsIgnoreCase(code));
+        if (languages.stream().noneMatch(lang -> lang.equalsIgnoreCase(ClientDevStore.sourceLanguage()))) {
+            languages.addFirst(ClientDevStore.sourceLanguage());
+        }
+        ClientDevStore.clearPendingTranslations(code);
+        ClientDevStore.setLanguagesLocal(languages);
+        DevRequests.saveLanguages(ClientDevStore.sourceLanguage(), languages);
+        if (code.equalsIgnoreCase(ClientDevStore.activeLanguage())) {
+            setLanguage(ClientDevStore.sourceLanguage());
+        }
+        if (catalog.isOpen()) {
+            LanguageList updated = buildLanguageList();
+            catalog.updateList(updated.entries(), updated.added(), updated.removable());
+        }
+        status(DevUi.text("status.language_removed", code), DevUi.OK);
     }
 
     private void closeLanguage() {
@@ -761,18 +826,6 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         graphics.drawString(font, languageError, left + 16, top + 84, DevUi.ERROR, false);
     }
 
-    private void renderLanguageWindow(GuiGraphics graphics) {
-        int left = languageLeft();
-        int top = languageTop();
-        graphics.fill(0, 0, width, height, 0x88000000);
-        graphics.fill(left - 1, top - 1, left + LANGUAGE_W + 1, top + LANGUAGE_H + 1, DevUi.PANEL_EDGE);
-        graphics.fill(left, top, left + LANGUAGE_W, top + LANGUAGE_H, DevUi.PANEL);
-        graphics.fill(left, top, left + LANGUAGE_W, top + 24, DevUi.ROW_HOVER);
-        graphics.drawString(font, DevUi.text("language.title"), left + 8, top + 8, DevUi.ACCENT, false);
-        graphics.drawString(font, DevUi.text("language.code_label"), left + 16, top + 24, DevUi.HINT, false);
-        graphics.drawString(font, languageError, left + 16, top + 84, DevUi.ERROR, false);
-    }
-
     // --- drawing and input
 
     @Override
@@ -812,8 +865,6 @@ public class DevModeScreen extends Screen implements Catalog.Host {
                 finder.render(this, graphics, mouseX, mouseY);
             } else if (namespaceWindow) {
                 renderNamespaceWindow(graphics);
-            } else {
-                renderLanguageWindow(graphics);
             }
         }
         for (Renderable renderable : renderables) {
@@ -1047,9 +1098,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
                 return true;
             }
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                if (!namespaceWindow) {
-                    addLanguage();
-                } else if (namespaceMoveFrom == null) {
+                if (namespaceWindow && namespaceMoveFrom == null) {
                     saveNamespace();
                 }
                 return true;

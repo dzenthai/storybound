@@ -44,10 +44,14 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -291,8 +295,28 @@ public final class DevModeServer {
             return;
         }
         try {
-            StoryProjects.checkNamespace(ConfigStorySource.root(), root(player), namespace);
-            ProjectSettings.save(root(player), new ProjectSettings(sourceLanguage, languages, namespace));
+            Path projectRoot = root(player);
+            StoryProjects.checkNamespace(ConfigStorySource.root(), projectRoot, namespace);
+            ProjectSettings before = ProjectSettings.load(projectRoot);
+            ConfigTexts.Texts texts = ConfigTexts.load(projectRoot, new ArrayList<>());
+            String normalizedSource = sourceLanguage.toLowerCase(Locale.ROOT);
+            Set<String> kept = new LinkedHashSet<>();
+            for (String lang : languages) {
+                kept.add(lang.toLowerCase(Locale.ROOT));
+            }
+            kept.add(normalizedSource);
+            for (String previous : before.languages()) {
+                String code = previous.toLowerCase(Locale.ROOT);
+                if (!kept.contains(code)) {
+                    if (texts.hasContent(code)) {
+                        // Never drop a language that already has translations or long texts.
+                        kept.add(code);
+                    } else {
+                        Files.deleteIfExists(projectRoot.resolve("lang").resolve(code + ".json"));
+                    }
+                }
+            }
+            ProjectSettings.save(projectRoot, new ProjectSettings(normalizedSource, new ArrayList<>(kept), namespace));
         } catch (IOException | IllegalArgumentException e) {
             player.sendSystemMessage(Component.literal("Could not save project settings: " + e.getMessage()).withStyle(ChatFormatting.RED));
             sendSnapshot(player);

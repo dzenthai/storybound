@@ -372,14 +372,9 @@ public final class Scenes {
                 continue;
             }
             int ticks = Math.max(1, Math.round(plannedSeconds(camera, planned.shot()) * 20));
-            boolean first = shots.isEmpty();
             shots.add(planned.shot().withTime(at, ticks));
-            if (shot.transition() == SceneDefinition.Transition.FADE) {
-                float edge = FADE_TICKS / 20f;
-                // Down to black just before the cut, up after it; the first shot comes up out of black.
-                timeline.add(new Timed(Math.max(0, at - (first ? 0 : FADE_TICKS)), null,
-                        new ScreenFade(first ? 0 : edge, 0.05f, edge, ScreenFade.BLACK), null));
-            }
+            // Shot-to-shot Transition.FADE is driven directly by ClientScene on the camera's clock so chunk/server lag
+            // can never desync the black hold from the exact shot cut frame.
             for (SceneDefinition.Cue cue : shot.during()) {
                 timeline.add(new Timed(at + Math.min(ticks, Math.round(cue.at() * 20)), cue, null, null));
             }

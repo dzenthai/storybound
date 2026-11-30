@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -270,6 +271,26 @@ public final class ClientDevStore {
 
     public static List<String> languages() {
         return languages;
+    }
+
+    /** Updates the local language list at once when adding or removing a language, before the server snapshot arrives. */
+    public static void setLanguagesLocal(List<String> next) {
+        languages = List.copyOf(next);
+    }
+
+    /** Whether {@code language} has any saved or pending translations or long texts in the edited story. */
+    public static boolean hasLanguageContent(String language) {
+        String code = language.toLowerCase(Locale.ROOT);
+        if (editorTexts().hasContent(code)) {
+            return true;
+        }
+        Map<String, String> pending = pendingTranslations.get(code);
+        return pending != null && pending.values().stream().anyMatch(v -> v != null && !v.isBlank());
+    }
+
+    /** Only non-source languages with no translations or texts yet can be removed from the story. */
+    public static boolean canRemoveLanguage(String language) {
+        return !language.equalsIgnoreCase(sourceLanguage) && !hasLanguageContent(language);
     }
 
     public static String activeLanguage() {
