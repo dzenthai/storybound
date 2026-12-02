@@ -63,11 +63,15 @@ the mod's colour. A colour is `#RRGGBB`, or `#AARRGGBB` with transparency. These
 
 ### The book
 
-`adventure_book.png` is the whole open book, 384 × 256 pixels. The menu places its text on the pages by coordinates,
+`adventure_book.png` is the whole open book, 420 × 256 pixels. The menu places its text on the pages by coordinates,
 so a new book has to keep the same size and put the pages in the same places:
 
-- the left page goes from x 23 to 183, and the right page from x 200 to 360, both from y 32 to 208;
-- inside them, the text needs room from x 41 to 169 on the left and from x 215 to 343 on the right.
+- the frames on the pages run from x 33 to 194 on the left and from x 225 to 386 on the right, both from y 31 to 214;
+- inside them, the text needs room from x 44 to 184 on the left and from x 235 to 375 on the right;
+- the bookmarks come out from under the right page's edge at x 400, between y 36 and 204.
+
+The leather book read as an item, `textures/gui/document/book_leather.png`, is 420 × 256 too. Its text runs from x 41
+to 186 on the left page and from x 233 to 378 on the right.
 
 The menu always draws the book at a whole number of screen pixels per book pixel, so pixel art stays sharp.
 

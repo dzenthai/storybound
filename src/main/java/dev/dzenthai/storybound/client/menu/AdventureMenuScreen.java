@@ -42,7 +42,7 @@ public class AdventureMenuScreen extends Screen {
     protected void init() {
         var window = minecraft.getWindow();
         viewport = BookViewport.wholePixels(window.getWidth(), window.getHeight(), window.getGuiScale(), JournalSkin.BOOK_WIDTH,
-                JournalLayout.fit(BookViewport.MENU_WIDTH, BookViewport.MENU_HEIGHT));
+                JournalSkin.BOOK_HEIGHT, JournalLayout.fit(BookViewport.MENU_WIDTH, BookViewport.MENU_HEIGHT));
         width = viewport.width();
         height = viewport.height();
         bookTooltip = null;

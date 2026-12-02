@@ -23,8 +23,8 @@ public final class JournalSkin {
      */
     private static final ResourceLocation BOOK = Storybound.id("textures/gui/journal/adventure_book.png");
     /** The book texture's size in pixels. */
-    public static final int BOOK_WIDTH = 384;
-    public static final int BOOK_HEIGHT = 256;
+    public static final int BOOK_WIDTH = JournalLayout.BOOK_WIDTH;
+    public static final int BOOK_HEIGHT = JournalLayout.BOOK_HEIGHT;
     private JournalSkin() {}
 
     /**
@@ -61,7 +61,7 @@ public final class JournalSkin {
 
     /**
      * The menu's title over the left page, with its rule and diamond under it in the book's pixels, the diamond on the
-     * page's middle, under the frame's small square.
+     * page's middle, under the frame's middle ornament.
      */
     public static void title(GuiGraphics graphics, Font font, Component title, JournalLayout layout, int color) {
         Component styled = title.copy().withStyle(style -> style.withFont(FONT).withBold(true));
@@ -80,7 +80,8 @@ public final class JournalSkin {
     /**
      * A rule of a page in the book's pixels, one pixel thick as the frames' lines, from {@code from} up to {@code to}
      * and at {@code y} GUI pixels snapped to them; with {@code diamond}, the title's diamond in its middle, which is
-     * the page's middle for a column's rule (an even column: the middle falls between two pixels, as the square's).
+     * the page's middle for a column's rule: on a pixel for an odd column, as the frame's ornament, between two pixels
+     * for an even one.
      */
     public static void pageRule(GuiGraphics graphics, JournalLayout layout, int from, int to, int y, int ink, boolean diamond) {
         double px = layout.bookPixel();
@@ -92,14 +93,16 @@ public final class JournalSkin {
             graphics.fill(from, row, to, row + 1, ink);
         } else {
             int middle = (from + to) / 2;
+            // 1 when the middle is a pixel: the diamond, its hole and the gaps beside it are a pixel wider then.
+            int odd = (from + to) & 1;
             graphics.drawManaged(() -> {
                 graphics.fill(from, row, middle - 6, row + 1, ink);
-                graphics.fill(middle + 6, row, to, row + 1, ink);
+                graphics.fill(middle + 6 + odd, row, to, row + 1, ink);
                 for (int dy = -2; dy <= 2; dy++) {
                     int half = 3 - Math.abs(dy);
-                    graphics.fill(middle - half, row + dy, middle + half, row + dy + 1, ink);
+                    graphics.fill(middle - half, row + dy, middle + half + odd, row + dy + 1, ink);
                 }
-                graphics.fill(middle - 1, row, middle + 1, row + 1, UiPalette.opaque(UiPalette.PAPER));
+                graphics.fill(middle - 1 + odd, row, middle + 1, row + 1, UiPalette.opaque(UiPalette.PAPER));
             });
         }
         graphics.pose().popPose();

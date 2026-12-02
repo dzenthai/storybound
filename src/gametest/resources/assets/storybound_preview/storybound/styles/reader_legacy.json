@@ -1,8 +1,8 @@
 {
   "texture": "storybound:textures/gui/document/book_leather.png",
-  "width": 290,
+  "width": 317,
   "height": 186,
-  "texture_width": 384,
+  "texture_width": 420,
   "texture_height": 256,
   "padding": { "left": 29, "top": 26, "right": 14, "bottom": 44 },
   "font": "minecraft:default",

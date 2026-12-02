@@ -36,7 +36,7 @@ public class JournalView extends ListDetailView<JournalView.Entry> {
 
     /** The corner drawing's size in the book's pixels, and where its bottom-right corner sits on the right page. */
     private static final int VIGNETTE_SIZE = 128;
-    private static final int VIGNETTE_RIGHT = 340;
+    private static final int VIGNETTE_RIGHT = 376;
     private static final int VIGNETTE_BOTTOM = 200;
 
     @Override

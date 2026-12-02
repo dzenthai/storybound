@@ -6,12 +6,12 @@ public record BookViewport(double scale, double x, double y, int width, int heig
     public static final int WIDTH = 640;
     public static final int HEIGHT = 400;
     /**
-     * The Adventure Menu's canvas: the book fills 624 x 416 of it, 1.625 units per pixel of the 384 x 256 book instead
-     * of 1.5, so the text and everything on the pages is 7.7% smaller beside the book, which stays as large on the
-     * screen.
+     * The Adventure Menu's canvas where a book pixel is under 2 window pixels: the book fills 630 x 384 of it, 1.5
+     * units per pixel of the 420 x 256 book, the scale nearest to {@link #textUnit}'s 1.625 with which the book is a
+     * whole number of units both ways. Larger windows size the canvas by {@link #textUnit}.
      */
-    public static final int MENU_WIDTH = 692;
-    public static final int MENU_HEIGHT = 432;
+    public static final int MENU_WIDTH = 698;
+    public static final int MENU_HEIGHT = 400;
     /**
      * How much of the window the documents and the Adventure Menu's book take at most, so the world stays in sight
      * around them: one scale for all of them.
@@ -62,7 +62,7 @@ public record BookViewport(double scale, double x, double y, int width, int heig
         if (perPixel != Math.floor(perPixel)) {
             return 1;
         }
-        int perUnit = textUnit((int) perPixel, width);
+        int perUnit = textUnit((int) perPixel, width, height);
         return perUnit > 0 ? perUnit / perPixel : 1;
     }
 
@@ -74,15 +74,16 @@ public record BookViewport(double scale, double x, double y, int width, int heig
     }
 
     /**
-     * The journal's canvas: like {@link #fit}, but sized so that the book texture ({@code textureWidth} pixels wide,
-     * drawn over {@code book} on the canvas) shows each of its pixels as a whole ratio of window pixels (2, 1, 1/2...),
+     * The journal's canvas: like {@link #fit}, but sized so that the book texture ({@code textureWidth ×
+     * textureHeight} pixels, drawn over {@code book} on the canvas) shows each of its pixels as a whole ratio of window
+     * pixels (2, 1, 1/2...),
      * the largest with which the canvas fits the window and the book takes at most {@link #FILL_HEIGHT} of its height
      * and {@link #FILL_WIDTH} of its width, as the documents do, and so that the book starts on a window pixel.
      * Stretched by any other factor, neighbouring texture pixels come out a window pixel wider or narrower than each
      * other, which bends the drawn grid. Text keeps the canvas: its size follows the book's, as before.
      */
     public static BookViewport wholePixels(int framebufferWidth, int framebufferHeight, double guiScale, int textureWidth,
-                                           JournalLayout book) {
+                                           int textureHeight, JournalLayout book) {
         double perTexturePixel = 0;
         for (int times = 8; times >= 1 && perTexturePixel == 0; times--) {
             perTexturePixel = fits(framebufferWidth, framebufferHeight, times, textureWidth, book) ? times : 0;
@@ -95,12 +96,13 @@ public record BookViewport(double scale, double x, double y, int width, int heig
         }
         int canvasWidth = MENU_WIDTH;
         int canvasHeight = MENU_HEIGHT;
-        int perUnit = textUnit((int) perTexturePixel, textureWidth);
+        int perUnit = textUnit((int) perTexturePixel, textureWidth, textureHeight);
         if (perUnit > 0) {
-            // A canvas around a book of textureWidth × perTexturePixel / perUnit units, with the same margins.
+            // A canvas around a book of the texture's size × perTexturePixel / perUnit units, with the same margins.
             int bookWidth = textureWidth * (int) perTexturePixel / perUnit;
+            int bookHeight = textureHeight * (int) perTexturePixel / perUnit;
             canvasWidth = bookWidth + MENU_WIDTH - book.width();
-            canvasHeight = bookWidth * 2 / 3 + MENU_HEIGHT - book.height();
+            canvasHeight = bookHeight + MENU_HEIGHT - book.height();
             book = JournalLayout.fit(canvasWidth, canvasHeight);
         }
         double physicalScale = perTexturePixel * textureWidth / book.width();
@@ -112,17 +114,17 @@ public record BookViewport(double scale, double x, double y, int width, int heig
 
     /**
      * How many window pixels a unit of the menu's canvas is, so the text, drawn in units, has whole pixels too: the
-     * whole number nearest to 1.625 units a book pixel with which the book is a whole number of units. 2 at 3 window
-     * pixels a book pixel (1.5 units to it), 2 at 4 (2), 4 at 6 (1.5). 0 where a book pixel is under 2 window pixels:
-     * there the canvas stays.
+     * whole number nearest to 1.625 units a book pixel with which the book is a whole number of units both ways. 2 at 3
+     * window pixels a book pixel (1.5 units to it), 2 at 4 (2), 4 at 6 (1.5). 0 where a book pixel is under 2 window
+     * pixels: there the canvas stays.
      */
-    static int textUnit(int perTexturePixel, int textureWidth) {
+    static int textUnit(int perTexturePixel, int textureWidth, int textureHeight) {
         if (perTexturePixel < 2) {
             return 0;
         }
         int best = 0;
         for (int perUnit = 1; perUnit <= perTexturePixel; perUnit++) {
-            if (textureWidth * perTexturePixel % perUnit != 0 || textureWidth * perTexturePixel / perUnit * 2 % 3 != 0) {
+            if (textureWidth * perTexturePixel % perUnit != 0 || textureHeight * perTexturePixel % perUnit != 0) {
                 continue;
             }
             if (best == 0 || Math.abs(perTexturePixel / (double) perUnit - 1.625) < Math.abs(perTexturePixel / (double) best - 1.625)) {

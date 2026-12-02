@@ -72,6 +72,9 @@
 - Fixed: `note_torn` document style now uses valid texture dimensions and readable default font metrics.
 - A Codex entry's or a document's text that is not there shows in red ("Missing text: …") only to whoever may open the
   dev mode; a player sees nothing in its place.
+- New art for the Adventure Menu's book and the leather book read as an item: 420 × 256 pixels instead of 384 × 256,
+  with broader pages, so more text fits on a line. A resource pack that replaces `adventure_book.png` or
+  `book_leather.png` has to be redrawn at the new size.
 - The client and the server must both be on this version: what they send each other has changed.
 - Fixed: a selector naming an entity tag (`"#minecraft:zombies"` in a waypoint, an objective or an NPC binding) failed
   with "Missing tag" when a world loaded, and its definition was left out.
