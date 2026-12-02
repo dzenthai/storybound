@@ -613,7 +613,7 @@ public final class DevModeServer {
             // At the player, as if a node ran it with no "at".
             case "script_run" -> {
                 try {
-                    new dev.dzenthai.storybound.core.logic.action.SceneActions.RunScript(targetId, Optional.empty(), 0, Optional.empty())
+                    new dev.dzenthai.storybound.core.logic.action.SceneActions.RunScript(targetId, Optional.empty(), Optional.empty(), 0, Optional.empty())
                             .run(dev.dzenthai.storybound.core.logic.StoryContext.of(player));
                     player.sendSystemMessage(Component.literal("▶ Ran the script " + targetId + " at you").withStyle(ChatFormatting.GREEN));
                 } catch (dev.dzenthai.storybound.core.StoryException failure) {
@@ -622,9 +622,12 @@ public final class DevModeServer {
             }
             case "waypoint_tp" -> {
                 switch (Waypoints.teleportTo(player, targetId)) {
-                    case SEARCHING -> player.sendSystemMessage(Component.literal("Searching for the structure of " + targetId + " in the background; try again in a moment")
+                    case SEARCHING -> player.sendSystemMessage(Component.translatable("storybound.dev.waypoint.searching", targetId.toString())
                             .withStyle(ChatFormatting.YELLOW));
-                    case NOT_FOUND -> player.sendSystemMessage(Component.literal("Waypoint target not found (or out of range): " + targetId).withStyle(ChatFormatting.YELLOW));
+                    case NOT_FOUND -> player.sendSystemMessage(Component.translatable("storybound.dev.waypoint.target_not_found", targetId.toString())
+                            .withStyle(ChatFormatting.YELLOW));
+                    case NO_SAFE_PLACE -> player.sendSystemMessage(Component.translatable("storybound.dev.waypoint.no_safe_place", targetId.toString())
+                            .withStyle(ChatFormatting.YELLOW));
                     case DONE -> {}
                 }
             }

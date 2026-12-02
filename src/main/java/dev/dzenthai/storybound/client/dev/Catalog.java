@@ -504,7 +504,11 @@ final class Catalog {
 
     /** How the list names an entry ("Raiders" for #minecraft:raiders); null when the list has no such entry. */
     static @Nullable String label(Kind kind, String id) {
-        for (Entry entry : entries(kind, Minecraft.getInstance().level)) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null) {
+            return null;
+        }
+        for (Entry entry : entries(kind, minecraft.level)) {
             if (entry.id().equals(id)) {
                 return entry.label();
             }
@@ -587,13 +591,18 @@ final class Catalog {
                     }));
                 }
             }
-            case POI -> sortedIds(BuiltInRegistries.POINT_OF_INTEREST_TYPE.keySet()).forEach(id -> {
-                // Vanilla points of interest are named with the block that makes them; others by their id.
-                String key = "storybound.dev.catalog.poi." + id.getPath();
-                String label = id.getNamespace().equals("minecraft") && Language.getInstance().has(key)
-                        ? Component.translatable(key).getString() : DevUi.humanize(id.getPath());
-                list.add(new Entry(id.toString(), label, new ItemStack(Items.COMPASS)));
-            });
+            case POI -> {
+                popular(list, "#minecraft:village", "poi_village", Items.BELL);
+                popular(list, "#minecraft:acquirable_job_site", "poi_job_site", Items.CRAFTING_TABLE);
+                popular(list, "#minecraft:bee_home", "poi_bee_home", Items.BEEHIVE);
+                sortedIds(BuiltInRegistries.POINT_OF_INTEREST_TYPE.keySet()).forEach(id -> {
+                    // Vanilla points of interest are named with the block that makes them; others by their id.
+                    String key = "storybound.dev.catalog.poi." + id.getPath();
+                    String label = id.getNamespace().equals("minecraft") && Language.getInstance().has(key)
+                            ? Component.translatable(key).getString() : DevUi.humanize(id.getPath());
+                    list.add(new Entry(id.toString(), label, new ItemStack(Items.COMPASS)));
+                });
+            }
             case MOB -> {
                 popular(list, "#minecraft:raiders", "raiders", Items.CROSSBOW);
                 popular(list, "#minecraft:skeletons", "skeletons", Items.BONE);

@@ -12,6 +12,7 @@ import dev.dzenthai.storybound.core.logic.References;
 import dev.dzenthai.storybound.core.logic.StoryContext;
 import dev.dzenthai.storybound.core.logic.EntitySelector;
 import dev.dzenthai.storybound.core.logic.OnFail;
+import dev.dzenthai.storybound.core.logic.PoiLookup;
 import dev.dzenthai.storybound.core.logic.StoryTrace;
 import dev.dzenthai.storybound.core.text.StoryText;
 import java.util.List;
@@ -19,7 +20,10 @@ import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
@@ -40,6 +44,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
@@ -82,18 +87,45 @@ public final class SceneActions {
         }
     }
 
+    /** Nearest matching point of interest within {@code radius} blocks of the player (default 64, max 128). */
+    public record PoiAt(HolderSet<PoiType> poi, int radius) {
+        public static final int DEFAULT_RADIUS = 64;
+        public static final Codec<PoiAt> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).fieldOf("poi").forGetter(PoiAt::poi),
+                Codec.intRange(1, PoiLookup.MAX_RANGE).optionalFieldOf("radius", DEFAULT_RADIUS).forGetter(PoiAt::radius)
+        ).apply(instance, PoiAt::new));
+    }
+
+    /** What {@code at} points to: the player, the context entity, the nearest matching POI, or the nearest matching entity. */
+    public sealed interface Anchor {
+        Anchor PLAYER = new ByTarget(Target.PLAYER);
+        Codec<Anchor> CODEC = Codec.either(Target.CODEC, Codec.either(PoiAt.CODEC, EntitySelector.CODEC)).xmap(
+                either -> either.map(ByTarget::new, rest -> rest.map(ByPoi::new, ByEntity::new)),
+                anchor -> switch (anchor) {
+                    case ByTarget target -> Either.left(target.target());
+                    case ByPoi poi -> Either.right(Either.left(poi.poi()));
+                    case ByEntity entity -> Either.right(Either.right(entity.selector()));
+                });
+
+        record ByTarget(Target target) implements Anchor {}
+        record ByPoi(PoiAt poi) implements Anchor {}
+        record ByEntity(EntitySelector selector) implements Anchor {}
+    }
+
     /**
      * Where: {@code pos} (with {@code dimension}, else the player's), or {@code offset} from {@code at}: the player by
-     * default, the context entity, or the nearest entity a selector matches within {@link RunScript#RANGE} blocks of the
-     * player ({@code { "tag": "elder" }}: the village's Elder, wherever the story's trigger came from), in its dimension.
-     * A selector that finds no one near fails the action.
+     * default, the context entity, the nearest matching point of interest ({@code { "poi": "minecraft:meeting" }}), or
+     * the nearest entity a selector matches within {@link RunScript#RANGE} blocks of the player
+     * ({@code { "tag": "elder" }}: the village's Elder, wherever the story's trigger came from), in its dimension.
+     * When {@code at} finds nothing near, {@code fallback} is tried if given; otherwise the action fails.
      */
-    public record Place(Optional<Vec3> pos, Optional<ResourceKey<Level>> dimension, Either<Target, EntitySelector> at, Vec3 offset) {
-        static final Place HERE = new Place(Optional.empty(), Optional.empty(), Either.left(Target.PLAYER), Vec3.ZERO);
+    public record Place(Optional<Vec3> pos, Optional<ResourceKey<Level>> dimension, Anchor at, Optional<Anchor> fallback, Vec3 offset) {
+        static final Place HERE = new Place(Optional.empty(), Optional.empty(), Anchor.PLAYER, Optional.empty(), Vec3.ZERO);
         public static final MapCodec<Place> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Vec3.CODEC.optionalFieldOf("pos").forGetter(Place::pos),
                 Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(Place::dimension),
-                Codec.either(Target.CODEC, EntitySelector.CODEC).optionalFieldOf("at", Either.left(Target.PLAYER)).forGetter(Place::at),
+                Anchor.CODEC.optionalFieldOf("at", Anchor.PLAYER).forGetter(Place::at),
+                Anchor.CODEC.optionalFieldOf("fallback").forGetter(Place::fallback),
                 Vec3.CODEC.optionalFieldOf("offset", Vec3.ZERO).forGetter(Place::offset)
         ).apply(instance, Place::new));
 
@@ -107,11 +139,37 @@ public final class SceneActions {
                 }
                 return new Resolved(level, pos.get().add(offset));
             }
-            Entity anchor = at.left().isPresent() ? at.left().get().resolve(context) : nearest(context, at.right().orElseThrow());
-            if (anchor == null) {
-                throw new StoryException(Component.literal("No entity matching the place's selector within " + (int) RunScript.RANGE + " blocks"));
+            try {
+                return resolveAnchor(context, at, offset);
+            } catch (StoryException primary) {
+                if (fallback.isPresent()) {
+                    return resolveAnchor(context, fallback.get(), offset);
+                }
+                throw primary;
             }
-            return new Resolved((ServerLevel) anchor.level(), anchor.position().add(offset));
+        }
+
+        static Resolved resolveAnchor(StoryContext context, Anchor anchor, Vec3 offset) throws StoryException {
+            return switch (anchor) {
+                case Anchor.ByTarget byTarget -> {
+                    Entity entity = byTarget.target().resolve(context);
+                    yield new Resolved((ServerLevel) entity.level(), entity.position().add(offset));
+                }
+                case Anchor.ByPoi byPoi -> {
+                    BlockPos found = PoiLookup.nearest(context.player(), byPoi.poi().poi(), byPoi.poi().radius()).orElse(null);
+                    if (found == null) {
+                        throw new StoryException(Component.literal("No matching point of interest within " + byPoi.poi().radius() + " blocks"));
+                    }
+                    yield new Resolved(context.player().serverLevel(), Vec3.atCenterOf(found).add(offset));
+                }
+                case Anchor.ByEntity byEntity -> {
+                    Entity entity = nearest(context, byEntity.selector());
+                    if (entity == null) {
+                        throw new StoryException(Component.literal("No entity matching the place's selector within " + (int) RunScript.RANGE + " blocks"));
+                    }
+                    yield new Resolved((ServerLevel) entity.level(), entity.position().add(offset));
+                }
+            };
         }
     }
 
@@ -339,10 +397,43 @@ public final class SceneActions {
         @Override
         public void run(StoryContext context) throws StoryException {
             Entity moved = target.resolve(context);
-            Place.Resolved to = place.resolve(context);
+            Place.Resolved to = resolveDestination(context, moved);
             if (!moved.teleportTo(to.level(), to.pos().x, to.pos().y, to.pos().z, Set.of(), yaw.orElse(moved.getYRot()), pitch.orElse(moved.getXRot()))) {
                 throw new StoryException(Component.literal("Could not teleport there"));
             }
+        }
+
+        private Place.Resolved resolveDestination(StoryContext context, Entity moved) throws StoryException {
+            if (place.pos().isPresent()) {
+                return place.resolve(context);
+            }
+            try {
+                return resolveTeleportAnchor(context, moved, place.at(), place.offset());
+            } catch (StoryException primary) {
+                if (place.fallback().isPresent()) {
+                    return resolveTeleportAnchor(context, moved, place.fallback().get(), place.offset());
+                }
+                throw primary;
+            }
+        }
+
+        private static Place.Resolved resolveTeleportAnchor(StoryContext context, Entity moved, Anchor anchor, Vec3 offset) throws StoryException {
+            if (anchor instanceof Anchor.ByPoi byPoi) {
+                BlockPos found = PoiLookup.nearest(context.player(), byPoi.poi().poi(), byPoi.poi().radius()).orElse(null);
+                if (found == null) {
+                    throw new StoryException(Component.literal("No matching point of interest within " + byPoi.poi().radius() + " blocks"));
+                }
+                ServerLevel level = context.player().serverLevel();
+                if (offset.equals(Vec3.ZERO)) {
+                    Vec3 landing = PoiLookup.safeLanding(level, moved, found);
+                    if (landing == null) {
+                        throw new StoryException(Component.literal("No safe place to stand near the point of interest"));
+                    }
+                    return new Place.Resolved(level, landing);
+                }
+                return new Place.Resolved(level, Vec3.atBottomCenterOf(found).add(offset));
+            }
+            return Place.resolveAnchor(context, anchor, offset);
         }
     }
 
@@ -425,12 +516,13 @@ public final class SceneActions {
      * {@code run_script} from the next line ({@code from}) at the place found at the start ({@code origin}), so it
      * survives a save. A command that fails to parse is skipped; the validator has said so already.
      */
-    public record RunScript(ResourceLocation script, Optional<Either<Target, EntitySelector>> at, int from, Optional<Origin> origin)
+    public record RunScript(ResourceLocation script, Optional<Anchor> at, Optional<Anchor> fallback, int from, Optional<Origin> origin)
             implements Action {
         public static final double RANGE = 64;
         public static final MapCodec<RunScript> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("script").forGetter(RunScript::script),
-                Codec.either(Target.CODEC, EntitySelector.CODEC).optionalFieldOf("at").forGetter(RunScript::at),
+                Anchor.CODEC.optionalFieldOf("at").forGetter(RunScript::at),
+                Anchor.CODEC.optionalFieldOf("fallback").forGetter(RunScript::fallback),
                 Codec.intRange(0, 100_000).optionalFieldOf("from", 0).forGetter(RunScript::from),
                 Origin.CODEC.optionalFieldOf("origin").forGetter(RunScript::origin)
         ).apply(instance, RunScript::new));
@@ -468,12 +560,11 @@ public final class SceneActions {
             ServerPlayer player = context.player();
             Origin where = origin.orElse(null);
             if (where == null) {
-                Entity anchor = anchor(context);
-                if (anchor == null) {
-                    StoryTrace.note(player, "script " + script, "not run: no entity the selector of 'at' matches near the player");
+                where = resolveOrigin(context);
+                if (where == null) {
+                    StoryTrace.note(player, "script " + script, "not run: no anchor matching 'at' near the player");
                     return;
                 }
-                where = Origin.of(anchor);
             }
             ServerLevel level = context.server().getLevel(where.dimension());
             if (level == null) {
@@ -493,7 +584,7 @@ public final class SceneActions {
                 if (wait != null) {
                     if (!wait.isNaN() && wait >= 0.05) {
                         double seconds = Math.min(wait, dev.dzenthai.storybound.core.data.VanillaScriptDefinition.MAX_WAIT);
-                        new FlowActions.Schedule(seconds, List.of(new RunScript(script, at, i + 1, Optional.of(where))), OnFail.CONTINUE).run(context);
+                        new FlowActions.Schedule(seconds, List.of(new RunScript(script, at, fallback, i + 1, Optional.of(where))), OnFail.CONTINUE).run(context);
                         return;
                     }
                     continue;
@@ -502,15 +593,36 @@ public final class SceneActions {
             }
         }
 
-        private @Nullable Entity anchor(StoryContext context) {
+        private @Nullable Origin resolveOrigin(StoryContext context) {
             if (at.isEmpty()) {
-                return context.player();
+                return Origin.of(context.player());
             }
-            Either<Target, EntitySelector> where = at.get();
-            if (where.left().isPresent()) {
-                return where.left().get() == Target.ENTITY && context.entity() != null ? context.entity() : context.player();
+            Origin resolved = resolveAnchorOrigin(context, at.get(), fallback.isEmpty());
+            if (resolved == null && fallback.isPresent()) {
+                resolved = resolveAnchorOrigin(context, fallback.get(), true);
             }
-            return nearest(context, where.right().orElseThrow());
+            return resolved;
+        }
+
+        private static @Nullable Origin resolveAnchorOrigin(StoryContext context, Anchor anchor, boolean allowPlayerForMissingEntity) {
+            return switch (anchor) {
+                case Anchor.ByTarget byTarget -> {
+                    if (byTarget.target() == Target.ENTITY) {
+                        if (context.entity() != null) {
+                            yield Origin.of(context.entity());
+                        }
+                        yield allowPlayerForMissingEntity ? Origin.of(context.player()) : null;
+                    }
+                    yield Origin.of(context.player());
+                }
+                case Anchor.ByPoi byPoi -> PoiLookup.nearest(context.player(), byPoi.poi().poi(), byPoi.poi().radius())
+                        .map(pos -> new Origin(Vec3.atCenterOf(pos), context.player().serverLevel().dimension(), 0f, 0f))
+                        .orElse(null);
+                case Anchor.ByEntity byEntity -> {
+                    Entity found = nearest(context, byEntity.selector());
+                    yield found != null ? Origin.of(found) : null;
+                }
+            };
         }
     }
 

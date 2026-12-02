@@ -6,6 +6,7 @@ import dev.dzenthai.storybound.core.StoryException;
 import dev.dzenthai.storybound.core.logic.Actions;
 import dev.dzenthai.storybound.core.logic.LogicOwners;
 import dev.dzenthai.storybound.core.logic.OnFail;
+import dev.dzenthai.storybound.core.logic.PoiLookup;
 import dev.dzenthai.storybound.core.logic.References;
 import dev.dzenthai.storybound.core.logic.StoryContext;
 import dev.dzenthai.storybound.core.logic.StoryTrace;
@@ -58,8 +59,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
-import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.level.Level;
@@ -602,14 +601,9 @@ public final class Scenes {
                 yield shown != null && shown.placed() && shown.dimension().equals(level.dimension().location())
                         ? new Found(shown.pos(), 0, shown.entity() >= 0 ? level.getEntity(shown.entity()) : null) : null;
             }
-            case SceneDefinition.PoiAnchor poi -> {
-                BlockPos origin = player.blockPosition();
-                Optional<BlockPos> nearest = level.getPoiManager()
-                        .getInRange(poi.poi()::contains, origin, poi.radius(), PoiManager.Occupancy.ANY)
-                        .map(PoiRecord::getPos)
-                        .min(Comparator.comparingDouble(pos -> pos.distSqr(origin)));
-                yield nearest.map(pos -> new Found(Vec3.atCenterOf(pos), 0, null)).orElse(null);
-            }
+            case SceneDefinition.PoiAnchor poi -> PoiLookup.nearest(player, poi.poi(), poi.radius())
+                    .map(pos -> new Found(Vec3.atCenterOf(pos), 0, null))
+                    .orElse(null);
         };
     }
 

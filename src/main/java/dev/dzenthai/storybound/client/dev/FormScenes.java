@@ -134,7 +134,7 @@ abstract class FormScenes extends FormStory {
                 next = new JsonPrimitive("player");
             } else {
                 JsonObject fresh = new JsonObject();
-                fresh.add(to, to.equals("entity") ? new JsonObject() : new JsonPrimitive(""));
+                fresh.add(to, to.equals("entity") ? new JsonObject() : to.equals("poi") ? new JsonArray() : new JsonPrimitive(""));
                 next = fresh;
             }
         }

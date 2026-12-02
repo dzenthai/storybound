@@ -41,11 +41,18 @@ dark colour is shown lighter in the world, with the same hue, so the marker can 
 | Target | Points at |
 | --- | --- |
 | `{ "pos": [x, y, z], "dimension"? }` | A fixed place. |
+| `{ "poi": "minecraft:meeting", "range"? }` | The nearest matching point of interest within range (64 blocks by default, at most 128), searched around the player. |
 | `{ "entity": "<uuid>" }` | One particular entity, following it as it moves. |
 | `{ "structure": "#minecraft:village", "dimension"?, "search_radius"?, "origin"? }` | The nearest such structure. It is searched for in the background near each player, the way `/locate` works, and again as they travel. |
 | `{ "nearest": "minecraft:wolf", "range"? }` | The nearest matching living entity around each player. It takes an id, a `#tag`, a list or a selector such as `{ "type": "minecraft:wolf", "tag": "alpha" }`. `range` is 64 blocks by default. |
 | `{ "npc": "mypack:elder", "range"? }` | An NPC, by its binding. An NPC that the mod picked with `one` is followed. Otherwise it points at the nearest matching mob. |
 | `{ "boss": "mypack:wraith", "range"? }` | A boss: the nearest creature that matches the boss's own `entity`. It shows nothing until the boss has been seen, and disappears once the boss is killed. |
+
+A `poi` target accepts a type id, a `#tag` or a list of type ids. Each player independently sees the nearest
+matching place in their current dimension, including for party and world quests. The target updates as they move;
+if no matching place is within `range`, the marker disappears. It does not remember a chosen bell or its location
+after the bell is removed. The target's `range` is the lookup distance, while the waypoint's `radius` is the area
+shown to the player. In the editor, choose "Dynamic", then "Point of interest" and pick the types from the catalog.
 
 Only entities in loaded chunks can be found. For a quest like "kill the pack leader", make the leader a boss, or spawn
 it with a tag, and point the waypoint at the boss or the tag. A boss that spawned far away and that nobody has seen yet
@@ -56,7 +63,7 @@ chunk is unloaded, it is in another dimension, or the player logged in again far
 where it was last seen, labelled "Search the area". It becomes a point again once the entity is near. When the entity
 dies, the waypoint moves on to another one. An NPC that respawns keeps its area while it waits to come back.
 
-For a party or world quest, what one player's waypoint has found, the others see too, however far away they are.
+For a party or world quest, what one player's creature waypoint has found, the others see too, however far away they are.
 
 ## Trails
 
@@ -138,7 +145,7 @@ The `add_waypoint` action adds a waypoint from the story. `visibility` decides w
 | `pos`, `dimension` | Puts it at a place. |
 | `follow` | Makes it follow the entity of the moment, such as the NPC being talked to. |
 | `structure`, `search_radius` | Puts it at the nearest such structure. |
-| `npc`, `boss`, `nearest`, `range` | Points it at an NPC, a boss or the nearest mob, as the targets above do. |
+| `poi`, `npc`, `boss`, `nearest`, `range` | Points it at the nearest point of interest (up to 128 blocks), an NPC, a boss or the nearest mob, as the targets above do. |
 | none of the above | Puts it where the entity of the moment stands, or the player if there is none. |
 | `color`, `radius`, `marker`, `visibility` | As above. |
 

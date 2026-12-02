@@ -15,11 +15,15 @@ import dev.dzenthai.storybound.core.state.StoryScope;
 import dev.dzenthai.storybound.core.state.StoryState;
 import dev.dzenthai.storybound.core.text.StoryText;
 import java.util.Optional;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.RegistryCodecs;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -40,13 +44,13 @@ public final class WaypointLogic {
      * Adds a waypoint for the player, their party or everyone ({@code visibility}). It points at {@code pos} (in
      * {@code dimension}, by default the player's), or follows the context entity with {@code "follow": true}, or marks
      * the nearest {@code structure} (searched in the background near each player who sees it, within
-     * {@code search_radius} chunks, and again as they travel), or an NPC by its node ({@code npc}), or a boss
-     * ({@code boss}), or the nearest mob of a kind ({@code nearest}), or marks where the context entity (else the player)
-     * stands now. The same id and
-     * visibility replaces it.
+     * {@code search_radius} chunks, and again as they travel), or the nearest point of interest ({@code poi}), or an
+     * NPC by its node ({@code npc}), or a boss ({@code boss}), or the nearest mob of a kind ({@code nearest}), or marks
+     * where the context entity (else the player) stands now. The same id and visibility replaces it.
      */
     public record AddWaypoint(ResourceLocation id, StoryText name, Optional<Vec3> pos, Optional<ResourceKey<Level>> dimension, boolean follow,
-                              Optional<StructureRef> structure, int searchRadius, Optional<ResourceLocation> npc, Optional<ResourceLocation> boss,
+                              Optional<StructureRef> structure, int searchRadius, Optional<HolderSet<PoiType>> poi,
+                              Optional<ResourceLocation> npc, Optional<ResourceLocation> boss,
                               Optional<dev.dzenthai.storybound.core.logic.EntitySelector> nearest, int range,
                               int color, float radius, AreaLook look, StoryScope visibility) implements Action {
         public static final MapCodec<AddWaypoint> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -57,6 +61,7 @@ public final class WaypointLogic {
                 Codec.BOOL.optionalFieldOf("follow", false).forGetter(AddWaypoint::follow),
                 StructureRef.CODEC.optionalFieldOf("structure").forGetter(AddWaypoint::structure),
                 Codec.intRange(1, 512).optionalFieldOf("search_radius", StructureRef.DEFAULT_SEARCH_RADIUS).forGetter(AddWaypoint::searchRadius),
+                RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).optionalFieldOf("poi").forGetter(AddWaypoint::poi),
                 // An NPC by its node, a boss, the nearest mob of a kind, as a waypoint's own target.
                 ResourceLocation.CODEC.optionalFieldOf("npc").forGetter(AddWaypoint::npc),
                 ResourceLocation.CODEC.optionalFieldOf("boss").forGetter(AddWaypoint::boss),
@@ -98,6 +103,8 @@ public final class WaypointLogic {
                 }
                 // Searched in the background near each player who sees it; it shows once found (never, if none is in range).
                 target = new WaypointTarget.Structure(structure.get(), level.dimension(), searchRadius, Optional.empty());
+            } else if (poi.isPresent()) {
+                target = new WaypointTarget.Poi(poi.get(), Math.min(WaypointTarget.Poi.MAX_RANGE, range));
             } else if (npc.isPresent()) {
                 if (!dev.dzenthai.storybound.module.dialogue.DialogueRegistries.NPC_BINDINGS.serverStore().contains(npc.get())) {
                     throw new StoryException(Component.translatableWithFallback("storybound.waypoint.unknown_npc", "Unknown NPC %s", npc.get().toString()));

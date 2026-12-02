@@ -4,25 +4,37 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.dzenthai.storybound.core.logic.EntitySelector;
+import dev.dzenthai.storybound.core.logic.PoiLookup;
 import dev.dzenthai.storybound.module.waypoint.ClientWaypoint;
 import dev.dzenthai.storybound.module.waypoint.Waypoints;
 import java.util.Optional;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.RegistryCodecs;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * What a line's camera looks at instead of the speakers ({@code look_at}), found as the line shows: the nearest living
  * entity matching a selector within {@link #RANGE} blocks of the player ({@code entity}, followed as it moves), a
- * waypoint the player sees ({@code waypoint}: a structure it found, a place), or a point beside the speaker or the
- * player ({@code offset} as right, up, forward of where they face). A world is generated anew each time, so a story
- * never names coordinates. Nothing found, another dimension: the line keeps its usual shot.
+ * waypoint the player sees ({@code waypoint}: a structure it found, a place), the nearest matching point of interest
+ * within {@code radius} blocks ({@code poi}), or a point beside the speaker or the player ({@code offset} as right, up,
+ * forward of where they face). A world is generated anew each time, so a story never names coordinates. Nothing found,
+ * another dimension: the line keeps its usual shot.
  */
-public record LookAt(Optional<EntitySelector> entity, Optional<ResourceLocation> waypoint, Optional<Vec3> offset, From from) {
+public record LookAt(Optional<EntitySelector> entity, Optional<ResourceLocation> waypoint, Optional<Vec3> offset, From from,
+                     Optional<HolderSet<PoiType>> poi, int radius) {
     public static final double RANGE = 64;
+    public static final int DEFAULT_POI_RADIUS = 64;
+
+    public LookAt(Optional<EntitySelector> entity, Optional<ResourceLocation> waypoint, Optional<Vec3> offset, From from) {
+        this(entity, waypoint, offset, from, Optional.empty(), DEFAULT_POI_RADIUS);
+    }
 
     public enum From implements StringRepresentable {
         SPEAKER("speaker"), PLAYER("player");
@@ -44,11 +56,13 @@ public record LookAt(Optional<EntitySelector> entity, Optional<ResourceLocation>
             EntitySelector.CODEC.optionalFieldOf("entity").forGetter(LookAt::entity),
             ResourceLocation.CODEC.optionalFieldOf("waypoint").forGetter(LookAt::waypoint),
             Vec3.CODEC.optionalFieldOf("offset").forGetter(LookAt::offset),
-            From.CODEC.optionalFieldOf("from", From.SPEAKER).forGetter(LookAt::from)
+            From.CODEC.optionalFieldOf("from", From.SPEAKER).forGetter(LookAt::from),
+            RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).optionalFieldOf("poi").forGetter(LookAt::poi),
+            Codec.intRange(1, PoiLookup.MAX_RANGE).optionalFieldOf("radius", DEFAULT_POI_RADIUS).forGetter(LookAt::radius)
     ).apply(instance, LookAt::new)).validate(look -> (look.entity.isPresent() ? 1 : 0) + (look.waypoint.isPresent() ? 1 : 0)
-            + (look.offset.isPresent() ? 1 : 0) == 1
+            + (look.offset.isPresent() ? 1 : 0) + (look.poi.isPresent() ? 1 : 0) == 1
             ? DataResult.success(look)
-            : DataResult.error(() -> "look_at needs exactly one of 'entity', 'waypoint' or 'offset'")).codec();
+            : DataResult.error(() -> "look_at needs exactly one of 'entity', 'waypoint', 'poi' or 'offset'")).codec();
 
     /** Where the camera looks for this player now; {@link CameraCue.Look#NONE} when nothing is found. */
     public CameraCue.Look resolve(ServerPlayer player, @Nullable Entity speaker) {
@@ -69,6 +83,11 @@ public record LookAt(Optional<EntitySelector> entity, Optional<ResourceLocation>
             ClientWaypoint shown = Waypoints.visible(player).get(waypoint.get().toString());
             return shown != null && shown.placed() && shown.dimension().equals(player.level().dimension().location())
                     ? new CameraCue.Look(-1, Optional.of(shown.pos())) : CameraCue.Look.NONE;
+        }
+        if (poi.isPresent()) {
+            return PoiLookup.nearest(player, poi.get(), radius)
+                    .map(pos -> new CameraCue.Look(-1, Optional.of(Vec3.atCenterOf(pos))))
+                    .orElse(CameraCue.Look.NONE);
         }
         Entity anchor = from == From.SPEAKER && speaker != null ? speaker : player;
         double yaw = Math.toRadians(anchor.getYRot());

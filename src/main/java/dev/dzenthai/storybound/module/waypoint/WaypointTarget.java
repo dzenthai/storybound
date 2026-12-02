@@ -8,31 +8,46 @@ import dev.dzenthai.storybound.core.logic.StructureRef;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Where a waypoint points: {@code { "pos": [x, y, z], "dimension": "minecraft:overworld" }}, {@code { "entity": "<uuid>" }},
  * {@code { "structure": "#minecraft:village" }}, {@code { "nearest": "minecraft:zombie" }}, {@code { "npc": "mypack:elder" }} or
- * {@code { "boss": "mypack:wraith" }}.
+ * {@code { "boss": "mypack:wraith" }} or {@code { "poi": "minecraft:meeting" }}.
  */
 public sealed interface WaypointTarget {
     Codec<WaypointTarget> CODEC = Codec.either(Fixed.CODEC, Codec.either(Follow.CODEC, Codec.either(Structure.CODEC,
-            Codec.either(Npc.CODEC, Codec.either(Boss.CODEC, Nearest.CODEC))))).xmap(
+            Codec.either(Npc.CODEC, Codec.either(Boss.CODEC, Codec.either(Nearest.CODEC, Poi.CODEC)))))).xmap(
             either -> either.map(fixed -> (WaypointTarget) fixed, rest -> rest.map(follow -> (WaypointTarget) follow,
                     more -> more.map(structure -> (WaypointTarget) structure, last -> last.map(npc -> (WaypointTarget) npc,
-                            end -> end.map(boss -> (WaypointTarget) boss, nearest -> nearest))))),
+                            end -> end.map(boss -> (WaypointTarget) boss, lastTarget -> lastTarget.map(nearest -> (WaypointTarget) nearest, poi -> poi)))))),
             target -> switch (target) {
                 case Fixed fixed -> Either.left(fixed);
                 case Follow follow -> Either.right(Either.left(follow));
                 case Structure structure -> Either.right(Either.right(Either.left(structure)));
                 case Npc npc -> Either.right(Either.right(Either.right(Either.left(npc))));
                 case Boss boss -> Either.right(Either.right(Either.right(Either.right(Either.left(boss)))));
-                case Nearest nearest -> Either.right(Either.right(Either.right(Either.right(Either.right(nearest)))));
+                case Nearest nearest -> Either.right(Either.right(Either.right(Either.right(Either.right(Either.left(nearest))))));
+                case Poi poi -> Either.right(Either.right(Either.right(Either.right(Either.right(Either.right(poi))))));
             });
+
+    /** The nearest matching point of interest within range of each player. */
+    record Poi(HolderSet<PoiType> poi, int range) implements WaypointTarget {
+        public static final int DEFAULT_RANGE = 64;
+        public static final int MAX_RANGE = dev.dzenthai.storybound.core.logic.PoiLookup.MAX_RANGE;
+        public static final Codec<Poi> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).fieldOf("poi").forGetter(Poi::poi),
+                Codec.intRange(1, MAX_RANGE).optionalFieldOf("range", DEFAULT_RANGE).forGetter(Poi::range)
+        ).apply(instance, Poi::new));
+    }
 
     /**
      * Where the target is, as written, for the validator ({@link dev.dzenthai.storybound.core.logic.WorldPlaces}): a

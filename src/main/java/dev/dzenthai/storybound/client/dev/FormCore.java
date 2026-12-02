@@ -840,6 +840,11 @@ abstract class FormCore {
             Component line = DevUi.text("dialogue.line_text");
             return required ? Component.empty().append(line).append(" *") : line;
         }
+        // A place's fallback anchor beside "at", not a StoryText's fallback string.
+        if (name.equals("fallback") && properties.containsKey("at")) {
+            Component anchor = DevUi.text("field.anchor_fallback");
+            return required ? Component.empty().append(anchor).append(" *") : anchor;
+        }
         String context = context(owner);
         String key = "storybound.dev.field." + context + "." + name;
         if (context == null || !Language.getInstance().has(key)) {

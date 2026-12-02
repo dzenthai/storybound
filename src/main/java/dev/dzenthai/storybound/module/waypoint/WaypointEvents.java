@@ -142,7 +142,7 @@ public final class WaypointEvents {
                 }
             }
             if (waypoint.trace().orElse(null) instanceof WaypointTrace.Found
-                    && (waypoint.target() instanceof WaypointTarget.Fixed || waypoint.target() instanceof WaypointTarget.Structure)) {
+                    && (waypoint.target() instanceof WaypointTarget.Fixed || waypoint.target() instanceof WaypointTarget.Structure || waypoint.target() instanceof WaypointTarget.Poi)) {
                 sink.accept(ValidationIssue.error(WaypointRegistries.WAYPOINTS.id(), id,
                         "Found tracks are a creature's: an entity, the nearest mob, an NPC or a boss; for a place, record the trail"));
             }

@@ -140,16 +140,18 @@ You can direct each line:
 - `look_at` turns the camera to something other than the speakers. The next line without `look_at` brings the camera
   back to them. If the target can't be found, the line uses its usual shot.
 
-`look_at` can point at three kinds of target:
+`look_at` can point at four kinds of target:
 
 ```json
 "look_at": { "entity": { "tag": "mypack_boss" } }
 "look_at": { "waypoint": "mypack:tower" }
+"look_at": { "poi": "minecraft:meeting", "radius": 64 }
 "look_at": { "offset": [0, 2, 6], "from": "speaker" }
 ```
 
 An `entity` is the nearest matching entity within 64 blocks, and the camera follows it. A `waypoint` is a waypoint the
-player can see, such as a structure it has found. An `offset` is a point to the right, up and forward of the speaker,
+player can see, such as a structure it has found. A `poi` is the nearest matching point of interest within `radius`
+blocks (64 by default, at most 128). An `offset` is a point to the right, up and forward of the speaker,
 or of the player with `"from": "player"`.
 
 The camera can be turned off in three places: the server can forbid it (`camera.allowed`), a dialogue can turn it off

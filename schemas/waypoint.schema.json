@@ -63,6 +63,15 @@
         },
         {
           "type": "object",
+          "required": ["poi"],
+          "additionalProperties": false,
+          "properties": {
+            "poi": { "description": "The nearest matching point of interest for each player in their current dimension: an id, a #tag or a list of ids. The marker updates as the player moves and disappears when none is in range.", "$ref": "logic.schema.json#/definitions/id_list" },
+            "range": { "description": "Search radius around the player in blocks, from 1 to 128. Default: 64. This finds the target; the waypoint's radius controls the visible search area instead.", "type": "integer", "minimum": 1, "maximum": 128, "default": 64 }
+          }
+        },
+        {
+          "type": "object",
           "required": ["npc"],
           "additionalProperties": false,
           "properties": {

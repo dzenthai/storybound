@@ -100,6 +100,16 @@
         "dimension": { "$ref": "#/definitions/id" }
       }
     },
+    "poi_at": {
+      "description": "The nearest matching point of interest within radius blocks of the player.",
+      "type": "object",
+      "required": ["poi"],
+      "additionalProperties": false,
+      "properties": {
+        "poi": { "description": "Point of interest: an id, a #tag or a list.", "$ref": "#/definitions/id_list" },
+        "radius": { "description": "Search radius around the player in blocks (1 to 128). Default: 64.", "type": "integer", "minimum": 1, "maximum": 128, "default": 64 }
+      }
+    },
 
     "conditions": {
       "description": "One condition, or an array of conditions that must all pass.",
@@ -151,6 +161,8 @@
             "biome": { "$ref": "#/definitions/id_list" },
             "area": { "$ref": "#/definitions/area" },
             "structure": { "description": "The player is within such a structure (inside the box around its pieces).", "$ref": "#/definitions/structure" },
+            "poi": { "description": "The player is within poi_radius blocks of any matching point of interest: an id, a #tag or a list.", "$ref": "#/definitions/id_list" },
+            "poi_radius": { "description": "Blocks around the player to look for poi (1 to 128). Default: 12.", "type": "integer", "minimum": 1, "maximum": 128, "default": 12 },
             "outdoors": { "description": "true: nothing above the player but sky and leaves (not in a cave, under a roof or in water). false: the opposite.", "type": "boolean" }
           },
           "additionalProperties": false
@@ -265,7 +277,8 @@
             "max": { "description": "At most this many; 0 means none.", "type": "integer", "minimum": 0, "maximum": 10000 },
             "pos": { "$ref": "#/definitions/vec3" },
             "dimension": { "$ref": "#/definitions/id" },
-            "at": { "description": "player, entity (the context entity), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "at": { "description": "player, entity (the context entity), the nearest matching point of interest ({ \"poi\": \"minecraft:meeting\" }), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "fallback": { "description": "Used when 'at' finds nothing near (e.g. a village without a bell, or an entity out of range). Same forms as 'at'.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
             "offset": { "$ref": "#/definitions/vec3" }
           },
           "required": ["entity"],
@@ -421,7 +434,8 @@
             "count": { "type": "integer", "minimum": 1, "maximum": 64, "default": 1 },
             "pos": { "$ref": "#/definitions/vec3" },
             "dimension": { "$ref": "#/definitions/id" },
-            "at": { "description": "player, entity (the context entity), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "at": { "description": "player, entity (the context entity), the nearest matching point of interest ({ \"poi\": \"minecraft:meeting\" }), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "fallback": { "description": "Used when 'at' finds nothing near (e.g. a village without a bell, or an entity out of range). Same forms as 'at'.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
             "offset": { "$ref": "#/definitions/vec3" },
             "tag": { "description": "A tag or a list of tags given to every spawned entity.", "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] },
             "name": { "$ref": "#/definitions/story_text" },
@@ -440,7 +454,8 @@
             "target": { "$ref": "#/definitions/scene_target" },
             "pos": { "$ref": "#/definitions/vec3" },
             "dimension": { "$ref": "#/definitions/id" },
-            "at": { "description": "player, entity (the context entity), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "at": { "description": "player, entity (the context entity), the nearest matching point of interest ({ \"poi\": \"minecraft:meeting\" }), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "fallback": { "description": "Used when 'at' finds nothing near (e.g. a village without a bell, or an entity out of range). Same forms as 'at'.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
             "offset": { "$ref": "#/definitions/vec3" },
             "yaw": { "type": "number" },
             "pitch": { "type": "number", "minimum": -90, "maximum": 90 }
@@ -480,7 +495,8 @@
           "properties": {
             "type": { "enum": ["run_script", "storybound:run_script"] },
             "script": { "$ref": "#/definitions/id" },
-            "at": { "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/entity_selector" } ] }
+            "at": { "description": "player, entity (the context entity), the nearest matching point of interest ({ \"poi\": \"minecraft:meeting\" }), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "fallback": { "description": "Used when 'at' finds nothing near (e.g. a village without a bell, or an entity out of range). Same forms as 'at'.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] }
           },
           "required": ["script"],
           "additionalProperties": false
@@ -503,7 +519,8 @@
             "sound": { "$ref": "#/definitions/id" },
             "pos": { "$ref": "#/definitions/vec3" },
             "dimension": { "$ref": "#/definitions/id" },
-            "at": { "description": "player, entity (the context entity), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "at": { "description": "player, entity (the context entity), the nearest matching point of interest ({ \"poi\": \"minecraft:meeting\" }), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "fallback": { "description": "Used when 'at' finds nothing near (e.g. a village without a bell, or an entity out of range). Same forms as 'at'.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
             "offset": { "$ref": "#/definitions/vec3" },
             "source": { "enum": ["master", "music", "record", "weather", "block", "hostile", "neutral", "player", "ambient", "voice"], "default": "master" },
             "volume": { "type": "number", "minimum": 0, "maximum": 10, "default": 1 },
@@ -548,7 +565,8 @@
             "cutscene": { "$ref": "#/definitions/id" },
             "pos": { "$ref": "#/definitions/vec3" },
             "dimension": { "$ref": "#/definitions/id" },
-            "at": { "description": "player, entity (the context entity), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "at": { "description": "player, entity (the context entity), the nearest matching point of interest ({ \"poi\": \"minecraft:meeting\" }), or the nearest entity a selector matches within 64 blocks of the player.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
+            "fallback": { "description": "Used when 'at' finds nothing near (e.g. a village without a bell, or an entity out of range). Same forms as 'at'.", "oneOf": [ { "$ref": "#/definitions/scene_target" }, { "$ref": "#/definitions/poi_at" }, { "$ref": "#/definitions/entity_selector" } ] },
             "offset": { "$ref": "#/definitions/vec3" },
             "rotation": { "$ref": "#/definitions/vec3" },
             "path_rotation": { "$ref": "#/definitions/vec3" }
@@ -689,10 +707,11 @@
             "follow": { "type": "boolean", "default": false },
             "structure": { "description": "Searched near each player who sees it, and again as they travel (as a structure target without origin). The action fails at once if the server does not know the structure. Shown once found, never if none is within search_radius.", "$ref": "#/definitions/structure" },
             "search_radius": { "description": "In chunks, as /locate.", "type": "integer", "minimum": 1, "maximum": 512, "default": 100 },
+            "poi": { "description": "The nearest matching point of interest for each player in their current dimension: an id, a #tag or a list of ids. The marker updates as the player moves and disappears when none is in range.", "$ref": "#/definitions/id_list" },
             "npc": { "description": "An NPC by its node: a \"one\" NPC is followed (its last known place while not loaded), any other is the nearest entity it is, within range.", "$ref": "#/definitions/id" },
             "boss": { "description": "A boss by its definition: the nearest living entity that is it, within range; the area where it was last seen once out of sight. The action fails at once for an unknown boss.", "$ref": "#/definitions/id" },
             "nearest": { "description": "The nearest living entity that matches, near each player who sees it: an entity type, a #tag or a list, or a selector with filters (profession, outfit, baby, biome, in_village).", "oneOf": [ { "$ref": "#/definitions/id_list" }, { "$ref": "#/definitions/entity_selector" } ] },
-            "range": { "description": "For npc, boss and nearest: blocks around the player.", "type": "integer", "minimum": 1, "maximum": 256, "default": 64 },
+            "range": { "description": "For npc, boss, nearest and poi: blocks around the player (at most 128 for poi).", "type": "integer", "minimum": 1, "maximum": 256, "default": 64 },
             "color": { "description": "Colours the marker in the world (its icon, name, edge arrow and a search area's ring) and the waypoint on the maps. Left out, the marker keeps its own look. Xaero's Minimap shows only Minecraft's 16 text colours, any other as the nearest of them. #RRGGBB.", "type": "string", "pattern": "^#?([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$" },
             "radius": { "type": "number", "minimum": 0, "maximum": 1024 },
             "marker": { "description": "What the marker in the world shows: the point's icon; event, three animated \"!\" (the middle one larger) for something happening there; or question, an animated \"?\" for something unknown there. With a radius the edge of the area is drawn either way.", "enum": ["point", "event", "question"], "default": "point" },

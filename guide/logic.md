@@ -154,7 +154,7 @@ depth of 16 and writes an error to the log.
 | `flag` | `key`, `scope?`, `value?` (true) | The flag equals `value`. |
 | `var` | `key`, `scope?`, `op?` (`=`, `!=`, `>`, `>=`, `<`, `<=`), `value` | The variable compares to `value` this way. Texts and true/false values only work with `=` and `!=`. |
 | `has_item` | `item` or `tag`, `count?` (1), `worn?` | The player carries at least that many, armour slots included. With `"worn": true`, only what the player has on: `{ "type": "has_item", "tag": "minecraft:chest_armor", "worn": true }`. |
-| `location` | `dimension?`, `biome?`, `area?`, `structure?`, `outdoors?` | The player is in a place where every part you gave matches. `"outdoors": true` means only sky and leaves are above the player: not in a cave, under a roof or in water. `false` means the opposite. |
+| `location` | `dimension?`, `biome?`, `area?`, `structure?`, `poi?`, `poi_radius?` (12), `outdoors?` | The player is in a place where every part you gave matches. `poi` checks that any matching point of interest (an id, `#tag`, or list) is within `poi_radius` blocks (1..128). `"outdoors": true` means only sky and leaves are above the player: not in a cave, under a roof or in water. `false` means the opposite. |
 | `in_party` | `min_size?` (1) | The player is in a real party with at least that many members. |
 | `time` | `period?` (`day`, `sunset`, `night`, `sunrise`), `min?`, `max?` (ticks from 0 to 24000) | The time of day fits. If `min` is larger than `max`, the range goes over midnight. |
 | `weather` | `weather` (`clear`, `rain` or `thunder`) | The weather in the player's dimension matches. `rain` also covers thunder and snow. |
@@ -213,14 +213,16 @@ Values in `var`, `set_var` and `flag_changed` are plain JSON: `true`, `5` or `"n
 | `play_scene` | `scene` | Plays a [scene](scenes.md) for the player; it waits while they talk or watch another one. |
 | `play_cutscene` | `cutscene`, a place¹, `rotation?`, `path_rotation?` | Plays a cutscene. Needs Cutscene API. |
 | `run_command` | `command` | Runs a command as the player (`@s`), at the permission level set by `actions.commandPermissionLevel`. |
-| `run_script` | `script`, `at?` | Runs a script of vanilla commands. See [Scripts of vanilla commands](#scripts-of-vanilla-commands). |
+| `run_script` | `script`, `at?`, `fallback?` | Runs a script of vanilla commands. See [Scripts of vanilla commands](#scripts-of-vanilla-commands). |
 | `kubejs` | `id`, `args?` | Runs a KubeJS handler (see [Integrations](integrations.md#kubejs)). |
 
 ¹ A place is either a position, `pos` (`[x, y, z]`) with an optional `dimension`, or an `offset` (`[dx, dy, dz]`)
 from `at`. `at` is `player` (the default), `entity` (the entity of the moment: the NPC being talked to or the mob
-that was killed), or a selector: the nearest entity it matches within 64 blocks of the player. `"at": { "tag":
-"prologue_elder" }` puts raiders by the village's Elder even when the trigger is the night falling. A selector that
-finds no one near fails the action.
+that was killed), `{ "poi": "minecraft:meeting", "radius"?: 64 }` (the nearest matching point of interest within
+`radius` blocks, up to 128; `teleport` without an `offset` lands safely beside it), or a selector: the nearest entity
+it matches within 64 blocks of the player. `"at": { "tag": "prologue_elder" }` puts raiders by the village's Elder even
+when the trigger is the night falling. Optional `fallback` takes the same forms as `at` and is used when `at` finds
+nothing near (for example, a village without a bell). Without a `fallback`, an `at` that finds nothing fails the action.
 
 An `actions` field takes one action or a list, and the actions run in order. `wait` and `schedule` count game time,
 keep counting after a server restart, and run when the player is online.

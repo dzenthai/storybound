@@ -2,6 +2,7 @@ package dev.dzenthai.storybound.module.waypoint;
 
 import dev.dzenthai.storybound.config.StoryboundConfig;
 import dev.dzenthai.storybound.core.logic.EntityReturns;
+import dev.dzenthai.storybound.core.logic.PoiLookup;
 import dev.dzenthai.storybound.module.dialogue.DialogueRegistries;
 import dev.dzenthai.storybound.module.dialogue.NpcBinding;
 import dev.dzenthai.storybound.module.dialogue.NpcBindings;
@@ -47,7 +48,7 @@ import org.jetbrains.annotations.Nullable;
  * Decides which waypoints each player sees and keeps their client up to date: the full list on login and
  * after {@code /reload}, then only what changed. Visibility is recomputed when story state, quests or
  * parties change, and every few seconds for conditions nothing announces (items, location); waypoints
- * that follow an entity or point at the nearest one move once per second.
+ * that follow an entity or find a nearby entity or point of interest update once per second.
  */
 public final class Waypoints {
     private static final int FOLLOW_INTERVAL = 20;
@@ -273,6 +274,8 @@ public final class Waypoints {
         DONE,
         /** A structure waypoint whose background search has not answered yet; asking again later teleports. */
         SEARCHING,
+        /** The POI exists, but there is no room to stand safely beside it. */
+        NO_SAFE_PLACE,
         NOT_FOUND
     }
 
@@ -311,6 +314,13 @@ public final class Waypoints {
             Vec3 middle = structure.structure().markerPos(level, bp);
             pos = new Vec3(middle.x, middle.y, middle.z);
             y = standY(level, BlockPos.containing(middle));
+        } else if (waypoint.target() instanceof WaypointTarget.Poi) {
+            Vec3 landing = PoiLookup.safeLanding(level, player, BlockPos.containing(pos));
+            if (landing == null) {
+                return Teleport.NO_SAFE_PLACE;
+            }
+            pos = landing;
+            y = landing.y;
         }
         player.teleportTo(level, pos.x, y, pos.z, java.util.Set.of(), player.getYRot(), player.getXRot());
         return Teleport.DONE;
@@ -355,7 +365,7 @@ public final class Waypoints {
             if (Math.floorMod(own, RECHECK_INTERVAL) == 0) {
                 refresh(player);
             } else if (Math.floorMod(own, FOLLOW_INTERVAL) == 0 && followsSomething(player)) {
-                // Only players who see a waypoint that follows an entity; the others cannot have moved targets.
+                // Only players with active entity or POI targets need this faster refresh.
                 refresh(player);
             }
         }
@@ -601,7 +611,7 @@ public final class Waypoints {
 
     private static boolean moves(WaypointTarget target) {
         return target instanceof WaypointTarget.Follow || target instanceof WaypointTarget.Nearest || target instanceof WaypointTarget.Npc
-                || target instanceof WaypointTarget.Boss;
+                || target instanceof WaypointTarget.Boss || target instanceof WaypointTarget.Poi;
     }
 
     private static boolean sees(ServerPlayer player, WaypointData.Added added) {
@@ -622,6 +632,9 @@ public final class Waypoints {
                     ? nearestStructure(player, key, structure) : Place.elsewhere(structure.dimension().location());
             case WaypointTarget.Nearest nearest -> nearestEntity(player, key, new Seek(nearest.entity()::matches, nearest.range()), companions);
             case WaypointTarget.Npc npc -> npc(player, key, npc, companions);
+            case WaypointTarget.Poi poi -> PoiLookup.nearest(player, poi.poi(), poi.range())
+                    .map(pos -> new Place(player.serverLevel().dimension().location(), Vec3.atCenterOf(pos), ClientWaypoint.NO_ENTITY))
+                    .orElse(null);
             // The boss's own selector: the first boss whose selector matches an entity is its boss, as for a fight.
             case WaypointTarget.Boss boss -> nearestEntity(player, key, new Seek(entity -> dev.dzenthai.storybound.module.boss.Bosses.bossOf(entity)
                     .map(boss.boss()::equals).orElse(false), boss.range()), companions);
@@ -699,8 +712,8 @@ public final class Waypoints {
         if (definition.trace().get() instanceof WaypointTrace.Recorded recorded) {
             return new Trail(WaypointTrace.Kind.RECORDED, recorded.points(), WaypointTracks.DEFAULT_WIDTH);
         }
-        // A point or a structure does not walk: the validator says so; it leaves no tracks.
-        if (definition.target() instanceof WaypointTarget.Fixed || definition.target() instanceof WaypointTarget.Structure) {
+        // A point, structure or POI does not walk: the validator says so; it leaves no tracks.
+        if (definition.target() instanceof WaypointTarget.Fixed || definition.target() instanceof WaypointTarget.Structure || definition.target() instanceof WaypointTarget.Poi) {
             return new Trail(WaypointTrace.Kind.TRACKS, List.of(), WaypointTracks.DEFAULT_WIDTH);
         }
         ServerLevel level = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, place.dimension()));

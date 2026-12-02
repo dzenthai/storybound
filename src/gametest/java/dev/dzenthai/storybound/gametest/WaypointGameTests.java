@@ -41,6 +41,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -50,7 +51,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -67,6 +70,97 @@ public final class WaypointGameTests {
     private static final ResourceLocation TOWER = key("tower");
 
     private WaypointGameTests() {}
+
+    @GameTest(template = "open", batch = "poi_teleport", timeoutTicks = 80)
+    public static void poiVisitFindsRoomAndRefusesUnsafeLanding(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        var level = helper.getLevel();
+        var pois = level.getPoiManager();
+        BlockPos bell = helper.absolutePos(new BlockPos(7, 5, 7));
+        BlockPos landing = bell.east();
+        Vec3 start = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 1)));
+        ResourceLocation visit = key("visit_bell");
+        // A sealed room with exactly one landing, on a lower slab beside the bell.
+        for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-4, -4, -4), bell.offset(4, 5, 4))) {
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(bell, Blocks.BELL.defaultBlockState());
+        level.setBlockAndUpdate(landing, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(landing.above(), Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(landing.below(), Blocks.STONE_SLAB.defaultBlockState());
+        if (!pois.existsAtPosition(PoiTypes.MEETING, bell)) {
+            pois.add(bell, BuiltInRegistries.POINT_OF_INTEREST_TYPE.getHolderOrThrow(PoiTypes.MEETING));
+        }
+        try {
+            with(helper, WaypointRegistries.WAYPOINTS.serverStore(), WaypointDefinition.CODEC, Map.of(visit,
+                    "{ \"name\": \"gametest.visit\", \"target\": { \"poi\": \"minecraft:meeting\", \"range\": 16 } }"), () -> {
+                player.setPos(start);
+                expect(helper, Waypoints.teleportTo(player, visit), Waypoints.Teleport.DONE, "a visit beside the POI");
+                Vec3 expected = Vec3.atBottomCenterOf(landing).add(0, -0.5, 0);
+                helper.assertTrue(player.position().distanceToSqr(expected) < 0.001, "lands on the slab beside the bell");
+                helper.assertTrue(level.noCollision(player), "the standing player has room");
+
+                player.setPos(start);
+                level.setBlockAndUpdate(landing.below(), Blocks.MAGMA_BLOCK.defaultBlockState());
+                expect(helper, Waypoints.teleportTo(player, visit), Waypoints.Teleport.NO_SAFE_PLACE, "a harmful floor is refused");
+                expect(helper, player.position(), start, "a refused visit leaves the player where they were");
+
+                level.setBlockAndUpdate(landing.below(), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(landing, Blocks.WATER.defaultBlockState());
+                expect(helper, Waypoints.teleportTo(player, visit), Waypoints.Teleport.NO_SAFE_PLACE, "a flooded landing is refused");
+
+                level.setBlockAndUpdate(landing, Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(landing.above(), Blocks.STONE.defaultBlockState());
+                expect(helper, Waypoints.teleportTo(player, visit), Waypoints.Teleport.NO_SAFE_PLACE, "a low ceiling is refused");
+                expect(helper, player.position(), start, "failed visits never move the player");
+            });
+        } finally {
+            pois.remove(bell);
+            for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-4, -4, -4), bell.offset(4, 5, 4))) {
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
+            remove(helper, player);
+            Waypoints.rebuild();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "open", batch = "poi_waypoint", timeoutTicks = 80)
+    public static void poiWaypointFindsAndUpdatesNearestBell(GameTestHelper helper) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        BlockPos start = helper.absolutePos(new BlockPos(4, 2, 4));
+        BlockPos first = helper.absolutePos(new BlockPos(6, 2, 4));
+        BlockPos second = helper.absolutePos(new BlockPos(11, 2, 4));
+        player.moveTo(start.getX() + 0.5, start.getY(), start.getZ() + 0.5, 0, 0);
+        var level = helper.getLevel();
+        var pois = level.getPoiManager();
+        var meeting = net.minecraft.core.registries.BuiltInRegistries.POINT_OF_INTEREST_TYPE
+                .getHolderOrThrow(net.minecraft.world.entity.ai.village.poi.PoiTypes.MEETING);
+        level.setBlockAndUpdate(first, net.minecraft.world.level.block.Blocks.BELL.defaultBlockState());
+        level.setBlockAndUpdate(second, net.minecraft.world.level.block.Blocks.BELL.defaultBlockState());
+        if (!pois.existsAtPosition(net.minecraft.world.entity.ai.village.poi.PoiTypes.MEETING, first)) pois.add(first, meeting);
+        if (!pois.existsAtPosition(net.minecraft.world.entity.ai.village.poi.PoiTypes.MEETING, second)) pois.add(second, meeting);
+        try {
+            with(helper, WaypointRegistries.WAYPOINTS.serverStore(), WaypointDefinition.CODEC, Map.of(
+                    CAMP, "{ \"name\": \"gametest.bell\", \"target\": { \"poi\": \"minecraft:meeting\", \"range\": 16 } }"), () -> {
+                Waypoints.rebuild();
+                assertStructureAt(helper, player, CAMP, first, "nearest bell");
+                player.moveTo(second.getX() + 0.5, second.getY(), second.getZ() + 1.5, 0, 0);
+                assertStructureAt(helper, player, CAMP, second, "nearest bell after moving");
+                pois.remove(first);
+                pois.remove(second);
+                helper.assertTrue(Waypoints.visible(player).get(CAMP.toString()) == null, "no marker when the POI is absent");
+            });
+        } finally {
+            if (pois.existsAtPosition(net.minecraft.world.entity.ai.village.poi.PoiTypes.MEETING, first)) pois.remove(first);
+            if (pois.existsAtPosition(net.minecraft.world.entity.ai.village.poi.PoiTypes.MEETING, second)) pois.remove(second);
+            level.setBlockAndUpdate(first, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(second, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            remove(helper, player);
+            Waypoints.rebuild();
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "empty")
     public static void stageWaypointsComeAndGoWithTheStage(GameTestHelper helper) {

@@ -135,8 +135,8 @@ abstract class FormWaypoints extends FormNpc {
 
     /** A waypoint's targets known in advance: a point, one entity followed. */
     private static final List<String> FIXED_KINDS = List.of("pos", "entity");
-    /** And those found as the game goes: the nearest structure, the nearest mob, an NPC by its node, a boss. */
-    private static final List<String> DYNAMIC_KINDS = List.of("structure", "nearest", "npc", "boss");
+    /** And those found as the game goes: a structure, a mob, an NPC by its node, a boss or a point of interest. */
+    private static final List<String> DYNAMIC_KINDS = List.of("structure", "nearest", "npc", "boss", "poi");
 
     /**
      * Where a waypoint points: "Rule: Known place / Dynamic", then "What" among that rule's two or three; then that
@@ -165,7 +165,7 @@ abstract class FormWaypoints extends FormNpc {
         if (kind.equals("nearest")) {
             // It finds only what is loaded near the player.
             text(DevUi.text("waypoint.kind.nearest.note"), DevUi.MUTED);
-        } else if (kind.equals("npc") || kind.equals("boss")) {
+        } else if (kind.equals("npc") || kind.equals("boss") || kind.equals("poi")) {
             text(DevUi.text("waypoint.kind." + kind + ".note"), DevUi.MUTED);
         }
         objectPage(path, variants.get(current), Set.of(), null);
@@ -247,7 +247,7 @@ abstract class FormWaypoints extends FormNpc {
     }
 
     /** Puts the target of this kind in place of the one written, keeping that one to give back. */
-    private void switchTargetKind(List<Object> path, List<Node> variants, String from, String to) {
+    void switchTargetKind(List<Object> path, List<Node> variants, String from, String to) {
         JsonElement now = get(path);
         if (now != null) {
             switchedAway.put(path + "#kind:" + from, now.deepCopy());
@@ -264,11 +264,36 @@ abstract class FormWaypoints extends FormNpc {
             // target was { }, read as a point again, and the button seemed to do nothing). A point starts without a
             // position rather than at 0 64 0; the status line says what to fill in.
             JsonObject skeleton = Schemas.skeleton(variant);
-            skeleton.add(to, to.equals("pos") ? new JsonArray() : to.equals("nearest") ? new JsonObject() : new JsonPrimitive(""));
+            skeleton.add(to, to.equals("pos") || to.equals("poi") ? new JsonArray() : to.equals("nearest") ? new JsonObject() : new JsonPrimitive(""));
             next = skeleton;
         }
         put(ensureParent(path), path, path.size() - 1, next);
         host.changed();
+    }
+
+    /** An empty POI list still identifies this target's kind while its author picks a replacement. */
+    @Override
+    void writeIds(List<Object> path, String name, List<String> ids) {
+        boolean keepEmptyPoi = false;
+        if (name.equals("poi") && ids.isEmpty()) {
+            if (path.equals(List.of("target"))) {
+                keepEmptyPoi = true;
+            } else if (!path.isEmpty() && ("anchor".equals(path.getLast()) || "fallback".equals(path.getLast()) || "look".equals(path.getLast()))) {
+                keepEmptyPoi = true;
+            } else {
+                JsonObject obj = objectAt(path);
+                if (obj != null && obj.get("type") instanceof JsonPrimitive t
+                        && (t.getAsString().equals("add_waypoint") || t.getAsString().equals("storybound:add_waypoint"))) {
+                    keepEmptyPoi = true;
+                }
+            }
+        }
+        if (keepEmptyPoi) {
+            ensureObject(path).add(name, new JsonArray());
+            host.changed();
+        } else {
+            super.writeIds(path, name, ids);
+        }
     }
 
     /**
@@ -287,7 +312,7 @@ abstract class FormWaypoints extends FormNpc {
     }
 
     /** add_waypoint's fields saying where it points, drawn together by {@link #addWaypointTarget}. */
-    static final Set<String> ADD_WAYPOINT_TARGET = Set.of("pos", "dimension", "follow", "structure", "search_radius", "npc", "boss", "nearest", "range");
+    static final Set<String> ADD_WAYPOINT_TARGET = Set.of("pos", "dimension", "follow", "structure", "search_radius", "poi", "npc", "boss", "nearest", "range");
     /** add_waypoint's places known in advance: a point, the one talked to (the context entity), where it stands now. */
     private static final List<String> ADD_FIXED_KINDS = List.of("pos", "follow", "here");
     /** Each kind's fields, in the order asked: the dimension before the structure it lists. */
@@ -296,16 +321,17 @@ abstract class FormWaypoints extends FormNpc {
             "follow", List.of(),
             "here", List.of(),
             "structure", List.of("dimension", "structure", "search_radius"),
+            "poi", List.of("poi", "range"),
             "nearest", List.of("nearest", "range"),
             "npc", List.of("npc", "range"),
             "boss", List.of("boss", "range"));
 
-    /** Which kind an add_waypoint is, as its run reads it: a point, a structure, an NPC, the nearest mob, the one talked to, else here. */
+    /** Which kind an add_waypoint is, as its run reads it: a point, a structure, a POI, an NPC, a boss, the nearest mob, the one talked to, else here. */
     private static String addWaypointKind(@Nullable JsonObject action) {
         if (action == null) {
             return "here";
         }
-        for (String kind : List.of("pos", "structure", "npc", "boss", "nearest")) {
+        for (String kind : List.of("pos", "structure", "poi", "npc", "boss", "nearest")) {
             if (action.has(kind)) {
                 return kind;
             }
@@ -331,7 +357,7 @@ abstract class FormWaypoints extends FormNpc {
                 () -> switchAddWaypointKind(path, kind, kinds.get((kinds.indexOf(kind) + 1) % kinds.size())));
         if (kind.equals("nearest")) {
             text(DevUi.text("waypoint.kind.nearest.note"), DevUi.MUTED);
-        } else if (kind.equals("npc") || kind.equals("boss")) {
+        } else if (kind.equals("npc") || kind.equals("boss") || kind.equals("poi")) {
             text(DevUi.text("waypoint.kind." + kind + ".note"), DevUi.MUTED);
         } else if (kind.equals("follow") || kind.equals("here")) {
             text(DevUi.text("waypoint.what." + kind + ".note"), DevUi.MUTED);
@@ -345,7 +371,7 @@ abstract class FormWaypoints extends FormNpc {
     }
 
     /** Puts away the target fields written and writes this kind's, given back when switched to again. */
-    private void switchAddWaypointKind(List<Object> path, String from, String to) {
+    void switchAddWaypointKind(List<Object> path, String from, String to) {
         JsonObject action = ensureObject(path);
         JsonObject away = new JsonObject();
         for (String name : ADD_WAYPOINT_TARGET) {
@@ -362,7 +388,7 @@ abstract class FormWaypoints extends FormNpc {
         } else {
             // Its own field written empty, so the kind is known; the one talked to is a switch on, here is nothing.
             switch (to) {
-                case "pos" -> action.add("pos", new JsonArray());
+                case "pos", "poi" -> action.add(to, new JsonArray());
                 case "follow" -> action.addProperty("follow", true);
                 case "nearest" -> action.add("nearest", new JsonObject());
                 case "structure", "npc", "boss" -> action.addProperty(to, "");
@@ -394,6 +420,19 @@ abstract class FormWaypoints extends FormNpc {
         if (target.get("structure") instanceof JsonPrimitive structure) {
             String id = structure.getAsString();
             return DevUi.str("waypoint.target.structure", id.substring(id.indexOf(':') + 1).replace('_', ' ')) + dimension;
+        }
+        if (target.has("poi")) {
+            JsonElement poi = target.get("poi");
+            List<String> ids = stringsOf(poi instanceof JsonPrimitive one ? asList(one) : poi);
+            if (ids.isEmpty() || ids.stream().allMatch(String::isBlank)) {
+                return DevUi.str("check.waypoint.poi");
+            }
+            String names = String.join(", ", ids.stream().filter(id -> !id.isBlank()).map(id -> {
+                String label = Catalog.label(Catalog.Kind.POI, id);
+                return label != null ? label : id;
+            }).toList());
+            int range = target.get("range") instanceof JsonPrimitive number && number.isNumber() ? number.getAsInt() : 64;
+            return DevUi.str("waypoint.target.poi", names, range);
         }
         if (target.get("npc") instanceof JsonPrimitive npc) {
             String id = npc.getAsString();

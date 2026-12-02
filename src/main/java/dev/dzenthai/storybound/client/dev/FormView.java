@@ -168,7 +168,10 @@ final class FormView extends FormScenes {
             String reaction = object != null && object.get("reaction") instanceof JsonPrimitive written ? written.getAsString() : "ignore";
             boolean hiddenByReaction = Schemas.properties(schema).containsKey("calm_after")
                     && ((name.equals("patience") || name.equals("warning")) && !reaction.equals("fight") || name.equals("calm_after") && reaction.equals("ignore"));
-            if (hiddenByReaction || skip.contains(name) || name.equals(typeField) || npc && !npcFieldShown(name, object) || waypoint && !waypointFieldShown(name, object)
+            boolean hiddenPoiRadius = location && name.equals("poi_radius") && (object == null || !object.has("poi") && !object.has("poi_radius"))
+                    || own.containsKey("waypoint") && own.containsKey("offset") && own.containsKey("poi") && name.equals("radius")
+                            && (object == null || !object.has("poi") && !object.has("radius"));
+            if (hiddenByReaction || hiddenPoiRadius || skip.contains(name) || name.equals(typeField) || npc && !npcFieldShown(name, object) || waypoint && !waypointFieldShown(name, object)
                     || dialogue && !dialogueFieldShown(name, object) || participant && !participantFieldShown(name, object)
                     || form != null && !nodeFieldShown(form, name, object, inDialogue)) {
                 continue;

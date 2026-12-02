@@ -18,6 +18,7 @@ import dev.dzenthai.storybound.core.logic.Area;
 import dev.dzenthai.storybound.core.logic.Condition;
 import dev.dzenthai.storybound.core.logic.ConditionType;
 import dev.dzenthai.storybound.core.logic.ItemMatcher;
+import dev.dzenthai.storybound.core.logic.PoiLookup;
 import dev.dzenthai.storybound.core.logic.StoryContext;
 import dev.dzenthai.storybound.core.logic.StructureRef;
 import dev.dzenthai.storybound.core.state.PartyData;
@@ -29,6 +30,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -123,16 +125,27 @@ public final class WorldConditions {
 
     /**
      * Every given part must match: {@code dimension}, {@code biome} (id, #tag or list), {@code area}, {@code structure}
-     * (id or #tag: the player is within such a structure) and {@code outdoors} (see {@link #outdoors(ServerPlayer)}).
+     * (id or #tag: the player is within such a structure), {@code outdoors} (see {@link #outdoors(ServerPlayer)}), and
+     * {@code poi} (within {@code poi_radius} blocks of any matching point of interest, 12 blocks by default).
      */
     public record Location(Optional<ResourceKey<Level>> dimension, Optional<HolderSet<Biome>> biome, Optional<Area> area,
-                           Optional<StructureRef> structure, Optional<Boolean> outdoors) implements Condition {
+                           Optional<StructureRef> structure, Optional<Boolean> outdoors,
+                           Optional<HolderSet<PoiType>> poi, int poiRadius) implements Condition {
+        public static final int DEFAULT_POI_RADIUS = 12;
+
+        public Location(Optional<ResourceKey<Level>> dimension, Optional<HolderSet<Biome>> biome, Optional<Area> area,
+                        Optional<StructureRef> structure, Optional<Boolean> outdoors) {
+            this(dimension, biome, area, structure, outdoors, Optional.empty(), DEFAULT_POI_RADIUS);
+        }
+
         public static final MapCodec<Location> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(Location::dimension),
                 RegistryCodecs.homogeneousList(Registries.BIOME).optionalFieldOf("biome").forGetter(Location::biome),
                 Area.CODEC.optionalFieldOf("area").forGetter(Location::area),
                 StructureRef.CODEC.optionalFieldOf("structure").forGetter(Location::structure),
-                Codec.BOOL.optionalFieldOf("outdoors").forGetter(Location::outdoors)
+                Codec.BOOL.optionalFieldOf("outdoors").forGetter(Location::outdoors),
+                RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).optionalFieldOf("poi").forGetter(Location::poi),
+                Codec.intRange(1, PoiLookup.MAX_RANGE).optionalFieldOf("poi_radius", DEFAULT_POI_RADIUS).forGetter(Location::poiRadius)
         ).apply(instance, Location::new));
 
         /**
@@ -171,6 +184,9 @@ public final class WorldConditions {
                 return false;
             }
             if (structure.isPresent() && !structure.get().contains(player.serverLevel(), player.blockPosition())) {
+                return false;
+            }
+            if (poi.isPresent() && !PoiLookup.hasInRange(player, poi.get(), poiRadius)) {
                 return false;
             }
             return true;

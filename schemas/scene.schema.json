@@ -17,9 +17,9 @@
           "properties": {
             "npc": { "description": "An NPC binding: the one the mod picked, or the nearest entity it is for, within 64 blocks.", "$ref": "logic.schema.json#/definitions/id" },
             "entity": { "description": "The nearest entity this selector matches within 64 blocks.", "$ref": "logic.schema.json#/definitions/entity_selector" },
-            "structure": { "description": "The structure the player stands in, else the nearest one the waypoints have found: its middle, on the ground. It faces south.", "$ref": "logic.schema.json#/definitions/id" },
+            "structure": { "description": "The structure the player stands in, else the nearest one the waypoints have found: its middle, on the ground. It faces south.", "$ref": "logic.schema.json#/definitions/structure" },
             "waypoint": { "description": "Where the player sees this waypoint.", "$ref": "logic.schema.json#/definitions/id" },
-            "poi": { "description": "The nearest point of interest (e.g. minecraft:meeting for a village bell) within radius blocks; faces south.", "$ref": "logic.schema.json#/definitions/id_or_list" },
+            "poi": { "description": "The nearest point of interest (e.g. minecraft:meeting for a village bell) within radius blocks; faces south.", "$ref": "logic.schema.json#/definitions/id_list" },
             "radius": { "description": "Search radius in blocks for a poi anchor (4 to 128).", "type": "integer", "minimum": 4, "maximum": 128, "default": 64 }
           },
           "oneOf": [ { "required": ["npc"] }, { "required": ["entity"] }, { "required": ["structure"] }, { "required": ["waypoint"] }, { "required": ["poi"] } ]
