@@ -43,9 +43,9 @@ the mod's colour. A colour is `#RRGGBB`, or `#AARRGGBB` with transparency. These
   "selection": "#60CDA269",
   "hover": "#30AF7846",
   "divider": "#AF7846",
-  "hud_background": "#A62A221C",
-  "hud_title": "#FFE08A",
-  "hud_text": "#F5DFB2"
+  "hud_background": "#80000000",
+  "hud_title": "#E1B34D",
+  "hud_text": "#FFFFFF"
 }
 ```
 
@@ -166,8 +166,8 @@ All markers share one look, defined in `default.json`. Leave out a key to keep t
   "question_icon": "storybound:waypoint/question",
   "arrow": "storybound:waypoint/arrow",
   "size": 11,
-  "text_color": "#F0E6D2",
-  "distance_color": "#C9B48A",
+  "text_color": "#FFFFFF",
+  "distance_color": "#E1B34D",
   "name": "tracked",
   "distance": true,
   "fade_start": 96,
