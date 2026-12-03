@@ -1,6 +1,6 @@
 package dev.dzenthai.storybound.client.dialogue;
 
-import dev.dzenthai.storybound.client.UiPalette;
+import dev.dzenthai.storybound.client.HudChrome;
 import dev.dzenthai.storybound.client.camera.CameraShots.ScreenPoint;
 import dev.dzenthai.storybound.client.camera.DialogueCamera;
 import dev.dzenthai.storybound.client.menu.MenuTheme;
@@ -193,9 +193,7 @@ public final class DialogueScreen extends Screen {
                 int barLeft = choicesX + 8;
                 int barRight = choicesX + choicesWidth - 4;
                 int barWidth = Math.max(20, barRight - barLeft);
-                graphics.fill(barLeft, choicesTop - 5, barRight, choicesTop - 3, (0xB0 << 24) | UiPalette.SHADOW_DEEP);
-                graphics.fill(barLeft, choicesTop - 5,
-                        barLeft + Math.round(barWidth * builtChoices.timeLeft()), choicesTop - 3, DialogueChrome.GOLD);
+                HudChrome.goldBar(graphics, barLeft, choicesTop - 5, barWidth, 2, builtChoices.timeLeft(), 1f);
             }
             for (ReplyButton button : optionButtons) {
                 boolean hovered = mouseY >= choicesTop && mouseY < choicesBottom

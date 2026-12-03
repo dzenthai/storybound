@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.dzenthai.storybound.client.HudScale;
 import dev.dzenthai.storybound.client.ScreenProjection;
 import dev.dzenthai.storybound.client.StoryboundClientConfig;
+import dev.dzenthai.storybound.client.menu.MenuThemes;
 import dev.dzenthai.storybound.core.text.ResolvedText;
 import dev.dzenthai.storybound.module.dialogue.ThinkTime;
 import java.util.ArrayList;
@@ -119,6 +120,7 @@ public final class SpeechBubbles {
         // Far ones first, so a near speaker's bubble lies over them.
         shown.sort(Comparator.comparingDouble(Shown::distance).reversed());
         Font font = minecraft.font;
+        int textRgb = MenuThemes.INSTANCE.theme().hudText() & 0xFFFFFF;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         HudScale.push(graphics);
@@ -151,7 +153,7 @@ public final class SpeechBubbles {
                     int lineW = widths[li];
                     int x = -lineW / 2;
                     graphics.fill(x - 1, y - 1, x + lineW, y + 9, (int) (alpha * 0x90) << 24);
-                    graphics.drawString(font, line, x, y, ((int) (alpha * 255) << 24) | 0xFFFFFF, false);
+                    graphics.drawString(font, line, x, y, ((int) (alpha * 255) << 24) | textRgb, false);
                     y += 10;
                 }
             }

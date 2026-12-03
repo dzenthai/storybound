@@ -518,15 +518,17 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         graphics.fill(0, 0, width, DevUi.TOP_BAR_H, DevUi.BAR);
         graphics.fill(0, DevUi.TOP_BAR_H - 1, width, DevUi.TOP_BAR_H, DevUi.PANEL_EDGE);
         int x = topBarTextX();
-        if (!view.title().getString().isEmpty()) {
-            graphics.drawString(font, view.title(), x, 8, DevUi.ACCENT, false);
+        // The words stop before the next button, cut to fit (whole on hover).
+        int limit = topBarRightButtons() - 8;
+        if (!view.title().getString().isEmpty() && limit - x > 20) {
+            drawCut(graphics, view.title().getString(), x, 8, limit - x, DevUi.ACCENT);
             x += font.width(view.title()) + 12;
         }
         // Writing in the source language needs no word; a translation says how much is left.
-        if (!ClientDevStore.activeLanguage().equalsIgnoreCase(ClientDevStore.sourceLanguage())) {
+        if (!ClientDevStore.activeLanguage().equalsIgnoreCase(ClientDevStore.sourceLanguage()) && limit - x > 20) {
             int missing = view.untranslated();
             Component language = missing == 0 ? DevUi.text("language.complete") : DevUi.text("language.missing", missing);
-            graphics.drawString(font, language, x, 8, missing == 0 ? DevUi.GOOD : DevUi.WARN, false);
+            drawCut(graphics, language.getString(), x, 8, limit - x, missing == 0 ? DevUi.GOOD : DevUi.WARN);
             x += font.width(language) + 12;
         }
         int right = view.showsIssues() ? issuesX() - 10 : topBarRightButtons() - 8;

@@ -7,6 +7,7 @@ import com.google.gson.JsonPrimitive;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.dzenthai.storybound.client.menu.MenuThemes;
 import dev.dzenthai.storybound.client.ScreenProjection;
 import dev.dzenthai.storybound.client.ShaderPacks;
 import dev.dzenthai.storybound.client.camera.SceneCamera;
@@ -4753,9 +4754,10 @@ public final class ScenePreview extends Screen implements Catalog.Host {
                         case "center" -> (height - blockH) / 2;
                         default -> height - Math.max(bar, 48) - 12 - blockH;
                     };
+                    // In the theme's hud_text, as SceneScreen draws a caption.
                     for (var row : rows) {
                         int x = pos.equals("center") ? centerX - font.width(row) / 2 : left + 24;
-                        graphics.drawString(font, row, x, y, shade | 0xF2EAD8, !black);
+                        graphics.drawString(font, row, x, y, shade | (MenuThemes.INSTANCE.theme().hudText() & 0xFFFFFF), !black);
                         y += rowH;
                     }
                 }
@@ -4805,13 +4807,16 @@ public final class ScenePreview extends Screen implements Catalog.Host {
                     int count = rows.size() + (speaker.isEmpty() ? 0 : 1);
                     int bottom = Math.min(height - Math.max(bar, 24) - 8, lineTop() - 28);
                     int y = bottom - count * rowH;
+                    // The colours SceneScreen draws a line in: the menu theme's hud_title and hud_text.
                     if (!speaker.isEmpty()) {
                         Component who = Component.literal(speaker).withStyle(net.minecraft.ChatFormatting.BOLD);
-                        graphics.drawString(font, who, centerX - font.width(who) / 2, y, shade | (GOLD & 0xFFFFFF), true);
+                        graphics.drawString(font, who, centerX - font.width(who) / 2, y,
+                                shade | (MenuThemes.INSTANCE.theme().hudTitle() & 0xFFFFFF), true);
                         y += rowH;
                     }
                     for (var row : rows) {
-                        graphics.drawString(font, row, centerX - font.width(row) / 2, y, shade | 0xFFFFFF, true);
+                        graphics.drawString(font, row, centerX - font.width(row) / 2, y,
+                                shade | (MenuThemes.INSTANCE.theme().hudText() & 0xFFFFFF), true);
                         y += rowH;
                     }
                 }

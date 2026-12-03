@@ -813,8 +813,11 @@ public final class Scenes {
             if (player.connection != null) {
                 player.connection.send(new ClientboundSetTitlesAnimationPacket(TITLE_IN, TITLE_STAY, TITLE_OUT));
                 player.connection.send(new ClientboundSetSubtitleTextPacket(title.subtitle()
-                        .map(text -> text.resolve(player).toComponent()).orElse(net.minecraft.network.chat.Component.empty())));
-                player.connection.send(new ClientboundSetTitleTextPacket(title.text().resolve(player).toComponent()));
+                        .map(text -> dev.dzenthai.storybound.core.text.ScreenTextColors.tinted(
+                                text.resolve(player).toComponent(), dev.dzenthai.storybound.core.text.ScreenTextColors.TEXT))
+                        .orElse(net.minecraft.network.chat.Component.empty())));
+                player.connection.send(new ClientboundSetTitleTextPacket(dev.dzenthai.storybound.core.text.ScreenTextColors.tinted(
+                        title.text().resolve(player).toComponent(), dev.dzenthai.storybound.core.text.ScreenTextColors.HEADING)));
             }
         });
         cue.line().ifPresent(line -> {

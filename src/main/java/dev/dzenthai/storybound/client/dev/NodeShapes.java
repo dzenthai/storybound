@@ -10,7 +10,7 @@ import net.minecraft.resources.ResourceLocation;
  * The canvases' node shapes: a diamond, a circle, a hexagon, a square with rounded corners and a map pin (a round head,
  * its point down), smooth, each a texture of its fill, its one-pixel ring and its glow, white, tinted here
  * ({@code textures/gui/dev/node/<shape>_<radius>_*.png}, 4 texels a GUI pixel, linear filtering, so they stay smooth at
- * every zoom). A shape is centred on a pixel's middle; links are thin textured lines. The geometry here
+ * every zoom). A shape is centred on a pixel's middle; links are solid straight bands ({@link #link}). The geometry here
  * ({@link #distance}) is the textures' own.
  */
 final class NodeShapes {
@@ -23,8 +23,7 @@ final class NodeShapes {
      * four times finer than a pixel, so twice as large stays sharp.
      */
     static final int SCALE = 2;
-    private static final ResourceLocation LINK = Storybound.id("textures/gui/dev/node/link.png");
-    /** A link's width in canvas units: its solid middle half of it, its soft edges the rest. */
+    /** A link's width in canvas units. */
     private static final int LINK_WIDTH = 3;
     private static final double SIN60 = Math.sqrt(3) / 2;
 
@@ -118,22 +117,22 @@ final class NodeShapes {
         return "textures/gui/dev/node/" + shape.name().toLowerCase(java.util.Locale.ROOT) + "_" + r / SCALE + "_";
     }
 
-    /** A link from {@code x1, y1} to {@code x2, y2} (canvas units): a line {@link #LINK_WIDTH} wide with soft edges. */
+    /**
+     * A link from {@code x1, y1} to {@code x2, y2} (canvas units), as FTB Quests draws its dependencies: a straight
+     * band {@link #LINK_WIDTH} wide turned along it, no steps and no soft edges. Always solid: a colour's alpha is
+     * ignored, so a link reads over any sky.
+     */
     static void link(GuiGraphics graphics, double x1, double y1, double x2, double y2, int color) {
         double length = Math.hypot(x2 - x1, y2 - y1);
         if (length < 1) {
             return;
         }
         float angle = (float) Math.atan2(y2 - y1, x2 - x1);
-        RenderSystem.enableBlend();
         graphics.pose().pushPose();
         graphics.pose().translate(x1, y1, 0);
         graphics.pose().mulPose(Axis.ZP.rotation(angle));
-        graphics.pose().translate(0, -LINK_WIDTH / 2f, 0);
-        tinted(graphics, LINK, 0, 0, (int) Math.round(length), LINK_WIDTH, color);
+        graphics.fill(0, -LINK_WIDTH / 2, (int) Math.round(length), LINK_WIDTH - LINK_WIDTH / 2, 0xFF000000 | color);
         graphics.pose().popPose();
-        graphics.setColor(1, 1, 1, 1);
-        RenderSystem.disableBlend();
     }
 
     private static void tinted(GuiGraphics graphics, ResourceLocation texture, int x, int y, int w, int h, int argb) {

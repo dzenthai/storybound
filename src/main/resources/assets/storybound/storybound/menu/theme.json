@@ -9,7 +9,7 @@
     "selection":  "#60CDA269",
     "hover":  "#30AF7846",
     "divider":  "#AF7846",
-    "hud_background":  "#A62A221C",
-    "hud_title":  "#FFE08A",
-    "hud_text":  "#F5DFB2"
+    "hud_background":  "#80000000",
+    "hud_title":  "#E1B34D",
+    "hud_text":  "#FFFFFF"
 }

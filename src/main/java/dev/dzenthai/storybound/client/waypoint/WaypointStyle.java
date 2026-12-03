@@ -26,7 +26,7 @@ public record WaypointStyle(ResourceLocation icon, ResourceLocation areaIcon, Re
     public static final WaypointStyle FALLBACK = new WaypointStyle(
             Storybound.id("waypoint/marker"), Storybound.id("waypoint/area"), Storybound.id("waypoint/event"), Storybound.id("waypoint/question"),
             Storybound.id("waypoint/arrow"),
-            11, 0xFFF0E6D2, 0xFFC9B48A, NameMode.TRACKED, true, 96f, 768f, 4f);
+            11, 0xFFFFFFFF, 0xFFFFFFFF, NameMode.TRACKED, true, 96f, 768f, 4f);
 
     public static final Codec<WaypointStyle> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.optionalFieldOf("icon", FALLBACK.icon).forGetter(WaypointStyle::icon),

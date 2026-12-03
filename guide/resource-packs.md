@@ -167,7 +167,7 @@ All markers share one look, defined in `default.json`. Leave out a key to keep t
   "arrow": "storybound:waypoint/arrow",
   "size": 11,
   "text_color": "#FFFFFF",
-  "distance_color": "#E1B34D",
+  "distance_color": "#FFFFFF",
   "name": "tracked",
   "distance": true,
   "fade_start": 96,

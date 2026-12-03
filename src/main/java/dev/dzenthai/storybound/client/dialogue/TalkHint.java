@@ -1,6 +1,7 @@
 package dev.dzenthai.storybound.client.dialogue;
 
 import dev.dzenthai.storybound.client.ClientModules;
+import dev.dzenthai.storybound.client.HudChrome;
 import dev.dzenthai.storybound.client.StoryboundClient;
 import dev.dzenthai.storybound.client.menu.MenuTheme;
 import dev.dzenthai.storybound.client.menu.MenuThemes;
@@ -84,7 +85,7 @@ public final class TalkHint {
     }
 
     public static int bottom() {
-        return BELOW_CROSSHAIR + BOX_HEIGHT;
+        return BELOW_CROSSHAIR + BOX_HEIGHT + 1;
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -104,10 +105,8 @@ public final class TalkHint {
         int boxHeight = BOX_HEIGHT;
         int x = (graphics.guiWidth() - (boxWidth + 4 + font.width(label))) / 2;
         int y = graphics.guiHeight() / 2 + BELOW_CROSSHAIR;
-        graphics.fill(x, y, x + boxWidth, y + boxHeight, faded(theme.hudBackground(), alpha));
-        graphics.renderOutline(x, y, boxWidth, boxHeight, faded(theme.hudTitle(), alpha));
-        graphics.drawString(font, key, x + 4, y + 2, faded(theme.hudTitle(), alpha), false);
-        graphics.drawString(font, label, x + boxWidth + 4, y + 2, faded(theme.hudText(), alpha), true);
+        HudChrome.goldKeycap(graphics, font, key, x, y, boxWidth, boxHeight, theme.hudBackground(), alpha);
+        graphics.drawString(font, label, x + boxWidth + 4, y + 2, HudChrome.faded(theme.hudTitle(), alpha), true);
     }
 
     /** Forgets the answer, so the next tick asks again: on leaving a world and when a dialogue ends. */
@@ -122,11 +121,5 @@ public final class TalkHint {
             return null;
         }
         return minecraft.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
-    }
-
-    private static int faded(int argb, float alpha) {
-        // The font treats an alpha below 4 as opaque; the caller skips such faint frames.
-        int a = Math.max(4, (int) (((argb >>> 24) & 0xFF) * alpha));
-        return (a << 24) | (argb & 0xFFFFFF);
     }
 }

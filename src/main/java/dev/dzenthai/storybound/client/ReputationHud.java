@@ -173,8 +173,8 @@ public final class ReputationHud {
             String line = map[row];
             int color;
             if (!full) {
-                // An empty slot: the shape pale, half seen, over its shadow.
-                color = 0x80D8C8A8;
+                // An empty slot: the shape a neutral pale grey, half seen, over its shadow.
+                color = 0x80C8C8C8;
             } else if (star) {
                 color = row < 3 ? 0xFFFFE08A : row < 6 ? 0xFFE1B34D : 0xFFB08031;
             } else {

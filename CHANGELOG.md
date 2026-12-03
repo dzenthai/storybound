@@ -72,6 +72,16 @@
 - Fixed: `note_torn` document style now uses valid texture dimensions and readable default font metrics.
 - A Codex entry's or a document's text that is not there shows in red ("Missing text: …") only to whoever may open the
   dev mode; a player sees nothing in its place.
+- One colour rule for everything over the world: names and headings gold, the text white, on a neutral dark ground.
+  Dialogues, the quest tracker, cutscene lines and captions, waypoint markers' names and distances, a quest's
+  title on the screen (green on completion and red on failure stay) and the `title` action follow it; a colour
+  written in the story still wins. The default waypoint style's `text_color` and `distance_color` are
+  `#FFFFFF`.
+- The editor's story map is less tangled: the links between quests always show, a story event's links only while you
+  point at it or its quest, or select one of them. "Show all links" still shows every link. Links in every editor
+  canvas are solid bands, as in FTB Quests, instead of thin see-through ones.
+- Fixed: in the editor at a large GUI scale, the top bar's words ran under the button in its middle; they are cut to fit
+  now and show whole on hover.
 - New art for the Adventure Menu's book and the leather book read as an item: 420 × 256 pixels instead of 384 × 256,
   with broader pages, so more text fits on a line. A resource pack that replaces `adventure_book.png` or
   `book_leather.png` has to be redrawn at the new size.

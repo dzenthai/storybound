@@ -3,6 +3,7 @@ package dev.dzenthai.storybound.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.client.dialogue.TalkHint;
+import dev.dzenthai.storybound.client.menu.MenuThemes;
 import dev.dzenthai.storybound.core.logic.trigger.ObservationTracker;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -62,7 +63,7 @@ public final class ObservationHud {
     private static final int TEXTURE_HEIGHT = 3 * BAR_HEIGHT;
     /** From the crosshair's edge to the bar's top, in HUD pixels. */
     private static final int BELOW_CROSSHAIR = 2;
-    private static final int GOLD = UiPalette.GOLD_LIGHT;
+    private static final int GOLD = UiPalette.GOLD;
     /** Running back, the fill covers its way in about this many milliseconds at first, slowing to the end. */
     private static final float DRAIN_MS = 200f;
     private static final float MS_PER_TICK = 50f;
@@ -230,8 +231,9 @@ public final class ObservationHud {
         int a = Math.round(alpha * 255) << 24;
         int textX = (HudScale.width() - font.width(line)) / 2;
         int textY = (int) Math.ceil((top + BAR_HEIGHT * pixel) / (double) pixel) + 3;
-        int text = done ? GOLD : UiPalette.PAPER;
-        graphics.drawString(font, line, textX + 1, textY + 1, (Math.round(alpha * 200) << 24) | UiPalette.INK, false);
+        int text = done ? GOLD : (MenuThemes.INSTANCE.theme().hudText() & 0xFFFFFF);
+        // A neutral dark shadow, as the rest of the HUD's text has.
+        graphics.drawString(font, line, textX + 1, textY + 1, Math.round(alpha * 200) << 24, false);
         graphics.drawString(font, line, textX, textY, a | text, false);
         HudScale.pop(graphics);
     }

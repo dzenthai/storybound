@@ -115,6 +115,21 @@ neoForge {
             systemProperty 'storybound.documentPreview', 'true'
             programArguments.addAll '--width', '1280', '--height', '800'
         }
+        // The dev mode editor over a story folder, offline (DevModePreview); -PstoryFolder=<path> picks another story.
+        devPreview {
+            client()
+            gameDirectory = project.file('run/dev-preview')
+            systemProperty 'storybound.devPreview', 'true'
+            systemProperty 'storybound.devPreviewStory', project.file(project.findProperty('storyFolder') ?: 'run/config/storybound/vanilla').absolutePath
+            programArguments.addAll '--width', '1920', '--height', '1080'
+        }
+        // The HUD over a fresh flat world (HudPreview): a quest started, the tracker, a marker, the talk hint, subtitles.
+        hudPreview {
+            client()
+            gameDirectory = project.file('run/hud-preview')
+            systemProperty 'storybound.hudPreview', 'true'
+            programArguments.addAll '--width', '1920', '--height', '1080'
+        }
         dialoguePreview {
             client()
             gameDirectory = project.file('run/dialogue-preview')

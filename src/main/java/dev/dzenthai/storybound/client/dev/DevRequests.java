@@ -14,7 +14,15 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class DevRequests {
     private DevRequests() {}
 
+    /** Whether there is a server to ask: none while the editor is shown offline (the dev mode preview). */
+    private static boolean connected() {
+        return net.minecraft.client.Minecraft.getInstance().getConnection() != null;
+    }
+
     static void send(CustomPacketPayload payload) {
+        if (!connected()) {
+            return;
+        }
         // Counted: the snapshots say how many arrived, so the editor knows which of its writes they answer.
         ClientDevStore.sending();
         PacketDistributor.sendToServer(new DevProjectPayloads.Edit(ClientDevStore.projectId(), payload));
@@ -87,6 +95,9 @@ final class DevRequests {
     }
 
     static void requestSnapshot() {
+        if (!connected()) {
+            return;
+        }
         PacketDistributor.sendToServer(new DevModePayloads.RequestSnapshot());
     }
 

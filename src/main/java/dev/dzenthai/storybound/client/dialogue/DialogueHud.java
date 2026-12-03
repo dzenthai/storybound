@@ -1,7 +1,7 @@
 package dev.dzenthai.storybound.client.dialogue;
 
+import dev.dzenthai.storybound.client.HudChrome;
 import dev.dzenthai.storybound.client.StoryboundClient;
-import dev.dzenthai.storybound.client.UiPalette;
 import dev.dzenthai.storybound.client.menu.MenuTheme;
 import dev.dzenthai.storybound.client.menu.MenuThemes;
 import dev.dzenthai.storybound.module.dialogue.ThinkTime;
@@ -62,15 +62,12 @@ public final class DialogueHud {
         int keyWidth = font.width(key) + 7;
         int width = keyWidth + 4 + font.width(label);
         int x = (graphics.guiWidth() - width) / 2;
-        int y = above - 4 - PROMPT_HEIGHT - (choices.timeoutTicks() > 0 ? 4 : 0);
-        graphics.fill(x, y, x + keyWidth, y + PROMPT_HEIGHT, theme.hudBackground());
-        graphics.renderOutline(x, y, keyWidth, PROMPT_HEIGHT, theme.hudTitle());
-        graphics.drawString(font, key, x + 4, y + 2, theme.hudTitle(), false);
-        graphics.drawString(font, label, x + keyWidth + 4, y + 2, theme.hudText(), true);
+        int y = above - 5 - PROMPT_HEIGHT - (choices.timeoutTicks() > 0 ? 4 : 0);
+        HudChrome.goldKeycap(graphics, font, key, x, y, keyWidth, PROMPT_HEIGHT, theme.hudBackground(), 1f);
+        graphics.drawString(font, label, x + keyWidth + 4, y + 2, theme.hudTitle(), true);
         if (choices.timeoutTicks() > 0) {
-            int barY = y + PROMPT_HEIGHT + 2;
-            graphics.fill(x, barY, x + width, barY + 2, (0xB0 << 24) | UiPalette.SHADOW_DEEP);
-            graphics.fill(x, barY, x + Math.round(width * choices.timeLeft()), barY + 2, DialogueChrome.GOLD);
+            int barY = y + PROMPT_HEIGHT + 3;
+            HudChrome.goldBar(graphics, x, barY, width, 2, choices.timeLeft(), 1f);
         }
     }
 

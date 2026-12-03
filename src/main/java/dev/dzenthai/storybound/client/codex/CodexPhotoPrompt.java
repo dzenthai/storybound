@@ -1,6 +1,7 @@
 package dev.dzenthai.storybound.client.codex;
 
 import dev.dzenthai.storybound.Storybound;
+import dev.dzenthai.storybound.client.HudChrome;
 import dev.dzenthai.storybound.client.StoryboundClient;
 import dev.dzenthai.storybound.client.UiPalette;
 import dev.dzenthai.storybound.client.dev.DevFrameCapture;
@@ -142,46 +143,41 @@ public final class CodexPhotoPrompt {
         Component skipKey = Component.translatable("storybound.codex.photo.skip_key");
         Component skipLabel = Component.translatable("storybound.codex.photo.prompt_skip");
 
-        int takeKeyW = font.width(takeKey) + 6;
+        int takeKeyW = font.width(takeKey) + 7;
         int skipKeyW = font.width(skipKey) + 6;
         int controlsW = takeKeyW + 4 + font.width(takeLabel) + 12 + skipKeyW + 4 + font.width(skipLabel);
         int boxW = Math.max(font.width(title), controlsW) + 18;
-        int boxH = 34;
+        int boxH = 36;
         int x = (graphics.guiWidth() - boxW) / 2;
-        int y = graphics.guiHeight() - 78;
+        int y = graphics.guiHeight() - 80;
 
-        int bg = faded(theme.hudBackground(), alpha);
-        int border = faded(theme.hudTitle(), alpha);
-        int textCol = faded(theme.hudText(), alpha);
-        int mutedCol = faded(UiPalette.opaque(UiPalette.TAN_LIGHT), alpha);
+        int bg = HudChrome.faded(theme.hudBackground(), alpha);
+        int titleCol = HudChrome.faded(theme.hudTitle(), alpha);
+        int mutedCol = HudChrome.rgb(UiPalette.IRON, alpha);
+        int mutedBorder = HudChrome.rgb(UiPalette.IRON_DARK, alpha);
 
         graphics.fill(x, y, x + boxW, y + boxH, bg);
-        graphics.renderOutline(x, y, boxW, boxH, border);
+        HudChrome.goldFrame(graphics, x, y, boxW, boxH, alpha);
 
         // Title centered on top row.
-        graphics.drawString(font, title, x + (boxW - font.width(title)) / 2, y + 5, border, true);
+        graphics.drawString(font, title, x + (boxW - font.width(title)) / 2, y + 5, titleCol, true);
 
-        // Action key hints centered on bottom row.
+        // Action key hints centered on bottom row: gold keycap & label for the primary interaction, neutral iron for skip.
         int rowY = y + 18;
         int cx = x + (boxW - controlsW) / 2;
-        graphics.fill(cx, rowY - 1, cx + takeKeyW, rowY + 10, faded(0xCC1A140F, alpha));
-        graphics.renderOutline(cx, rowY - 1, takeKeyW, 11, border);
-        graphics.drawString(font, takeKey, cx + 3, rowY + 1, border, false);
+        HudChrome.goldKeycap(graphics, font, takeKey, cx, rowY - 1, takeKeyW, 11, 0xCC000000, alpha);
         cx += takeKeyW + 4;
-        graphics.drawString(font, takeLabel, cx, rowY + 1, textCol, true);
+        graphics.drawString(font, takeLabel, cx, rowY + 1, titleCol, true);
         cx += font.width(takeLabel) + 12;
 
-        graphics.fill(cx, rowY - 1, cx + skipKeyW, rowY + 10, faded(0xAA1A140F, alpha));
-        graphics.renderOutline(cx, rowY - 1, skipKeyW, 11, mutedCol);
+        graphics.fill(cx, rowY - 1, cx + skipKeyW, rowY + 10, HudChrome.faded(0xAA000000, alpha));
+        graphics.renderOutline(cx, rowY - 1, skipKeyW, 11, mutedBorder);
         graphics.drawString(font, skipKey, cx + 3, rowY + 1, mutedCol, false);
         cx += skipKeyW + 4;
         graphics.drawString(font, skipLabel, cx, rowY + 1, mutedCol, true);
 
-        // Thin countdown bar along the bottom edge.
-        int barW = Math.max(0, Math.round((boxW - 2) * (remaining / (float) DURATION_MILLIS)));
-        if (barW > 0) {
-            graphics.fill(x + 1, y + boxH - 2, x + 1 + barW, y + boxH - 1, border);
-        }
+        // Thin gold countdown bar along the bottom edge.
+        HudChrome.goldBar(graphics, x + 1, y + boxH - 2, boxW - 2, 1, remaining / (float) DURATION_MILLIS, alpha);
     }
 
     public static void clear() {
@@ -200,11 +196,6 @@ public final class CodexPhotoPrompt {
             }
         }
         current = null;
-    }
-
-    private static int faded(int argb, float alpha) {
-        int a = Math.max(4, (int) (((argb >>> 24) & 0xFF) * alpha));
-        return (a << 24) | (argb & 0xFFFFFF);
     }
 }
 

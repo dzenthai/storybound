@@ -249,10 +249,17 @@ abstract class StoryDrawing extends StoryEditing {
             if (from != null && to != null) {
                 boolean bright = focus != null ? arrow.from().equals(focus.key()) || arrow.to().equals(focus.key())
                         : selection.contains(arrow.from()) || selection.contains(arrow.to()) || arrow.from().equals(selected) || arrow.to().equals(selected);
-                int color = bright ? GOLD_LIGHT : focus != null ? DevUi.blend(OCHRE_DARK, DevUi.BACKGROUND, 0.35f) : 0x8C775025;
+                // On the map the quests' own chain is always there; a story event's links only while it or its partner
+                // is hovered or selected, so many events do not tangle the map.
+                boolean chain = arrow.from().type().equals(ClientDevStore.TYPE_QUEST) && arrow.to().type().equals(ClientDevStore.TYPE_QUEST);
+                if (tab == Tab.STORY && !chain && !bright) {
+                    continue;
+                }
+                // Lit gold; at rest the tan of the book's inner lines; dark brown while another node is hovered.
+                int color = bright ? GOLD_LIGHT : focus != null ? DevUi.blend(OCHRE_DARK, DevUi.BACKGROUND, 0.35f) : 0xFFAF7846;
                 double[] a = from.towards(to.cx() + 0.5, to.cy() + 0.5, 4);
                 double[] b = to.towards(from.cx() + 0.5, from.cy() + 0.5, 4);
-                // Straight and quiet, always there; their words only while lit.
+                // Straight and quiet; their words only while lit.
                 NodeShapes.link(graphics, a[0], a[1], b[0], b[1], color);
                 String label = bright ? arrow.litLabel() : "";
                 if (!label.isEmpty()) {

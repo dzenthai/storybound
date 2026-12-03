@@ -1,10 +1,10 @@
 package dev.dzenthai.storybound.client.codex;
 
+import dev.dzenthai.storybound.client.HudChrome;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -29,7 +29,9 @@ public final class EntityPortraits {
         }
         float size = Math.max(entity.getBbHeight(), entity.getBbWidth());
         int scale = Math.max(4, Math.round(height * 0.8f / Math.max(0.3f, size)));
-        InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x, y, x + width, y + height, scale, 0.0625f, mouseX, mouseY, entity);
+        float angleX = (float) Math.atan((x + width / 2.0f - mouseX) / 40.0f);
+        float angleY = (float) Math.atan((y + height / 2.0f - mouseY) / 40.0f);
+        HudChrome.renderEntityPortrait(Minecraft.getInstance(), graphics, x, y, x + width, y + height, scale, 0.0625f, angleX, angleY, entity);
     }
 
     private static @Nullable LivingEntity get(EntityType<?> type) {

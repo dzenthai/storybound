@@ -102,8 +102,10 @@ public final class QuestHud {
         if (!lines.isEmpty() && !menuOpened) {
             // Which key opens the Adventure Menu, until the player has opened it once.
             var openKey = dev.dzenthai.storybound.client.StoryboundClient.OPEN_MENU;
+            Component keyText = openKey.getTranslatedKeyMessage().copy()
+                    .withStyle(style -> style.withColor(theme.hudTitle() & 0xFFFFFF));
             Component hint = openKey.isUnbound() ? Component.translatable("storybound.hud.menu_hint_unbound")
-                    : Component.translatable("storybound.hud.menu_hint", openKey.getTranslatedKeyMessage());
+                    : Component.translatable("storybound.hud.menu_hint", keyText);
             lines.add(Line.GAP);
             for (FormattedCharSequence line : font.split(hint, MAX_WIDTH)) {
                 lines.add(new Line(line, theme.hudText() & 0x00FFFFFF | 0xA0000000));

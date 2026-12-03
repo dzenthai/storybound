@@ -740,16 +740,16 @@ public final class Quests {
 
     /**
      * The quest's title big in the middle of the screen, the words under it (see {@link QuestDefinition.ScreenText});
-     * the title green on completion, red on failure, as it is on a start, the words as written.
+     * the title white on a start, green on completion, red on failure, the words white (a colour written in the story
+     * stays, see {@link dev.dzenthai.storybound.core.text.ScreenTextColors}).
      */
     private static void onScreen(ServerPlayer player, StoryText title, StoryText words, NotifyKind kind) {
-        Component shown = title.resolve(player).toComponent();
-        if (kind == NotifyKind.QUEST_COMPLETED || kind == NotifyKind.QUEST_FAILED) {
-            int color = kind == NotifyKind.QUEST_COMPLETED ? SCREEN_COMPLETED : SCREEN_FAILED;
-            shown = Component.empty().append(shown).withStyle(style -> style.withColor(color));
-        }
+        int color = kind == NotifyKind.QUEST_COMPLETED ? SCREEN_COMPLETED : kind == NotifyKind.QUEST_FAILED ? SCREEN_FAILED
+                : dev.dzenthai.storybound.core.text.ScreenTextColors.HEADING;
+        Component shown = dev.dzenthai.storybound.core.text.ScreenTextColors.tinted(title.resolve(player).toComponent(), color);
         player.connection.send(new ClientboundSetTitlesAnimationPacket(SCREEN_FADE_IN, SCREEN_STAY, SCREEN_FADE_OUT));
-        player.connection.send(new ClientboundSetSubtitleTextPacket(words.resolve(player).toComponent()));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(dev.dzenthai.storybound.core.text.ScreenTextColors.tinted(
+                words.resolve(player).toComponent(), dev.dzenthai.storybound.core.text.ScreenTextColors.TEXT)));
         player.connection.send(new ClientboundSetTitleTextPacket(shown));
     }
 

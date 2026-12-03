@@ -1,6 +1,7 @@
 package dev.dzenthai.storybound.client.scene;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.dzenthai.storybound.client.menu.MenuThemes;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -21,7 +22,6 @@ final class SceneScreen extends Screen {
     /** Each bar's share of the screen's height. */
     private static final float BAR = 0.12f;
     private static final int LINE_WIDTH = 320;
-    private static final int SPEAKER_COLOR = 0xFFE1B34D;
     /** How long Space must be held continuously to skip a skippable scene, so mid-jump taps never skip by mistake. */
     static final long SKIP_HOLD_MS = 2200L;
     private static final Component SKIP_HINT = Component.translatable("storybound.scene.controls.skip");
@@ -127,13 +127,15 @@ final class SceneScreen extends Screen {
             int lines = rows.size() + (speaker != null ? 1 : 0);
             int bottom = height - Math.max(bar, 24) - 8;
             int y = bottom - lines * rowHeight;
+            // The name gold, the words white, as in the dialogues (the menu theme's hud_title and hud_text).
             if (speaker != null) {
                 Component name = speaker.copy().withStyle(ChatFormatting.BOLD);
-                graphics.drawString(client.font, name, (width - client.font.width(name)) / 2, y, shade | (SPEAKER_COLOR & 0xFFFFFF), true);
+                graphics.drawString(client.font, name, (width - client.font.width(name)) / 2, y, shade | (MenuThemes.INSTANCE.theme().hudTitle() & 0xFFFFFF), true);
                 y += rowHeight;
             }
             for (FormattedCharSequence row : rows) {
-                graphics.drawString(client.font, row, (width - client.font.width(row)) / 2, y, shade | 0xFFFFFF, true);
+                graphics.drawString(client.font, row, (width - client.font.width(row)) / 2, y,
+                        shade | (MenuThemes.INSTANCE.theme().hudText() & 0xFFFFFF), true);
                 y += rowHeight;
             }
         });
@@ -193,7 +195,8 @@ final class SceneScreen extends Screen {
         if (ClientScene.captionBlack()) {
             graphics.fill(0, 0, width, height, ((int) (alpha * 255) << 24));
         }
-        int textColor = ((int) (alpha * 255) << 24) | 0xF2EAD8;
+        // White, as the dialogues' words (the menu theme's hud_text).
+        int textColor = ((int) (alpha * 255) << 24) | (MenuThemes.INSTANCE.theme().hudText() & 0xFFFFFF);
         int position = ClientScene.captionPosition();
         int maxWidth = Math.min(LINE_WIDTH, width - 48);
         if (caption != cachedCaption || maxWidth != cachedCaptionWidth) {
@@ -234,11 +237,12 @@ final class SceneScreen extends Screen {
         int y = bar > client.font.lineHeight + 8
                 ? height - bar / 2 - client.font.lineHeight / 2 - 2
                 : height - client.font.lineHeight - 14;
-        int rgb = holding ? 0xF5EFE0 : 0xD6D0C4;
+        // White while held, light grey at rest, over a neutral dark track: the HUD's white and gold.
+        int rgb = holding ? 0xFFFFFF : 0xC8C8C8;
         graphics.drawString(client.font, SKIP_HINT, x, y, (a << 24) | rgb, true);
         int barY = y + client.font.lineHeight + 3;
         int trackAlpha = holding ? 0x99 : (int) Math.round(fade * 0x45);
-        graphics.fill(x, barY, x + textWidth, barY + 2, (trackAlpha << 24) | 0x3A342C);
+        graphics.fill(x, barY, x + textWidth, barY + 2, (trackAlpha << 24) | 0x303030);
         if (holding) {
             int filled = Math.max(1, Math.round(textWidth * holdProgress));
             graphics.fill(x, barY, x + filled, barY + 2, 0xFFE1B34D);

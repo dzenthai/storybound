@@ -1,12 +1,12 @@
 package dev.dzenthai.storybound.client.dialogue;
 
 import dev.dzenthai.storybound.Storybound;
+import dev.dzenthai.storybound.client.HudChrome;
 import dev.dzenthai.storybound.client.UiPalette;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
@@ -21,8 +21,6 @@ final class DialogueChrome {
     static final int GOLD_LIGHT = UiPalette.opaque(UiPalette.GOLD_LIGHT);
     static final int OCHRE = UiPalette.opaque(UiPalette.OCHRE);
     static final int OCHRE_DARK = UiPalette.opaque(UiPalette.OCHRE_DARK);
-    static final int PAPER_TEXT = UiPalette.opaque(UiPalette.PAPER);
-    static final int REPLY_WHITE = UiPalette.opaque(UiPalette.IRON_GLINT);
     static final int REPLY_LOCKED = (0x88 << 24) | UiPalette.TAN_LIGHT;
     static final int PORTRAIT_SIZE = 32;
     private static final ResourceLocation PAPER = Storybound.id("textures/gui/dialogue/parchment.png");
@@ -54,7 +52,7 @@ final class DialogueChrome {
         if (entity instanceof LivingEntity living) {
             float scale = living.getScale();
             float yOffset = (living.getEyeHeight() - living.getBbHeight() / 2f) / scale - 0.04f;
-            InventoryScreen.renderEntityInInventoryFollowsAngle(graphics, x, y, x + size, y + size,
+            HudChrome.renderEntityPortrait(minecraft, graphics, x, y, x + size, y + size,
                     Math.round(size * 1.15f), yOffset, 0f, 0f, living);
         }
     }

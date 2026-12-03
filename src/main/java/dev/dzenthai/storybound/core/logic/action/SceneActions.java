@@ -498,10 +498,15 @@ public final class SceneActions {
         public void run(StoryContext context) {
             ServerPlayer player = context.player();
             player.connection.send(new ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut));
-            // A subtitle shows only with a title; an empty title shows the subtitle alone.
+            // A subtitle shows only with a title; an empty title shows the subtitle alone. White unless the
+            // story gives the words a colour of their own.
             if (title.isPresent() || subtitle.isPresent()) {
-                subtitle.ifPresent(text -> player.connection.send(new ClientboundSetSubtitleTextPacket(text.resolve(player).toComponent())));
-                player.connection.send(new ClientboundSetTitleTextPacket(title.map(text -> text.resolve(player).toComponent()).orElse(Component.empty())));
+                subtitle.ifPresent(text -> player.connection.send(new ClientboundSetSubtitleTextPacket(
+                        dev.dzenthai.storybound.core.text.ScreenTextColors.tinted(text.resolve(player).toComponent(),
+                                dev.dzenthai.storybound.core.text.ScreenTextColors.TEXT))));
+                player.connection.send(new ClientboundSetTitleTextPacket(title.map(text -> dev.dzenthai.storybound.core.text.ScreenTextColors
+                        .tinted(text.resolve(player).toComponent(), dev.dzenthai.storybound.core.text.ScreenTextColors.HEADING))
+                        .orElse(Component.empty())));
             }
             actionbar.ifPresent(text -> player.connection.send(new ClientboundSetActionBarTextPacket(text.resolve(player).toComponent())));
         }
