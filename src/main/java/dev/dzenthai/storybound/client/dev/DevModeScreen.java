@@ -1,6 +1,7 @@
 package dev.dzenthai.storybound.client.dev;
 
 import com.mojang.serialization.JsonOps;
+import dev.dzenthai.storybound.client.ScrollBar;
 import dev.dzenthai.storybound.client.document.DocumentScreen;
 import dev.dzenthai.storybound.client.text.ClientConfigTexts;
 import dev.dzenthai.storybound.core.data.ConfigStorySource;
@@ -348,9 +349,13 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         status(DevUi.text("status.back_to_story"), DevUi.NEUTRAL);
     }
 
-    /** Shows the node selected on the "All links" canvas. */
+    /** Shows a node that is no quest: selected on the map, its form open (on "All links" while debugging). */
     void revealAmongLinks(NodeKey key) {
-        STORY.reveal(this, StoryView.Tab.ALL, key);
+        if (StoryView.allLinksShown()) {
+            STORY.reveal(this, StoryView.Tab.ALL, key);
+        } else {
+            STORY.revealAnywhere(this, key);
+        }
     }
 
     void openDialogue(ResourceLocation dialogue) {
@@ -417,8 +422,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         // story's settings at the very end.
         List<TopButton> viewLeft = view.topLeft(this);
         int viewLeftW = viewLeft.stream().mapToInt(button -> DevButton.oddWidth(font, button.label()) + 2).sum();
-        int centerWidth = Math.max(DevButton.oddWidth(font, DevUi.text("canvas.show_all_links")),
-                DevButton.oddWidth(font, DevUi.text("canvas.show_chapters"))) + 8;
+        int centerWidth = StoryDrawing.switchWidth(font) + 8;
         // The stories' button with the edited one's title, as long as there is room before the middle.
         int room = (width - centerWidth) / 2 - 4 - x - viewLeftW - 4;
         if (room >= 19) {
@@ -504,11 +508,21 @@ public class DevModeScreen extends Screen implements Catalog.Host {
 
     /** Where the top bar's text starts: after its buttons. */
     private int topBarTextX() {
-        int x = 0;
+        // The left buttons stand side by side from the bar's left edge, a few pixels apart; a view's switch in the
+        // middle stands apart from them, and the words go between.
+        List<Button> buttons = new java.util.ArrayList<>();
         for (GuiEventListener child : children()) {
-            if (child instanceof Button button && button.getY() == 3 && button.getX() + button.getWidth() <= width / 2) {
-                x = Math.max(x, button.getX() + button.getWidth());
+            if (child instanceof Button button && button.getY() == 3) {
+                buttons.add(button);
             }
+        }
+        buttons.sort(java.util.Comparator.comparingInt(Button::getX));
+        int x = 0;
+        for (Button button : buttons) {
+            if (button.getX() > x + 8 && x > 0) {
+                break;
+            }
+            x = button.getX() + button.getWidth();
         }
         return x + 8;
     }
@@ -837,13 +851,18 @@ public class DevModeScreen extends Screen implements Catalog.Host {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         cuts.clear();
+        ScrollBar.newFrame();
         // A window opened or closed without a rebuild (the text window, the catalog: open() only marks them open) gets
         // its widgets before anything can be clicked.
         if (!modalNow().equals(builtFor)) {
             rebuild();
-        } else if ((view().inspectorVisible(this) || WORLD.isOpen()) && view().animateInspector()) {
-            // The inspector's rows glided a pixel: laid out again where they are now.
-            rebuild();
+        } else {
+            // A form's rows glided a pixel (the inspector's, the settings'): laid out again where they are now.
+            boolean glided = settings.isOpen() && settings.animateScroll();
+            glided |= (view().inspectorVisible(this) || WORLD.isOpen()) && view().animateInspector();
+            if (glided) {
+                rebuild();
+            }
         }
         graphics.fill(0, 0, width, height, DevUi.BACKGROUND);
         GraphView view = view();
@@ -855,6 +874,8 @@ public class DevModeScreen extends Screen implements Catalog.Host {
 
         boolean modal = catalog.isOpen() || languageOpen || textEditor.isOpen() || settings.isOpen() || finder.isOpen();
         if (modal) {
+            // A window over the editor: the bars under it cannot be taken through it.
+            ScrollBar.newFrame();
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 250);
             if (catalog.isOpen()) {
@@ -898,10 +919,20 @@ public class DevModeScreen extends Screen implements Catalog.Host {
      * Draws a line of text cut to the width, its whole text on hover when cut.
      */
     void drawCut(GuiGraphics graphics, String text, int x, int y, int width, int color) {
+        drawCut(graphics, text, x, y, width, color, true);
+    }
+
+    /**
+     * Cut words; their whole on hover only if {@code hoverable}: a line of a scrolled list half under its edge does
+     * not answer for what is drawn over that edge.
+     */
+    void drawCut(GuiGraphics graphics, String text, int x, int y, int width, int color, boolean hoverable) {
         String shown = font.plainSubstrByWidth(text, width);
         if (shown.length() < text.length()) {
             shown = font.plainSubstrByWidth(text, width - font.width("…")) + "…";
-            cuts.add(new Cut(x, y, width, text));
+            if (hoverable) {
+                cuts.add(new Cut(x, y, width, text));
+            }
         }
         graphics.drawString(font, shown, x, y, color, false);
     }
@@ -933,10 +964,10 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         return true;
     }
 
-    /** Opens the story's search or its problems over the map (the top bar's 🔍 and ⚠, Ctrl+F). */
-    void openFinder(StoryFinder.Mode mode) {
+    /** Opens the story's problems over the editor (the top bar's ⚠). */
+    void openProblems() {
         view().saveEdits(this);
-        finder.open(mode);
+        finder.open();
         rebuild();
     }
 
@@ -979,6 +1010,10 @@ public class DevModeScreen extends Screen implements Catalog.Host {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && menu.isEmpty() && !languageOpen && ScrollBar.press(mouseX, mouseY)) {
+            // A scroll bar taken: by its thumb, or its track clicked.
+            return true;
+        }
         if (textEditor.isOpen()) {
             super.mouseClicked(mouseX, mouseY, button);
             return true;
@@ -1021,6 +1056,9 @@ public class DevModeScreen extends Screen implements Catalog.Host {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (ScrollBar.dragHeld(mouseY)) {
+            return true;
+        }
         if (super.mouseDragged(mouseX, mouseY, button, dragX, dragY) || catalog.isOpen() || languageOpen || textEditor.isOpen() || settings.isOpen() || finder.isOpen()) {
             return true;
         }
@@ -1029,6 +1067,9 @@ public class DevModeScreen extends Screen implements Catalog.Host {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (ScrollBar.releaseHeld()) {
+            return true;
+        }
         if (catalog.isOpen() || languageOpen || textEditor.isOpen() || settings.isOpen() || finder.isOpen()) {
             return super.mouseReleased(mouseX, mouseY, button);
         }
@@ -1049,7 +1090,6 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         }
         if (settings.isOpen()) {
             settings.scroll(scrollY);
-            rebuild();
             return true;
         }
         if (finder.isOpen()) {

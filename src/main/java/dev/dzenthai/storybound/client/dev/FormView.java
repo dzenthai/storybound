@@ -36,11 +36,31 @@ import org.jetbrains.annotations.Nullable;
  * FormCore &larr; FormPickers &larr; FormInputs &larr; FormEntities &larr; FormNpc &larr; FormWaypoints &larr; FormDialogues &larr; FormStory &larr; FormScenes &larr; FormView.
  */
 final class FormView extends FormScenes {
+    /** The rest of a short form's fields, on a page of their own ("More settings"): its path's last step. */
+    static final String REST_PAGE = "$rest";
+    /**
+     * Forms that show only what a newcomer changes first, the rest behind "More settings": a quest (what it is called,
+     * its description, type and difficulty; its start, stages and reward are lines of its page) and a stage (what the
+     * journal says, its goals, what comes after it).
+     */
+    private static final Map<String, Set<String>> BRIEF = Map.of(
+            "quest", Set.of("title", "description", "category", "difficulty"),
+            "stage", Set.of("log", "objectives", "next"));
+
     FormView(Host host) {
         super(host);
     }
 
+    /** Whether the form shows the rest of a short form now ("More settings" of the node's first page). */
+    boolean onRestPage() {
+        return !frames.isEmpty() && frames.peek().path().size() == 1 && REST_PAGE.equals(frames.peek().path().getFirst());
+    }
+
     void page(List<Object> path, Node schema) {
+        if (!path.isEmpty() && REST_PAGE.equals(path.getLast())) {
+            objectPage(path.subList(0, path.size() - 1), schema, Set.of(REST_PAGE), null);
+            return;
+        }
         if (!path.isEmpty() && MORE_DATA.equals(path.getLast())) {
             moreDataPage(path.subList(0, path.size() - 1));
             return;
@@ -106,6 +126,8 @@ final class FormView extends FormScenes {
         String form = node != null ? "node." + node : participant ? "participant" : option ? "option" : document ? "document" : lootRule ? "document.loot" : journal ? "journal" : quest ? "quest"
                 : inside != null ? inside : boss ? "boss" : codex ? "codex" : codexPlace ? "codex.place" : section ? "codex.section" : unlock ? "unlock" : observed ? "observed"
                 : shot ? "scene.shot" : camera ? "scene.camera" : worldRuleForm != null ? worldRuleForm : rootForm;
+        Set<String> brief = form != null ? BRIEF.get(form) : null;
+        boolean rest = skip.contains(REST_PAGE);
         Map<String, String> groups = npc ? NPC_GROUPS : waypoint ? WAYPOINT_GROUPS : dialogue ? DIALOGUE_GROUPS
                 : form != null ? NODE_GROUPS.getOrDefault(form, Map.of()) : Map.of();
         JsonObject object = objectAt(path);
@@ -123,6 +145,10 @@ final class FormView extends FormScenes {
         boolean location = own.containsKey("dimension") && own.containsKey("biome") && own.containsKey("area") && own.containsKey("structure");
         for (Map.Entry<String, Node> property : ordered(own, order)) {
             String name = property.getKey();
+            if (brief != null && brief.contains(name) == rest) {
+                // A short form: its first fields here, the others on "More settings".
+                continue;
+            }
             if (npc && NPC_WHO.contains(name)) {
                 continue;
             }
@@ -254,6 +280,10 @@ final class FormView extends FormScenes {
         }
         if (npc && isOneNode(object)) {
             npcPicked();
+        }
+        if (brief != null && !rest && row(CONTROL_H)) {
+            screen.add(Button.builder(DevUi.text("form.more_settings"), b -> push(with(path, REST_PAGE), schema, DevUi.str("form.more_settings_title"), false))
+                    .bounds(x, rowY(CONTROL_H), w, CONTROL_H).build());
         }
     }
 
@@ -789,13 +819,9 @@ final class FormView extends FormScenes {
 
     void render(GuiGraphics graphics, Font font) {
         if (barX >= 0 && contentHeight > 0) {
-            // The track in the panel's edge colour, the thumb bronze, as long as the part shown is of the whole.
-            int track = barBottom - barTop;
-            int thumb = Math.max(12, track * track / contentHeight);
-            int most = Math.max(1, contentHeight - track);
-            int thumbTop = barTop + (int) Math.round((track - thumb) * Math.min(1.0, scrollShown / most));
-            graphics.fill(barX, barTop, barX + 2, barBottom, DevUi.ROW_HOVER);
-            graphics.fill(barX, thumbTop, barX + 2, thumbTop + thumb, DevUi.PANEL_EDGE);
+            // The thumb as long as the part shown is of the whole; it can be taken and dragged.
+            bar.place(glide, barX, barTop, barBottom, contentHeight - glide.max(), contentHeight);
+            DevUi.scrollBar(graphics, bar);
         }
         for (Label label : labels) {
             if (label.line() != null) {

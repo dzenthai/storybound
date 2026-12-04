@@ -7,6 +7,7 @@ import dev.dzenthai.storybound.client.dev.NodeTemplates.Template;
 import dev.dzenthai.storybound.core.story.StoryLinks.NodeKey;
 import dev.dzenthai.storybound.core.story.StoryRenames;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -403,6 +404,67 @@ abstract class StoryEditing extends StoryChapters {
         screen.status(DevUi.text("status.giver_created", key.id().getPath(), DevUi.str("giver." + phase.name().toLowerCase(Locale.ROOT))), DevUi.OK);
     }
 
+    /**
+     * Makes an NPC (an existing one, or a fresh binding when {@code npc} is null) give {@code quest} through a new
+     * dialogue ending in {@code set_quest_state: active}, as one undoable step; then opens the dialogue's graph.
+     */
+    void assignGiver(DevModeScreen screen, ResourceLocation quest, @Nullable NodeKey npc) {
+        saveEdits(screen);
+        NodeTemplates.Created dialogue = fresh(Template.DIALOGUE_SCREEN).getFirst();
+        NodeKey dialogueKey = dialogue.key();
+        StoryEdits.addQuestStart(dialogue.json(), quest);
+        String dialogueJson = DevUi.GSON.toJson(dialogue.json());
+        if (npc == null) {
+            NodeTemplates.Created createdNpc = fresh(Template.NPC).getFirst();
+            NodeKey npcKey = createdNpc.key();
+            QuestGiver.addEntry(createdNpc.json(), dialogueKey.id(), quest, QuestGiver.Phase.BEFORE);
+            String npcJson = DevUi.GSON.toJson(createdNpc.json());
+            ClientDevStore.putLocal(dialogueKey.type(), dialogueKey.id(), dialogueJson);
+            DevRequests.save(dialogueKey.type(), dialogueKey.id(), dialogueJson, dialogue.text());
+            ClientDevStore.putLocal(npcKey.type(), npcKey.id(), npcJson);
+            DevRequests.save(npcKey.type(), npcKey.id(), npcJson, createdNpc.text());
+            screen.remember(DevUi.str("history.giver", dialogueKey.id().getPath()),
+                    () -> {
+                        DevRequests.delete(dialogueKey.type(), dialogueKey.id());
+                        DevRequests.delete(npcKey.type(), npcKey.id());
+                    },
+                    () -> {
+                        ClientDevStore.putLocal(dialogueKey.type(), dialogueKey.id(), dialogueJson);
+                        DevRequests.restore(dialogueKey.type(), dialogueKey.id(), dialogueJson, dialogue.text());
+                        ClientDevStore.putLocal(npcKey.type(), npcKey.id(), npcJson);
+                        DevRequests.restore(npcKey.type(), npcKey.id(), npcJson, createdNpc.text());
+                    });
+        } else {
+            String bindingBefore = ClientDevStore.getJson(npc.type(), npc.id());
+            if (bindingBefore == null) {
+                return;
+            }
+            JsonObject binding = ClientDevStore.parseObject(bindingBefore);
+            QuestGiver.addEntry(binding, dialogueKey.id(), quest, QuestGiver.Phase.BEFORE);
+            String bindingAfter = DevUi.GSON.toJson(binding);
+            ClientDevStore.putLocal(dialogueKey.type(), dialogueKey.id(), dialogueJson);
+            DevRequests.save(dialogueKey.type(), dialogueKey.id(), dialogueJson, dialogue.text());
+            restore(npc, bindingAfter);
+            if (npc.equals(selected)) {
+                editing = binding;
+                dirty = false;
+            }
+            screen.remember(DevUi.str("history.giver", dialogueKey.id().getPath()),
+                    () -> {
+                        DevRequests.delete(dialogueKey.type(), dialogueKey.id());
+                        restore(npc, bindingBefore);
+                    },
+                    () -> {
+                        ClientDevStore.putLocal(dialogueKey.type(), dialogueKey.id(), dialogueJson);
+                        DevRequests.restore(dialogueKey.type(), dialogueKey.id(), dialogueJson, dialogue.text());
+                        restore(npc, bindingAfter);
+                    });
+        }
+        rebuildCards();
+        screen.openDialogue(dialogueKey.id());
+        screen.status(DevUi.text("status.giver_created", dialogueKey.id().getPath(), DevUi.str("giver.before")), DevUi.OK);
+    }
+
     /** "+ New" in the library: the template's definitions, nowhere on a canvas. */
     void createFromList(DevModeScreen screen, Template template) {
         menuWorldX = 20;
@@ -454,14 +516,58 @@ abstract class StoryEditing extends StoryChapters {
         screen.status(DevUi.text("status.created", key.id().getPath()), DevUi.OK);
     }
 
+    /** Selects the node with its form open beside the map. */
+    void showAside(DevModeScreen screen, NodeKey key) {
+        screen.showInspector();
+        select(screen, key);
+        screen.rebuild();
+    }
+
+    /**
+     * Changes a definition outside the inspector (the quest window putting something on a stage), saved at once and
+     * undoable; returns whether {@code change} changed anything.
+     */
+    boolean editDefinition(DevModeScreen screen, NodeKey key, java.util.function.Predicate<JsonObject> change, String history) {
+        saveEdits(screen);
+        String before = ClientDevStore.getJson(key.type(), key.id());
+        if (before == null) {
+            return false;
+        }
+        JsonObject json = ClientDevStore.parseObject(before);
+        if (!change.test(json)) {
+            return false;
+        }
+        String after = DevUi.GSON.toJson(json);
+        if (key.equals(selected)) {
+            editing = json;
+            dirty = false;
+        }
+        ClientDevStore.putLocal(key.type(), key.id(), after);
+        DevRequests.save(key.type(), key.id(), after, Optional.empty());
+        screen.remember(history, () -> restore(key, before), () -> restore(key, after));
+        rebuildCards();
+        return true;
+    }
+
     /** Creates a node next to another and links them; with {@code reverse} the new node links to the old one. */
     void createLinked(DevModeScreen screen, NodeKey source, Template template, boolean reverse) {
+        int[] at = freeBeside(source, reverse);
+        createLinkedAt(screen, source, template, reverse, at[0], at[1]);
+    }
+
+    /** The first free place beside a node, five cells to its right (left with {@code reverse}), going down. */
+    int[] freeBeside(NodeKey source, boolean reverse) {
         int[] from = positions.getOrDefault(source, new int[]{menuWorldX, menuWorldY});
         int x = reverse ? from[0] - 5 * DevUi.GRID : from[0] + 5 * DevUi.GRID;
         int y = from[1];
         for (int attempt = 0; attempt < 12 && occupied(x, y); attempt++) {
             y += 4 * DevUi.GRID;
         }
+        return new int[]{x, y};
+    }
+
+    /** Creates the template's node at {@code x, y} and links it with {@code source} as {@link #createLinked} does. */
+    void createLinkedAt(DevModeScreen screen, NodeKey source, Template template, boolean reverse, int x, int y) {
         menuWorldX = x;
         menuWorldY = y;
         NodeKey created = create(screen, template);
@@ -576,35 +682,50 @@ abstract class StoryEditing extends StoryChapters {
                 from[0] + 24, from[1] + 24);
     }
 
-    /** Writes the link into the first node's JSON (see {@link StoryEdits#link}). */
-    void link(DevModeScreen screen, NodeKey from, NodeKey to) {
-        String before = ClientDevStore.getJson(from.type(), from.id());
-        if (from.equals(to) || before == null) {
-            return;
+    /**
+     * Writes the link into the first node's JSON (see {@link StoryEdits#link}); where that pair has no link, the other
+     * way round, so a node dropped on what owns it attaches either way (a dialogue dropped on an NPC is the NPC's to
+     * talk with). Returns whether a link was written.
+     */
+    boolean link(DevModeScreen screen, NodeKey from, NodeKey to) {
+        if (from.equals(to)) {
+            return false;
         }
-        JsonObject json = ClientDevStore.parseObject(before);
-        if (!StoryEdits.link(json, from, to)) {
-            screen.status(DevUi.text("status.no_link"), DevUi.WARN);
-            return;
+        NodeKey owner = from;
+        NodeKey other = to;
+        String raw = ClientDevStore.getJson(owner.type(), owner.id());
+        JsonObject json = ClientDevStore.parseObject(raw);
+        if (raw == null || !StoryEdits.link(json, owner, other)) {
+            owner = to;
+            other = from;
+            raw = ClientDevStore.getJson(owner.type(), owner.id());
+            json = ClientDevStore.parseObject(raw);
+            if (raw == null || !StoryEdits.link(json, owner, other)) {
+                screen.status(DevUi.text("status.no_link"), DevUi.WARN);
+                return false;
+            }
         }
+        NodeKey writer = owner;
+        String before = raw;
         String after = DevUi.GSON.toJson(json);
-        if (from.equals(selected)) {
+        if (writer.equals(selected)) {
             editing = json;
             dirty = false;
         }
-        ClientDevStore.putLocal(from.type(), from.id(), after);
-        DevRequests.save(from.type(), from.id(), after, Optional.empty());
-        screen.remember(DevUi.str("history.link", from.id().getPath(), to.id().getPath()),
+        ClientDevStore.putLocal(writer.type(), writer.id(), after);
+        DevRequests.save(writer.type(), writer.id(), after, Optional.empty());
+        screen.remember(DevUi.str("history.link", writer.id().getPath(), other.id().getPath()),
                 () -> {
-                    ClientDevStore.putLocal(from.type(), from.id(), before);
-                    DevRequests.restore(from.type(), from.id(), before, Optional.empty());
+                    ClientDevStore.putLocal(writer.type(), writer.id(), before);
+                    DevRequests.restore(writer.type(), writer.id(), before, Optional.empty());
                 },
                 () -> {
-                    ClientDevStore.putLocal(from.type(), from.id(), after);
-                    DevRequests.restore(from.type(), from.id(), after, Optional.empty());
+                    ClientDevStore.putLocal(writer.type(), writer.id(), after);
+                    DevRequests.restore(writer.type(), writer.id(), after, Optional.empty());
                 });
         rebuildCards();
-        screen.status(DevUi.text("status.linked", from.id().getPath(), to.id().getPath()), DevUi.LINK);
+        screen.status(DevUi.text("status.linked", title(writer), title(other)), DevUi.LINK);
+        return true;
     }
 
     /** Deletes the selected card, or the chapter whose title is being edited. */

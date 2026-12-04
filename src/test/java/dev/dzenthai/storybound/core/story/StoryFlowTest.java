@@ -10,6 +10,7 @@ import dev.dzenthai.storybound.core.story.StoryLinks.Edge;
 import dev.dzenthai.storybound.core.story.StoryLinks.NodeKey;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -182,5 +183,56 @@ class StoryFlowTest {
         assertEquals(List.of(ELDER, ELDER_TALK, REPORT, DEN, BEAST), badges.get(WOLVES), "giver first, then what is between, then the rest");
         assertTrue(badges.get(FIRE).contains(REPORT), "a node between two quests is under both");
         assertFalse(badges.get(WOLVES).contains(FIRE), "never another quest");
+    }
+
+    private static final NodeKey AMBUSH = key(StoryLinks.EVENT, "ambush");
+    private static final NodeKey HOWL = key(StoryLinks.EVENT, "howl");
+    private static final NodeKey RAIN = key(StoryLinks.EVENT, "rain");
+    private static final NodeKey THUNDER = key(StoryLinks.EVENT, "thunder");
+
+    @Test
+    void anEventLinkedWithAQuestBelongsToIt() {
+        // The wolves quest starts the ambush; the howl waits for the alpha quest (a condition, a link of its own kind).
+        Set<NodeKey> loose = StoryFlow.unattached(List.of(
+                new Edge(WOLVES, AMBUSH, "start"),
+                new Edge(ALPHA, HOWL, "quest")), List.of(AMBUSH, HOWL));
+        assertEquals(Set.of(), loose);
+    }
+
+    @Test
+    void anEventLinkedWithAQuestThroughOtherNodesBelongsToIt() {
+        // The ambush starts the report dialogue, which starts the fire quest.
+        Set<NodeKey> loose = StoryFlow.unattached(List.of(
+                new Edge(AMBUSH, REPORT, "start"),
+                new Edge(REPORT, FIRE, "start")), List.of(AMBUSH));
+        assertEquals(Set.of(), loose);
+    }
+
+    @Test
+    void anEventLinkedOnlyWithAnEventOfAQuestBelongsThereToo() {
+        // The howl starts the ambush, which the wolves quest waits for.
+        Set<NodeKey> loose = StoryFlow.unattached(List.of(
+                new Edge(HOWL, AMBUSH, "start"),
+                new Edge(AMBUSH, WOLVES, "start")), List.of(HOWL, AMBUSH));
+        assertEquals(Set.of(), loose);
+    }
+
+    @Test
+    void anEventKnownToAskForAQuestBelongsToItAndTakesItsPartnersAlong() {
+        // Rain's conditions ask for the wolves quest (no link); thunder only follows rain.
+        Set<NodeKey> loose = StoryFlow.unattached(List.of(new Edge(RAIN, THUNDER, "start")), List.of(RAIN, THUNDER, HOWL), Set.of(RAIN));
+        assertEquals(Set.of(HOWL), loose);
+    }
+
+    @Test
+    void eventsLinkedWithNoQuestStayOnTheirOwn() {
+        // Rain starts thunder, which runs a script; no quest anywhere. A waypoint between an event and a quest leads
+        // nowhere, so it joins nothing.
+        Set<NodeKey> loose = StoryFlow.unattached(List.of(
+                new Edge(RAIN, THUNDER, "start"),
+                new Edge(THUNDER, BURN, "script"),
+                new Edge(WOLVES, DEN, "waypoint"),
+                new Edge(AMBUSH, DEN, "waypoint")), List.of(RAIN, THUNDER, AMBUSH));
+        assertEquals(Set.of(RAIN, THUNDER, AMBUSH), loose);
     }
 }

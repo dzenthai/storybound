@@ -7,6 +7,10 @@
   "required": ["trigger", "actions"],
   "additionalProperties": false,
   "properties": {
+    "title": {
+      "description": "Dev mode only: the event's name on the editor's canvases and lists. The game does not read it; without it, the editor names the event from its id.",
+      "$ref": "logic.schema.json#/definitions/story_text"
+    },
     "icon": {
       "type": "string",
       "description": "Dev mode only: the item this node shows on the editor's canvases (an item id, e.g. minecraft:compass). The game does not read it; without it, the kind's own item."

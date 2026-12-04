@@ -36,8 +36,7 @@ import org.jetbrains.annotations.Nullable;
  */
 abstract class StoryCards extends GraphView {
     /**
-     * A node's box: two cells of the grid by two, its shape centred in it, its title under it, its badges under the
-     * title.
+     * A node's box: two cells of the grid by two, its shape centred in it, its title under it.
      */
     static final int NODE_W = 2 * DevUi.GRID;
     static final int NODE_H = 2 * DevUi.GRID;
@@ -53,12 +52,6 @@ abstract class StoryCards extends GraphView {
     /** The map's grid for quests not placed by hand: a column per step of the story. */
     private static final int MAP_COLUMN_W = 5 * DevUi.GRID;
     private static final int MAP_ROW_H = 4 * DevUi.GRID;
-    /** A badge under a node of the map: one of its own nodes. */
-    /** A badge: an icon with a pixel round it and its line under it. */
-    static final int BADGE_W = DevIcons.SIZE + 2;
-    static final int BADGE_H = DevIcons.SIZE + 2;
-    /** Badges shown under a node before the rest fold into "+N". */
-    static final int MAX_BADGES = 5;
     /**
      * "Not in a chapter": the quests and story events no chapter has, kept at the places of the whole story's view
      * ({@link Chapters#QUESTS}). Never written as a chapter of its own.
@@ -95,20 +88,9 @@ abstract class StoryCards extends GraphView {
      * @param badge     what kind of node it is, in its tooltip
      * @param look      its shape and size
      * @param item      its icon: the author's (its {@code icon}) or its kind's
-     * @param own       on the map, the nodes that belong to it, drawn as badges under it
-     * @param selfStart a quest that starts by its own trigger, not given by anything on the canvas
      */
     record Card(NodeKey key, String title, String subtitle, String badge, int color, Look look, ItemStack item, int x, int y,
-                boolean hasError, boolean missingTranslation, List<NodeKey> own, boolean selfStart) {
-        Card(NodeKey key, String title, String subtitle, String badge, int color, Look look, ItemStack item, int x, int y,
-             boolean hasError, boolean missingTranslation) {
-            this(key, title, subtitle, badge, color, look, item, x, y, hasError, missingTranslation, List.of(), false);
-        }
-
-        Card withOwn(List<NodeKey> nodes, boolean starts) {
-            return new Card(key, title, subtitle, badge, color, look, item, x, y, hasError, missingTranslation, nodes, starts);
-        }
-
+                boolean hasError, boolean missingTranslation) {
         /** The pixel its shape is centred on. */
         int cx() {
             return x + NODE_W / 2;
@@ -131,7 +113,6 @@ abstract class StoryCards extends GraphView {
             return new double[]{cx() + 0.5 + dx / length * reach, cy() + 0.5 + dy / length * reach};
         }
 
-        /** Where its links leave (right) or enter (left). */
         /** Its right edge, where its link port is. */
         int rightX() {
             return cx() + look.radius() + 1;
@@ -144,35 +125,52 @@ abstract class StoryCards extends GraphView {
     }
 
     /**
-     * A node's shape and size: {@code base} the radius its textures are named by, {@link #radius} the radius drawn,
-     * {@link NodeShapes#SCALE} times it.
+     * A node's shape and size: {@code base} the radius its textures are named by; {@code small} drawn at half of it
+     * (a node that serves the story's main ones, so the eye finds those first).
      */
-    record Look(NodeShapes.Shape shape, int base) {
+    record Look(NodeShapes.Shape shape, int base, boolean small) {
+        Look(NodeShapes.Shape shape, int base) {
+            this(shape, base, false);
+        }
+
+        /** The radius on the canvas, {@link NodeShapes#SCALE} times {@code base}, half of that for a small node. */
         int radius() {
+            return full() / (small ? 2 : 1);
+        }
+
+        /** The radius the shape's textures are drawn at before a small node's halving. */
+        int full() {
             return base * NodeShapes.SCALE;
+        }
+
+        float scale() {
+            return small ? 0.5f : 1f;
         }
     }
 
     /**
-     * A node's shape by its kind: a quest or a contract a diamond (a main quest larger), a story event or a script a
-     * circle, an NPC or a boss a hexagon, a dialogue, phrases, a document or a Codex entry a square, a waypoint a
-     * map pin.
+     * A node's shape by its kind: a quest or a contract a diamond (a main quest larger), a story event a circle, an
+     * NPC or a boss a hexagon; these are the story's main nodes. The rest are small: a dialogue, phrases, a document
+     * or a Codex entry a square, a waypoint a map pin, a scene or a script a circle.
      */
     static Look look(ResourceLocation type, JsonObject json) {
         if (type.equals(ClientDevStore.TYPE_QUEST)) {
             return new Look(NodeShapes.Shape.DIAMOND, "main".equals(category(json)) ? 18 : 15);
         }
-        if (type.equals(ClientDevStore.TYPE_WAYPOINT)) {
-            return new Look(NodeShapes.Shape.PIN, 15);
-        }
         if (type.equals(ClientDevStore.TYPE_NPC) || type.equals(ClientDevStore.TYPE_BOSS)) {
             return new Look(NodeShapes.Shape.HEXAGON, 13);
         }
+        if (type.equals(ClientDevStore.TYPE_EVENT)) {
+            return new Look(NodeShapes.Shape.CIRCLE, 13);
+        }
+        if (type.equals(ClientDevStore.TYPE_WAYPOINT)) {
+            return new Look(NodeShapes.Shape.PIN, 15, true);
+        }
         if (type.equals(ClientDevStore.TYPE_DIALOGUE) || type.equals(ClientDevStore.TYPE_PHRASES) || type.equals(ClientDevStore.TYPE_DOCUMENT)
                 || type.equals(ClientDevStore.TYPE_CODEX)) {
-            return new Look(NodeShapes.Shape.SQUARE, 11);
+            return new Look(NodeShapes.Shape.SQUARE, 11, true);
         }
-        return new Look(NodeShapes.Shape.CIRCLE, 13);
+        return new Look(NodeShapes.Shape.CIRCLE, 13, true);
     }
 
     /**
@@ -227,11 +225,42 @@ abstract class StoryCards extends GraphView {
         if (type.equals(ClientDevStore.TYPE_SCENE)) {
             return new ItemStack(Items.SPYGLASS);
         }
+        if (type.equals(ClientDevStore.TYPE_EVENT)) {
+            return new ItemStack(triggerIcon(json));
+        }
         return new ItemStack(type.equals(ClientDevStore.TYPE_CODEX) ? Items.BOOK : Items.REDSTONE);
     }
 
-    /** A badge under a card: one of its own nodes, or "+N" for the rest ({@code node} null). */
-    record Badge(Card card, int x, int y, int width, @Nullable NodeKey node, List<NodeKey> rest) {}
+    /** A story event's icon by what starts it: a clock for a time, a bell for a meeting place, a bone for a kill. */
+    private static net.minecraft.world.item.Item triggerIcon(JsonObject json) {
+        String type = json.get("trigger") instanceof JsonObject trigger && trigger.get("type") instanceof com.google.gson.JsonPrimitive name
+                ? name.getAsString() : "";
+        return switch (type.substring(type.indexOf(':') + 1)) {
+            case "time" -> Items.CLOCK;
+            case "poi_entered" -> Items.BELL;
+            case "area_entered" -> Items.MAP;
+            case "structure_entered" -> Items.FILLED_MAP;
+            case "biome_entered" -> Items.GRASS_BLOCK;
+            case "dimension_changed" -> Items.OBSIDIAN;
+            case "entity_killed" -> Items.BONE;
+            case "boss_killed" -> Items.WITHER_SKELETON_SKULL;
+            case "entity_seen" -> Items.SPIDER_EYE;
+            case "observed" -> Items.ENDER_EYE;
+            case "entity_interacted" -> Items.LEAD;
+            case "advancement_earned" -> Items.KNOWLEDGE_BOOK;
+            case "level_reached" -> Items.EXPERIENCE_BOTTLE;
+            case "stat_reached" -> Items.COMPARATOR;
+            case "flag_changed" -> Items.LEVER;
+            case "item_obtained" -> Items.CHEST;
+            case "dialogue_ended" -> Items.GOAT_HORN;
+            case "document_read" -> Items.WRITTEN_BOOK;
+            case "quest_state_changed", "quest_stage_changed" -> Items.WRITABLE_BOOK;
+            case "scene_finished", "cutscene_finished" -> Items.SPYGLASS;
+            case "logged_in" -> Items.OAK_DOOR;
+            case "party_joined", "party_left" -> Items.CAMPFIRE;
+            default -> Items.REDSTONE;
+        };
+    }
 
     /**
      * An arrow between two cards.
@@ -255,6 +284,10 @@ abstract class StoryCards extends GraphView {
     @Nullable String lastSaved;
     final StoryInspector inspector = new StoryInspector((StoryView) this);
     final StoryPanel panel = new StoryPanel((StoryView) this);
+    /** A quest's window over the map ({@link QuestWindow}), opened by a click on the quest. */
+    final QuestWindow questWindow = new QuestWindow((StoryView) this);
+    /** The library, a workspace beside the map ({@link StoryLibrary}): while it is open, the map is not shown. */
+    final StoryLibrary library = new StoryLibrary((StoryView) this);
     /** Pan and zoom of the tabs not open. */
     final Map<Tab, double[]> views = new EnumMap<>(Tab.class);
 
@@ -270,6 +303,10 @@ abstract class StoryCards extends GraphView {
     double dragOffsetY;
     final Map<NodeKey, int[]> dragStart = new LinkedHashMap<>();
     @Nullable NodeKey linkingFrom;
+    /** The last click on an empty place of the map, on the screen: a second one there soon after makes a quest. */
+    long emptyClickTime;
+    double emptyClickX;
+    double emptyClickY;
     boolean boxSelecting;
     double boxStartX;
     double boxStartY;
@@ -291,9 +328,25 @@ abstract class StoryCards extends GraphView {
         screen.onClose();
     }
 
-    /** No title over the map: the chapter strip and the map say where one is. */
+    /** Over the map, the open chapter: "2 · The village" (its number as the strip shows it), "All quests", "Quests in no chapter". */
     @Override
     Component title() {
+        if (tab != Tab.STORY || library.isOpen()) {
+            return Component.empty();
+        }
+        if (Chapters.quests().equals(storyChapter)) {
+            return DevUi.text("chapter.all_story");
+        }
+        if (UNSORTED.equals(storyChapter)) {
+            return DevUi.text("chapter.unsorted");
+        }
+        int number = 0;
+        for (Map.Entry<ResourceLocation, JsonObject> entry : Chapters.sorted()) {
+            number++;
+            if (entry.getKey().equals(storyChapter)) {
+                return Component.literal(number + " · " + ClientDevStore.readStoryText(entry.getValue(), "title", storyChapter.getPath()));
+            }
+        }
         return Component.empty();
     }
 
@@ -329,34 +382,37 @@ abstract class StoryCards extends GraphView {
         return UNSORTED.equals(storyChapter) ? Chapters.quests() : storyChapter;
     }
 
-    /** The story's spine, the map's nodes: quests and story events; the rest are their badges. */
+    /** The story's spine, the map's nodes: quests; everything else is inside them or in the library. */
     static boolean spine(NodeKey key) {
-        return key.type().equals(ClientDevStore.TYPE_QUEST) || key.type().equals(ClientDevStore.TYPE_EVENT);
+        return key.type().equals(ClientDevStore.TYPE_QUEST);
     }
 
-    /** Whether the open canvas shows the node: the map its spine, "All links" every kind. */
+    /** "All links", every node with every link, is a debugging view: only with {@code -Dstorybound.allLinks=true}. */
+    static boolean allLinksShown() {
+        return "true".equals(System.getProperty("storybound.allLinks"));
+    }
+
+    /** Whether the open canvas shows the node as a card: the map its spine, "All links" every kind. */
     boolean shows(NodeKey key) {
         return tab == Tab.STORY ? spine(key) : KINDS.contains(key.type());
     }
 
-    /** How many quests and story events the story has. */
-    int spineCount() {
-        return ClientDevStore.byType(ClientDevStore.TYPE_QUEST).size() + ClientDevStore.byType(ClientDevStore.TYPE_EVENT).size();
+    /** How many quests the story has. */
+    int questCount() {
+        return ClientDevStore.byType(ClientDevStore.TYPE_QUEST).size();
     }
 
-    /** The quests and story events no chapter has. */
+    /** The quests no chapter has. */
     Set<NodeKey> unsorted() {
         Set<NodeKey> inChapters = new java.util.HashSet<>();
         for (Map.Entry<ResourceLocation, JsonObject> entry : Chapters.sorted()) {
             inChapters.addAll(Chapters.positions(entry.getValue()).keySet());
         }
         Set<NodeKey> out = new LinkedHashSet<>();
-        for (ResourceLocation type : List.of(ClientDevStore.TYPE_QUEST, ClientDevStore.TYPE_EVENT)) {
-            for (ResourceLocation id : ClientDevStore.byType(type).keySet()) {
-                NodeKey key = new NodeKey(type, id);
-                if (!inChapters.contains(key)) {
-                    out.add(key);
-                }
+        for (ResourceLocation id : ClientDevStore.byType(ClientDevStore.TYPE_QUEST).keySet()) {
+            NodeKey key = new NodeKey(ClientDevStore.TYPE_QUEST, id);
+            if (!inChapters.contains(key)) {
+                out.add(key);
             }
         }
         return out;
@@ -441,49 +497,51 @@ abstract class StoryCards extends GraphView {
         } else {
             rebuildAll(edges);
         }
+        questWindow.refresh();
     }
 
-    /** Every node, by kind in columns for nodes not placed yet, with every link. */
+    /** Every node, by kind in columns for nodes not placed yet; every link between two of them. */
     private void rebuildAll(List<Edge> edges) {
         int column = 0;
+        Set<NodeKey> shown = new java.util.HashSet<>();
         for (ResourceLocation type : KINDS) {
-            Map<ResourceLocation, String> definitions = ClientDevStore.byType(type);
-            if (definitions.isEmpty()) {
-                continue;
-            }
             int row = 0;
-            for (Map.Entry<ResourceLocation, String> entry : definitions.entrySet()) {
+            for (Map.Entry<ResourceLocation, String> entry : ClientDevStore.byType(type).entrySet()) {
                 NodeKey key = new NodeKey(type, entry.getKey());
                 int x = column * 5 * DevUi.GRID + DevUi.GRID;
                 int y = row * 3 * DevUi.GRID + DevUi.GRID;
                 int[] pos = positions.computeIfAbsent(key, k -> new int[]{x, y});
                 cards.add(card(key, ClientDevStore.parseObject(entry.getValue()), key.id().getPath(), pos[0], pos[1]));
+                shown.add(key);
                 row++;
             }
-            column++;
+            if (row > 0) {
+                column++;
+            }
         }
         List<Arrow> list = new ArrayList<>();
         for (Edge edge : edges) {
-            String label = edgeLabel(edge.label());
-            list.add(new Arrow(edge.from(), edge.to(), label, label));
+            if (shown.contains(edge.from()) && shown.contains(edge.to()) && !edge.from().equals(edge.to())) {
+                String label = edgeLabel(edge.label());
+                list.add(new Arrow(edge.from(), edge.to(), label, label));
+            }
         }
         arrows = list;
     }
 
     /**
-     * The quests of the open chapter (all of them in "All quests"), an arrow from each to the quests it leads to. A
+     * The quests of the open chapter (all of them in "All quests"), as icons alone, a line from each to the quests it
+     * leads to (through whatever lies between: a story event, a dialogue). Everything else is inside the quests. A
      * quest not placed by hand stands a column after the quests leading to it.
      */
     private void rebuildMap(List<Edge> edges) {
         List<StoryFlow.Flow> flows = StoryFlow.flows(edges, StoryCards::spine);
         Map<NodeKey, List<NodeKey>> own = StoryFlow.attached(edges, StoryCards::spine);
         List<NodeKey> nodes = new ArrayList<>();
-        for (ResourceLocation type : List.of(ClientDevStore.TYPE_QUEST, ClientDevStore.TYPE_EVENT)) {
-            for (ResourceLocation id : ClientDevStore.byType(type).keySet()) {
-                NodeKey key = new NodeKey(type, id);
-                if (Chapters.quests().equals(storyChapter) || chapterNodes.contains(key)) {
-                    nodes.add(key);
-                }
+        for (ResourceLocation id : ClientDevStore.byType(ClientDevStore.TYPE_QUEST).keySet()) {
+            NodeKey key = new NodeKey(ClientDevStore.TYPE_QUEST, id);
+            if (Chapters.quests().equals(storyChapter) || chapterNodes.contains(key)) {
+                nodes.add(key);
             }
         }
         Set<NodeKey> shown = new LinkedHashSet<>(nodes);
@@ -509,35 +567,25 @@ abstract class StoryCards extends GraphView {
             positions.put(node, new int[]{x, y});
             cards.add(mapCard(node, own, x, y));
         }
+        // Bare lines, as in a quest book: what a link goes through is told inside the quest.
         List<Arrow> list = new ArrayList<>();
         for (StoryFlow.Flow flow : inside) {
-            String words = flowWords(flow, edges);
-            list.add(new Arrow(flow.from(), flow.to(), flow.via().isEmpty() ? words : DevUi.str("arrow.via", glyphs(flow.via())),
-                    flow.via().isEmpty() ? words : DevUi.str("arrow.via", names(flow.via()))));
+            list.add(new Arrow(flow.from(), flow.to(), "", ""));
         }
         arrows = list;
     }
 
-    /** A node of the map, with its own nodes as badges; a quest with a trigger of its own starts by itself. */
+    /**
+     * A node of the map: its icon alone, no marks under it; its ring red when it or a node inside it (its giver, its
+     * events, its dialogues) has a problem.
+     */
     private Card mapCard(NodeKey node, Map<NodeKey, List<NodeKey>> own, int x, int y) {
         JsonObject json = ClientDevStore.parseObject(ClientDevStore.getJson(node.type(), node.id()));
-        boolean starts = node.type().equals(ClientDevStore.TYPE_QUEST) && json.get("start") instanceof JsonObject start && start.has("trigger");
-        return card(node, json, node.id().getPath(), x, y).withOwn(own.getOrDefault(node, List.of()), starts);
-    }
-
-    /**
-     * What an arrow straight from one node to the next means, in words: the next waits for this one to be completed
-     * ("after"), this one starts or moves the next; otherwise the link's own name.
-     */
-    private static String flowWords(StoryFlow.Flow flow, List<Edge> edges) {
-        for (Edge edge : edges) {
-            boolean straight = edge.from().equals(flow.from()) && edge.to().equals(flow.to());
-            if (straight) {
-                String key = "storybound.dev.arrow." + edge.label();
-                return Language.getInstance().has(key) ? Component.translatable(key).getString() : edgeLabel(edge.label());
-            }
-        }
-        return "";
+        Card card = card(node, json, node.id().getPath(), x, y);
+        boolean problem = card.hasError() || own.getOrDefault(node, List.of()).stream()
+                .anyMatch(key -> !ClientDevStore.issuesFor(key.type(), key.id()).isEmpty() || scriptBroken(key));
+        return new Card(card.key(), card.title(), card.subtitle(), card.badge(), card.color(), card.look(), card.item(), x, y, problem,
+                card.missingTranslation());
     }
 
     Card card(NodeKey key, JsonObject json, String subtitle, int x, int y) {
@@ -584,23 +632,7 @@ abstract class StoryCards extends GraphView {
         return type.equals(ClientDevStore.TYPE_CODEX) ? "📚" : "⚡";
     }
 
-    private static String glyphs(List<NodeKey> nodes) {
-        StringBuilder out = new StringBuilder();
-        nodes.forEach(node -> out.append(glyph(node.type())));
-        return out.toString();
-    }
-
-    /** The nodes an arrow passes, by name: "💬 The elder → ⚙ Burn the village". */
-    static String names(List<NodeKey> nodes) {
-        List<String> parts = new ArrayList<>();
-        for (NodeKey node : nodes) {
-            String name = title(node);
-            parts.add(glyph(node.type()) + " " + (name.length() > 20 ? name.substring(0, 19) + "…" : name));
-        }
-        return String.join(" → ", parts);
-    }
-
-    /** A node's title as cards show it; its id's path when it has none (or does not exist). */
+    /** A node's title as cards show it; its id in words ({@link #readableId}) when it has none (or does not exist). */
     static String title(NodeKey key) {
         return displayTitle(key, ClientDevStore.parseObject(ClientDevStore.getJson(key.type(), key.id())));
     }
@@ -612,10 +644,24 @@ abstract class StoryCards extends GraphView {
         }
         String field = json.has("title") ? "title" : json.has("name") ? "name" : null;
         if (field == null) {
-            return key.id().getPath();
+            return readableId(key.id());
         }
         String text = ClientDevStore.readStoryText(json, field, key.id().getPath(), ClientDevStore.activeLanguage());
         return Language.getInstance().has(text) ? Language.getInstance().getOrDefault(text) : text;
+    }
+
+    /**
+     * An id as words, for a node with no title (a story event without one, a dialogue): its last folder's name,
+     * underscores and dashes as spaces, the first letter capital ("prologue/milestone_iron" is "Milestone iron"); the
+     * whole id is in its tooltip.
+     */
+    static String readableId(ResourceLocation id) {
+        String path = id.getPath();
+        String name = path.substring(path.lastIndexOf('/') + 1).replace('_', ' ').replace('-', ' ').trim();
+        if (name.isEmpty()) {
+            return path;
+        }
+        return name.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + name.substring(1);
     }
 
     private static String category(JsonObject quest) {
@@ -715,7 +761,7 @@ abstract class StoryCards extends GraphView {
 
     boolean occupied(int x, int y) {
         for (Card card : cards) {
-            // A node with its title (4 cells wide) and badges: 4 cells by 3.
+            // A node with its title (4 cells wide): 4 cells by 3.
             if (Math.abs(card.x() - x) < 4 * DevUi.GRID && Math.abs(card.y() - y) < 3 * DevUi.GRID) {
                 return true;
             }
@@ -754,6 +800,22 @@ abstract class StoryCards extends GraphView {
     }
 
     // --- input
+
+    /** The node whose link port is at the point, if any. */
+    @Nullable Card portAt(double worldX, double worldY) {
+        for (int i = cards.size() - 1; i >= 0; i--) {
+            Card card = cards.get(i);
+            if (card.onPort(worldX, worldY)) {
+                return card;
+            }
+        }
+        return null;
+    }
+
+    /** On the map a quest's port dragged to an empty place also makes the quest after it there. */
+    boolean grows(NodeKey key) {
+        return tab == Tab.STORY && key.type().equals(ClientDevStore.TYPE_QUEST);
+    }
 
     @Nullable Card cardAt(double worldX, double worldY) {
         for (int i = cards.size() - 1; i >= 0; i--) {

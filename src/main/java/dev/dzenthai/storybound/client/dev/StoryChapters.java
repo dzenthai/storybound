@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * The story editor's chapters ({@link StoryView}): putting nodes in a chapter, making, renaming, opening and
@@ -148,35 +147,6 @@ abstract class StoryChapters extends StoryCards {
     }
 
     /** Selects the chapter itself, so the inspector edits its title. */
-    /**
-     * The chapter's icon from the strip's menu: every item, "the title's first letter" first (no icon); the pick goes
-     * into the chapter's {@code icon} at once, and can be undone.
-     */
-    void pickChapterIcon(DevModeScreen screen, ResourceLocation id) {
-        String before = ClientDevStore.getJson(ClientDevStore.TYPE_CHAPTER, id);
-        if (before == null) {
-            return;
-        }
-        screen.catalog().openList(DevUi.text("chapter.icon"), StoryInspector.iconEntries(DevUi.str("chapter.icon_letter"), ItemStack.EMPTY),
-                (kind, entry) -> {
-                    String now = ClientDevStore.getJson(ClientDevStore.TYPE_CHAPTER, id);
-                    if (now == null) {
-                        return;
-                    }
-                    JsonObject json = ClientDevStore.parseObject(now);
-                    if (entry.id().isEmpty()) {
-                        json.remove("icon");
-                    } else {
-                        json.addProperty("icon", entry.id());
-                    }
-                    String after = DevUi.GSON.toJson(json);
-                    NodeKey key = new NodeKey(ClientDevStore.TYPE_CHAPTER, id);
-                    restore(key, after);
-                    screen.remember(DevUi.str("history.chapter_icon"), () -> restore(key, now), () -> restore(key, after));
-                    screen.rebuild();
-                });
-    }
-
     void renameChapter(DevModeScreen screen, ResourceLocation id) {
         openChapter(id);
         select(screen, new NodeKey(ClientDevStore.TYPE_CHAPTER, id));
@@ -211,6 +181,7 @@ abstract class StoryChapters extends StoryCards {
         }
         openTab(screen, target);
         select(screen, key);
+        // A node under another (on "All links") is shown by the card it sits under.
         for (Card card : cards) {
             if (card.key().equals(key)) {
                 centerOn(screen, card.x() + NODE_W / 2.0, card.y() + NODE_H / 2.0);
@@ -240,7 +211,7 @@ abstract class StoryChapters extends StoryCards {
         }
         select(screen, key);
         for (Card card : cards) {
-            if (card.key().equals(key) || card.own().contains(key)) {
+            if (card.key().equals(key)) {
                 centerOn(screen, card.x() + NODE_W / 2.0, card.y() + NODE_H / 2.0);
                 break;
             }

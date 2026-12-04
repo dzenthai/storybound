@@ -80,7 +80,43 @@ public final class DevModePreview {
         if (ticks == 120) capture(minecraft, "dev-canvas-100-selected.png");
         if (ticks == 125) select(minecraft, null);
         if (ticks == 140) capture(minecraft, "dev-canvas-100.png");
-        if (ticks == 160) minecraft.stop();
+        // "Show all links" (a debugging view): every node, every link.
+        if (ticks == 145) allLinks(minecraft);
+        if (ticks == 150) frame(minecraft);
+        if (ticks == 170) capture(minecraft, "dev-all-links.png");
+        // A chapter of its own: its number and name over the map.
+        if (ticks == 370) camera(minecraft, dev.dzenthai.storybound.client.dev.DevPreviewCamera::showFirstChapter);
+        if (ticks == 375) frame(minecraft);
+        if (ticks == 390) capture(minecraft, "dev-chapter.png");
+        // A quest clicked: its window over the map.
+        if (ticks == 395) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openQuestWindow(screen, "vanilla:prologue/road_home"));
+        if (ticks == 410) capture(minecraft, "dev-quest-window.png");
+        if (ticks == 415) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openQuestWindow(screen, "vanilla:prologue/village_voices"));
+        if (ticks == 430) capture(minecraft, "dev-quest-window-2.png");
+        if (ticks == 431) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openQuestPart(screen, "vanilla:prologue/road_home", "stage:1", "stages", 1));
+        if (ticks == 434) capture(minecraft, "dev-quest-stage.png");
+        if (ticks == 435) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openLibrary(screen, "CAST", "storybound:npc_binding", "vanilla:prologue/brann"));
+        if (ticks == 450) capture(minecraft, "dev-library.png");
+        if (ticks == 455) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openLibrary(screen, "LOOSE", null, null));
+        if (ticks == 470) capture(minecraft, "dev-library-loose.png");
+        // A quest's port under the mouse: what a drag from it does.
+        if (ticks == 472) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.hoverPort(screen, "vanilla:prologue/road_home"));
+        if (ticks == 485) capture(minecraft, "dev-port.png");
+        // An empty chapter: a faded quest with a "+" in the middle; then under the mouse.
+        if (ticks == 490) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.emptyChapter(screen, false));
+        if (ticks == 500) capture(minecraft, "dev-empty-chapter.png");
+        if (ticks == 505) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.emptyChapter(screen, true));
+        if (ticks == 515) capture(minecraft, "dev-empty-chapter-hover.png");
+        // The library's other shelves: where each dialogue and marker is used.
+        if (ticks == 516) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openLibrary(screen, "DIALOGUES", null, null));
+        if (ticks == 521) capture(minecraft, "dev-library-dialogues.png");
+        if (ticks == 522) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openLibrary(screen, "MARKERS", null, null));
+        if (ticks == 527) capture(minecraft, "dev-library-markers.png");
+        // The whole library scrolled a few notches: the lines cut at the edges, the bar part way down.
+        if (ticks == 528) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openLibrary(screen, "ALL", null, null));
+        if (ticks == 531) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.scrollLibrary(screen, 3.5));
+        if (ticks == 540) capture(minecraft, "dev-library-scrolled.png");
+        if (ticks == 545) minecraft.stop();
     }
 
     /** The story's definitions, texts and settings into the editor, as the server's snapshot would bring them. */
@@ -106,12 +142,38 @@ public final class DevModePreview {
                 definitions.values().stream().mapToInt(Map::size).sum(), root, issues.size());
     }
 
+
+    private interface CameraStep {
+        void run(DevModeScreen screen) throws ReflectiveOperationException;
+    }
+
+    private static void camera(Minecraft minecraft, CameraStep step) {
+        if (!(minecraft.screen instanceof DevModeScreen screen)) {
+            throw new IllegalStateException("The dev mode is not open");
+        }
+        try {
+            step.run(screen);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot reach the story canvas", e);
+        }
+    }
     private static void frame(Minecraft minecraft) {
         if (!(minecraft.screen instanceof DevModeScreen screen)) {
             throw new IllegalStateException("The dev mode is not open");
         }
         try {
             dev.dzenthai.storybound.client.dev.DevPreviewCamera.frameStory(screen);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot reach the story canvas", e);
+        }
+    }
+
+    private static void allLinks(Minecraft minecraft) {
+        if (!(minecraft.screen instanceof DevModeScreen screen)) {
+            throw new IllegalStateException("The dev mode is not open");
+        }
+        try {
+            dev.dzenthai.storybound.client.dev.DevPreviewCamera.showAllLinks(screen);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot reach the story canvas", e);
         }

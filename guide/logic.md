@@ -279,6 +279,7 @@ A story event is a general rule: when this happens, if this is true, do that. St
 | `on_fail` | `abort` | What to do when an action fails (see above). |
 | `once` | runs every time | `player`, `party` or `world`: the event runs at most once per player, per party or for the whole world. A run that stopped because an action failed doesn't count. |
 | `cooldown` | none | `{ "seconds": 3600, "scope": "world" }`: after a run, the event doesn't run again in that scope (`player` by default) until that much game time has passed. A Minecraft day is 1200 seconds, and sleeping doesn't shorten it. A run that stopped because an action failed doesn't start it. |
+| `title`, `icon` | none | For the editor only: the event's name and item on its canvases. The game doesn't read them. Without a title, the editor names the event from its id (`milestone_iron` shows as "Milestone iron"). |
 
 ### Random encounters
 

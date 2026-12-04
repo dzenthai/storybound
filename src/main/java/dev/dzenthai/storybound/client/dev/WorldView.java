@@ -3,6 +3,8 @@ package dev.dzenthai.storybound.client.dev;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import dev.dzenthai.storybound.client.ScrollBar;
+import dev.dzenthai.storybound.client.SmoothScroll;
 import dev.dzenthai.storybound.client.dev.Schemas.Node;
 import dev.dzenthai.storybound.core.story.StoryLinks.NodeKey;
 import dev.dzenthai.storybound.core.story.StoryRenames;
@@ -77,7 +79,9 @@ final class WorldView extends GraphView {
     private Category activeCategory = Category.ITEM;
     private Category lastRestrictionCategory = Category.ITEM;
     private String search = "";
-    private int listScroll;
+    /** The rule list's scroll, in pixels, gliding; its bar can be taken. */
+    private final SmoothScroll listGlide = new SmoothScroll();
+    private final ScrollBar listBar = new ScrollBar();
     private List<RuleRow> rows = List.of();
     private int[] counts = new int[Category.values().length];
 
@@ -137,7 +141,7 @@ final class WorldView extends GraphView {
         open = true;
         activeSection = section;
         activeCategory = section == Section.LOOT ? Category.LOOT : lastRestrictionCategory;
-        listScroll = 0;
+        listGlide.reset();
         selected = null;
         editing = null;
         dirty = false;
@@ -227,7 +231,7 @@ final class WorldView extends GraphView {
         return List.of(
                 otherSection,
                 new DevModeScreen.TopButton(label, DevUi.text(problems == 0 ? "top.problems_none.tooltip" : "top.problems.tooltip"),
-                        () -> screen.openFinder(StoryFinder.Mode.PROBLEMS)));
+                        screen::openProblems));
     }
 
     @Override
@@ -361,7 +365,7 @@ final class WorldView extends GraphView {
         searchBox.setValue(search);
         searchBox.setResponder(value -> {
             search = value;
-            listScroll = 0;
+            listGlide.reset();
             reload();
         });
         screen.add(searchBox);
@@ -492,18 +496,28 @@ final class WorldView extends GraphView {
 
         // Rule list
         int listBottom = screen.height - 6;
-        int visible = Math.max(1, (listBottom - listTop) / ROW_H);
-        listScroll = Mth.clamp(listScroll, 0, Math.max(0, rows.size() - visible));
+        listBar.place(listGlide, sideWidth - 1 - ScrollBar.WIDTH, listTop, listBottom, listBottom - listTop, rows.size() * ROW_H);
+        listGlide.tick();
 
         if (rows.isEmpty()) {
             graphics.drawString(font, DevUi.text("library.empty"), pad + 2, listTop + 6, DevUi.MUTED, false);
         } else {
+            // The rules move by the glide, a screen pixel at a time; cut at the list's edges.
+            float offset = listGlide.onScreen();
+            int whole = (int) Math.floor(offset);
             graphics.enableScissor(0, listTop, sideWidth - 1, listBottom);
-            for (int i = listScroll; i < Math.min(rows.size(), listScroll + visible + 1); i++) {
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, whole - offset, 0);
+            boolean inList = mouseY >= listTop && mouseY < listBottom && !ScrollBar.holding();
+            for (int i = whole / ROW_H; i < rows.size(); i++) {
                 RuleRow row = rows.get(i);
-                int ry = listTop + (i - listScroll) * ROW_H;
+                int ry = listTop + i * ROW_H - whole;
+                if (ry >= listBottom) {
+                    break;
+                }
+                boolean seenWhole = ry >= listTop && ry + ROW_H <= listBottom;
                 boolean isSelected = row.id().equals(selected);
-                boolean hover = !screen.modalOpen() && !screen.menuOpen()
+                boolean hover = !screen.modalOpen() && !screen.menuOpen() && inList
                         && DevUi.inside(mouseX, mouseY, 4, ry, sideWidth - 9, ROW_H - 2);
                 int bg = isSelected ? DevUi.ROW_SELECTED : hover ? DevUi.ROW_HOVER : 0;
                 if (bg != 0) {
@@ -519,20 +533,12 @@ final class WorldView extends GraphView {
                 int textX = 18;
                 int textW = sideWidth - textX - 8;
                 int titleColor = !row.enabled() ? DevUi.HINT : isSelected ? DevUi.WARN : hover ? DevUi.TEXT : DevUi.LABEL;
-                screen.drawCut(graphics, row.title(), textX, ry + 3, textW, titleColor);
-                screen.drawCut(graphics, row.subtitle(), textX, ry + 14, textW, isSelected ? DevUi.LABEL : DevUi.HINT);
+                screen.drawCut(graphics, row.title(), textX, ry + 3, textW, titleColor, seenWhole);
+                screen.drawCut(graphics, row.subtitle(), textX, ry + 14, textW, isSelected ? DevUi.LABEL : DevUi.HINT, seenWhole);
             }
+            graphics.pose().popPose();
             graphics.disableScissor();
-
-            // Sidebar scrollbar if needed
-            if (rows.size() > visible) {
-                int trackH = listBottom - listTop;
-                int thumbH = Math.max(14, trackH * visible / rows.size());
-                int maxScroll = Math.max(1, rows.size() - visible);
-                int thumbY = listTop + (trackH - thumbH) * listScroll / maxScroll;
-                graphics.fill(sideWidth - 3, listTop, sideWidth - 1, listBottom, DevUi.ROW_HOVER);
-                graphics.fill(sideWidth - 3, thumbY, sideWidth - 1, thumbY + thumbH, DevUi.PANEL_EDGE);
-            }
+            DevUi.scrollBar(graphics, listBar);
         }
 
         // Right editor background
@@ -570,7 +576,7 @@ final class WorldView extends GraphView {
     @Override
     boolean mouseClicked(DevModeScreen screen, double mouseX, double mouseY, int button) {
         if (mouseX < sideWidth && mouseY >= listTop && mouseY < screen.height - 6) {
-            int index = listScroll + (int) ((mouseY - listTop) / ROW_H);
+            int index = (int) ((mouseY - listTop + listGlide.shown()) / ROW_H);
             if (index >= 0 && index < rows.size()) {
                 RuleRow row = rows.get(index);
                 if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -611,8 +617,7 @@ final class WorldView extends GraphView {
     @Override
     boolean scrollSidePanel(DevModeScreen screen, double mouseX, double mouseY, double amount) {
         if (mouseX < sideWidth && mouseY >= listTop) {
-            int visible = Math.max(1, (screen.height - 6 - listTop) / ROW_H);
-            listScroll = Mth.clamp(listScroll - (int) Math.signum(amount) * 2, 0, Math.max(0, rows.size() - visible));
+            listGlide.by(-amount * 2 * ROW_H);
             return true;
         }
         return false;
@@ -647,7 +652,7 @@ final class WorldView extends GraphView {
         activeSection = next;
         activeCategory = next == Section.LOOT ? Category.LOOT : lastRestrictionCategory;
         search = "";
-        listScroll = 0;
+        listGlide.reset();
         selected = null;
         editing = null;
         dirty = false;
@@ -668,7 +673,7 @@ final class WorldView extends GraphView {
             lastRestrictionCategory = next;
         }
         search = "";
-        listScroll = 0;
+        listGlide.reset();
         selected = null;
         editing = null;
         dirty = false;

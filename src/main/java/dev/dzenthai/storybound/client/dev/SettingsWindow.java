@@ -67,6 +67,11 @@ final class SettingsWindow {
         form.scroll(amount);
     }
 
+    /** One frame of the form's scroll glide; whether its rows moved, so the screen lays them out again. */
+    boolean animateScroll() {
+        return form.animateScroll();
+    }
+
     private int width(DevModeScreen screen) {
         return Math.min(MAX_WIDTH, screen.width - 40);
     }

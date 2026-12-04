@@ -199,7 +199,7 @@ abstract class FormDialogues extends FormWaypoints {
             Map.entry("unlock", List.of("on", "count", "conditions")),
             // A story event, a script block, a flag: when and what; what the block is and where it leads, its file
             // last; what the flag holds, then where.
-            Map.entry("event", List.of("trigger", "conditions", "once", "cooldown", "actions", "on_fail")),
+            Map.entry("event", List.of("title", "trigger", "conditions", "once", "cooldown", "actions", "on_fail")),
             // A scene: its shots; how it is watched; what follows. A shot: against what, the flight, what happens.
             Map.entry("scene", List.of("shots", "letterbox", "music", "skippable", "world", "invulnerable", "on_end")),
             Map.entry("scene.shot", List.of("anchor", "fallback", "dialogue", "camera", "during", "transition")),
@@ -242,7 +242,7 @@ abstract class FormDialogues extends FormWaypoints {
             Map.entry("quest", Map.of("title", "quest.group.about", "start", "quest.group.flow", "rewards", "quest.group.reward", "scope", "quest.group.who")),
             Map.entry("stage", Map.of("id", "stage.group.stage", "objectives", "stage.group.objectives", "waypoints", "stage.group.during")),
             Map.entry("objective", Map.of("id", "objective.group.what", "trigger", "objective.group.counts", "optional", "objective.group.shown")),
-            Map.entry("event", Map.of("trigger", "event.group.when", "actions", "event.group.does")),
+            Map.entry("event", Map.of("title", "event.group.what", "trigger", "event.group.when", "actions", "event.group.does")),
             Map.entry("scene", Map.of("shots", "scene.group.shots", "letterbox", "scene.group.watching", "on_end", "scene.group.after")),
             Map.entry("script", Map.of("title", "script.group.block", "leads_to", "script.group.leads", "file", "script.group.file")),
             Map.entry("flag", Map.of("description", "flag.group.what", "scope", "flag.group.where")),

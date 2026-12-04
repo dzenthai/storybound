@@ -166,6 +166,76 @@ class StoryProjectsTest {
         assertNotEquals(moved, StoryProjects.delete(workspace, "second"));
     }
 
+    /** Transient Windows lock on directory move succeeds on retry. */
+    @Test
+    void moveDirectoryAsideRetriesTransientLock() throws Exception {
+        var second = StoryProjects.create(workspace, "second", "Second", "en_us");
+        write(second.root(), "flags/second/started.json", "{\"type\":\"bool\"}");
+        Path target = workspace.resolve(StoryProjects.DELETED).resolve("second-retry");
+        Files.createDirectories(target.getParent());
+        int[] attempts = {0};
+        StoryProjects.moveDirectoryAside(second.root(), target, (src, dst) -> {
+            if (++attempts[0] == 1) {
+                throw new java.nio.file.AccessDeniedException(src.toString(), dst.toString(), null);
+            }
+            Files.move(src, dst);
+        }, Files::delete);
+        assertEquals(2, attempts[0]);
+        assertFalse(Files.exists(second.root()));
+        assertTrue(Files.exists(target.resolve("flags/second/started.json")));
+    }
+
+    /** When an external process holds a directory handle (Explorer/IDE), files still move aside and the story can be recreated. */
+    @Test
+    void moveDirectoryAsideFallsBackWhenDirectoryHandleIsLocked() throws Exception {
+        story("legacy");
+        var second = StoryProjects.create(workspace, "second", "Second", "en_us");
+        write(second.root(), "flags/second/started.json", "{\"type\":\"bool\"}");
+        Path target = workspace.resolve(StoryProjects.DELETED).resolve("second-fallback");
+        Files.createDirectories(target.getParent());
+        StoryProjects.moveDirectoryAside(second.root(), target, (src, dst) -> {
+            throw new java.nio.file.AccessDeniedException(src.toString(), dst.toString(), null);
+        }, path -> {
+            if (path.equals(second.root())) {
+                throw new java.nio.file.AccessDeniedException(path.toString());
+            }
+            Files.delete(path);
+        });
+        assertTrue(Files.exists(target.resolve("flags/second/started.json")));
+        assertTrue(Files.exists(target.resolve(ProjectSettings.FILE_NAME)));
+        assertFalse(Files.exists(second.root().resolve(ProjectSettings.FILE_NAME)));
+        assertEquals(java.util.List.of("legacy"), StoryProjects.list(workspace).stream().map(StoryProjects.Project::id).toList(),
+                "empty held directory is no longer listed as a story");
+        // Recreating a story with the same id reuses the leftover empty directory cleanly.
+        var recreated = StoryProjects.create(workspace, "second", "Second recreated", "en_us");
+        assertEquals("Second recreated", recreated.title());
+    }
+
+    /** If a regular file itself is locked during fallback, the story rolls back intact and the trash copy is removed. */
+    @Test
+    void moveDirectoryAsideRollsBackWhenAFileIsLocked() throws Exception {
+        var second = StoryProjects.create(workspace, "second", "Second", "en_us");
+        Path a = second.root().resolve("flags/second/a.json");
+        Path b = second.root().resolve("flags/second/b.json");
+        write(second.root(), "flags/second/a.json", "{\"type\":\"bool\"}");
+        write(second.root(), "flags/second/b.json", "{\"type\":\"int\"}");
+        Path target = workspace.resolve(StoryProjects.DELETED).resolve("second-rollback");
+        Files.createDirectories(target.getParent());
+        assertThrows(java.nio.file.AccessDeniedException.class, () ->
+                StoryProjects.moveDirectoryAside(second.root(), target, (src, dst) -> {
+                    throw new java.nio.file.AccessDeniedException(src.toString(), dst.toString(), null);
+                }, path -> {
+                    if (path.equals(b)) {
+                        throw new java.nio.file.AccessDeniedException(path.toString());
+                    }
+                    Files.delete(path);
+                }));
+        assertTrue(Files.exists(a), "already deleted file was restored");
+        assertTrue(Files.exists(b), "locked file remains");
+        assertTrue(Files.exists(second.root().resolve(ProjectSettings.FILE_NAME)));
+        assertFalse(Files.exists(target), "failed trash copy was cleaned up");
+    }
+
     /** A new story's id from its title. */
     @Test
     void aNewStorysIdComesFromItsTitle() {

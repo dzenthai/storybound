@@ -3,7 +3,9 @@ package dev.dzenthai.storybound.client.dev;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.dzenthai.storybound.Storybound;
+import dev.dzenthai.storybound.client.ScrollBar;
 import java.util.Locale;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -69,6 +71,22 @@ final class DevUi {
 
     static String yesNo(boolean value) {
         return str(value ? "yes" : "no");
+    }
+
+    /** The mouse on the GUI, for what is drawn without being handed it. */
+    static double mouseX() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.mouseHandler.xpos() * minecraft.getWindow().getGuiScaledWidth() / minecraft.getWindow().getScreenWidth();
+    }
+
+    static double mouseY() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.mouseHandler.ypos() * minecraft.getWindow().getGuiScaledHeight() / minecraft.getWindow().getScreenHeight();
+    }
+
+    /** A list's scroll bar in the editor's colours: the track faint, the thumb bronze, gold while held or pointed at. */
+    static void scrollBar(GuiGraphics graphics, ScrollBar bar) {
+        bar.render(graphics, mouseX(), mouseY(), ROW_HOVER, PANEL_EDGE, ACCENT);
     }
 
     static boolean inside(double x, double y, int left, int top, int width, int height) {
@@ -208,7 +226,9 @@ final class DevUi {
         int fill = hover ? ROW_HOVER : BACKGROUND;
         int icon = hover ? TEXT : MUTED;
         graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 150);
+        // Over a quest's page and its shade on the map (200): half of it stands on the map, and it belongs to the
+        // inspector, which stays lit; under the windows (250) and the menus (300).
+        graphics.pose().translate(0, 0, 220);
         disc(graphics, cx, cy, r, border);
         disc(graphics, cx, cy, r - 1, fill);
         // ">>" in two small chevrons.

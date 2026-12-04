@@ -77,9 +77,50 @@
   title on the screen (green on completion and red on failure stay) and the `title` action follow it; a colour
   written in the story still wins. The default waypoint style's `text_color` and `distance_color` are
   `#FFFFFF`.
-- The editor's story map is less tangled: the links between quests always show, a story event's links only while you
-  point at it or its quest, or select one of them. "Show all links" still shows every link. Links in every editor
-  canvas are solid bands, as in FTB Quests, instead of thin see-through ones.
+- Story events take a `title` for the editor (the game doesn't read it, like `icon`), the first field of their form.
+  A node without a title is named from its id in words: "Milestone iron" instead of `prologue/milestone_iron`.
+- Linking works either way round: a dialogue or phrases dropped on an NPC, a waypoint on a quest, a scene on an event
+  attach to it.
+- A story event without an icon shows what starts it: a clock, a bell, a bone, an eye.
+- The story map is a quest book: quests as icons alone, their names in a tooltip, bare lines between them, placed by
+  hand. What belongs to a quest (its giver, dialogues, waypoints, story events) is inside it and no longer on the map;
+  a quest's ring turns red when something of it has a problem.
+- Chapters are numbered in the strip instead of showing an item, so they never look like quests; ★ is "All quests",
+  and the open chapter's number and name are in the top bar.
+- Quests grow from the story instead of a "+" in the top bar: "+ Quest after this one" ends a quest's page; a double
+  click on an empty place of the map makes one there, after the selected quest if one is; dragging a quest's ● onto
+  an empty place makes one there; an empty chapter shows a faded quest with a + in the middle of the
+  map, where the axes cross, for the first one.
+- The library's lines say where each node is used (a quest and its stage, who speaks a dialogue, what starts an
+  event); characters head what they speak in gold.
+- The library stands on the map's sky: its list is a window framed as a quest's page, each line with the node's own
+  icon (as on the map) and more room between lines.
+- Every list in the editor scrolls smoothly at any frame rate: the library, a quest's page, the forms, the problems,
+  the chapters, the catalog, the world rules and the scene panel. Their scroll bars can be dragged, or clicked on
+  the track, for those without a wheel.
+- The quest giver's block in the quest form says what it is: "What Brann says about this quest", its buttons
+  "+ New dialogue".
+- A click on a quest opens its page in the middle of the map, sized to its lines, the form beside it. It reads the way the player plays the quest: how the player
+  gets it, what the player does at each stage (with the events, dialogues, scenes and markers on it, and under an
+  event the scene, dialogue or document it runs), and the reward
+  and the next quest when it is done. Click a line and the right side shows what can be changed in it: the quest's own
+  settings, that stage, its start or its reward, or the node the line names. The quest's and the stage's forms show
+  their first fields only (title, description, type and difficulty; journal line, goals and what comes next), the rest
+  and the id under "More settings ▸". Missing parts are lines that say what to
+  add. The **+** at a stage adds a new or an existing story event (written to wait for that stage), dialogue or scene
+  (run at the stage's start) or marker.
+- On the quest page, "+ How does the player get this quest?" offers an NPC's dialogue (an existing NPC or a new
+  one), its own trigger, or another quest before it. A double click on a dialogue or scene opens its editor; a right
+  click takes a node off its stage, or removes a link written between two quests. Problems in the quest or its nodes
+  are shown at the top of the page.
+- The top bar has "+" for a new quest, and quests on the map show their names at a normal zoom.
+- The search became the 📚 library, a workspace of its own: one button in the middle of the top bar switches between
+  the quest map and the library (Ctrl+F). Shelves for characters (each with the dialogues and phrases it speaks), dialogues
+  (with who speaks them), story events outside quests, markers, scenes, Codex, documents and scripts; the picked line's
+  form on the right, as on the map. A double click opens a dialogue's graph, a scene's camera or a quest's page;
+  "+ New" makes a definition of the shelf's kind and stays in the library with its form open.
+- "Show all links" is gone from the top bar; it is a debugging view now, with `-Dstorybound.allLinks=true`.
+- Until you open your first quest, a line at the bottom of the map says how it works.
 - Fixed: in the editor at a large GUI scale, the top bar's words ran under the button in its middle; they are cut to fit
   now and show whole on hover.
 - New art for the Adventure Menu's book and the leather book read as an item: 420 × 256 pixels instead of 384 × 256,

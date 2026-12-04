@@ -143,7 +143,12 @@ public final class DevProjects {
             }
         } catch (Exception e) {
             success = false;
-            player.sendSystemMessage(Component.translatable("storybound.dev.projects.error", e.getMessage()).withStyle(ChatFormatting.RED));
+            Storybound.LOGGER.error("Storybound: story action '{}' for '{}' failed", action, id, e);
+            String detail = e.getMessage() != null && !e.getMessage().isBlank() ? e.getMessage() : e.getClass().getSimpleName();
+            Component message = e instanceof java.nio.file.AccessDeniedException
+                    ? Component.translatable("storybound.dev.projects.error_locked", id)
+                    : Component.translatable("storybound.dev.projects.error", detail);
+            player.sendSystemMessage(message.copy().withStyle(ChatFormatting.RED));
         }
         DevModeServer.sendSnapshot(player);
         StoryboundNetwork.sendToPlayer(player, new DevProjectPayloads.Result(success));

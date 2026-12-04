@@ -74,6 +74,19 @@ final class StoryInspector {
     private @Nullable DevModeScreen screen;
     /** The node the form shows; another one starts the form from its first page. */
     private @Nullable NodeKey shown;
+    /** The quest shown beside its page (see {@link QuestWindow}): only what its clicked line is. */
+    private boolean pageMode;
+    /** Whether the name row is shown now (not beside a quest's page, but on its "More settings"). */
+    private boolean nameShown;
+    /** A part of a node's form to open when it is next laid out (a quest's stage from its page), and that node. */
+    private @Nullable NodeKey partFor;
+    private List<Object> part = List.of();
+
+    /** Opens the node's form on that part when it is next laid out (its first page for none). */
+    void openPart(NodeKey key, List<Object> path) {
+        partFor = key;
+        part = List.copyOf(path);
+    }
     /**
      * The document's text as edited in the text window, for {@link #pendingFor}; null while untouched, so a save never
      * rewrites a text it did not show. Kept here, not in a widget, so rebuilding the panel loses nothing.
@@ -228,8 +241,19 @@ final class StoryInspector {
         textLabel = null;
         if (!key.equals(shown)) {
             shown = key;
-            form.reset(Schemas.definition(key.type()), key.id().getPath(), hidden(key.type()));
+            // A quest's pages lead back to it by its title, as its page names it.
+            form.reset(Schemas.definition(key.type()), key.type().equals(ClientDevStore.TYPE_QUEST) ? StoryCards.title(key) : key.id().getPath(),
+                    hidden(key.type()));
         }
+        if (key.equals(partFor)) {
+            form.openPath(part);
+            partFor = null;
+        }
+        // Beside the quest's page the form shows only what the line clicked there is: the quest itself (its tests, who
+        // gives it, its first fields), or that part alone. Its name (id) is on "More settings"; its links are the page.
+        pageMode = key.type().equals(ClientDevStore.TYPE_QUEST) && key.equals(view.questWindow.quest());
+        boolean atRoot = form.frames.isEmpty();
+        nameShown = renameable(key) && (!pageMode || form.onRestPage());
         boolean askTrigger = false;
         if (key.equals(askFor)) {
             // A boss is asked its creature at once, on that page; an NPC's form opens with "Who it is" itself.
@@ -241,19 +265,21 @@ final class StoryInspector {
         }
         int x = screen.width - DevUi.RIGHT_PANEL_W + 8;
         int w = DevUi.RIGHT_PANEL_W - 16;
-        int y = DevUi.TOP_BAR_H + 30;
-        if (renameable(key)) {
+        int y = pageMode ? DevUi.TOP_BAR_H + 8 : DevUi.TOP_BAR_H + 30;
+        if (nameShown) {
             nameRow(screen, key, x, DevUi.TOP_BAR_H + 16, w);
             y = DevUi.TOP_BAR_H + 46;
         } else if (key.type().equals(ClientDevStore.TYPE_CHAPTER)) {
-            // A chapter: its icon, its title beside it (written in the form below).
-            iconButton(screen, key, x, DevUi.TOP_BAR_H + 16);
+            // A chapter: its title (written in the form below); a chapter has no icon, so it never looks like a quest.
             y = DevUi.TOP_BAR_H + 46;
         }
-        y = quickTests(screen, key, x, y, w);
+        testsY = -1;
+        if (!pageMode || atRoot) {
+            y = quickTests(screen, key, x, y, w);
+        }
         giverRows.clear();
         giverTitle = null;
-        if (key.type().equals(ClientDevStore.TYPE_QUEST)) {
+        if (key.type().equals(ClientDevStore.TYPE_QUEST) && (!pageMode || atRoot)) {
             y = giver(screen, key, x, y, w);
         }
         if (key.type().equals(ClientDevStore.TYPE_DOCUMENT)) {
@@ -278,7 +304,11 @@ final class StoryInspector {
         if (key.type().equals(ClientDevStore.TYPE_PHRASES)) {
             y = phrasesUsage(screen, key, x, y, w);
         }
-        addLinks(screen, key, json, x, w);
+        if (pageMode) {
+            links.clear();
+        } else {
+            addLinks(screen, key, json, x, w);
+        }
         int formBottom = links.isEmpty() ? screen.height - 34 : linksTop - 16;
         form.addWidgets(screen, x, y, w, formBottom);
         if (askTrigger) {
@@ -338,12 +368,9 @@ final class StoryInspector {
         if (json == null) {
             return;
         }
-        boolean chapter = key.type().equals(ClientDevStore.TYPE_CHAPTER);
-        ItemStack shown = chapter ? StoryPanel.icon(json) : StoryView.icon(key, json);
-        String title = chapter ? ClientDevStore.readStoryText(json, "title", key.id().getPath()) : "";
-        String letter = title.isEmpty() ? "?" : title.substring(0, 1).toUpperCase(Locale.ROOT);
-        IconButton button = new IconButton(x, y, shown, letter, () -> pickIcon(screen, key));
-        button.setTooltip(Tooltip.create(DevUi.text("node_icon.tooltip", shown.isEmpty() ? DevUi.str("chapter.icon_letter") : shown.getHoverName().getString())));
+        ItemStack shown = StoryView.icon(key, json);
+        IconButton button = new IconButton(x, y, shown, "?", () -> pickIcon(screen, key));
+        button.setTooltip(Tooltip.create(DevUi.text("node_icon.tooltip", shown.getHoverName().getString())));
         screen.add(button);
     }
 
@@ -352,13 +379,8 @@ final class StoryInspector {
         if (json == null) {
             return;
         }
-        List<Catalog.Entry> entries;
-        if (key.type().equals(ClientDevStore.TYPE_CHAPTER)) {
-            entries = iconEntries(DevUi.str("chapter.icon_letter"), ItemStack.EMPTY);
-        } else {
-            ItemStack own = StoryView.kindIcon(key, json);
-            entries = iconEntries(DevUi.str("node_icon.default", own.getHoverName().getString()), own);
-        }
+        ItemStack own = StoryView.kindIcon(key, json);
+        List<Catalog.Entry> entries = iconEntries(DevUi.str("node_icon.default", own.getHoverName().getString()), own);
         screen.catalog().openList(DevUi.text("node_icon.pick"), entries, (kind, entry) -> {
             if (!key.equals(view.selected) || view.editing == null) {
                 return;
@@ -1188,15 +1210,23 @@ final class StoryInspector {
         if (key == null || view.editing == null || screen.modalOpen()) {
             return;
         }
-        // The label of the name below.
         boolean chapter = key.type().equals(ClientDevStore.TYPE_CHAPTER);
+        if (pageMode && !nameShown) {
+            // Beside the quest's page: the form alone, under the breadcrumbs that say which part it is.
+            renderGiver(font, graphics, left);
+            if (testsY >= 0) {
+                graphics.drawString(font, DevUi.text("inspector.tests"), left + 8, testsY + 1, DevUi.ACCENT, false);
+            }
+            form.render(graphics, font);
+            return;
+        }
+        // The label of the name below.
         Component header = view.selection.size() > 1 ? DevUi.text("inspector.header_many", view.selection.size())
                 : DevUi.text(chapter ? "chapter.header" : "rename.label");
         graphics.drawString(font, header, left + 8, DevUi.TOP_BAR_H + 6, DevUi.ACCENT, false);
         if (chapter) {
-            // Its title beside its icon button.
             String title = ClientDevStore.readStoryText(view.editing, "title", key.id().getPath());
-            screen.drawCut(graphics, title, left + 30, DevUi.TOP_BAR_H + 20, DevUi.RIGHT_PANEL_W - 38, DevUi.TEXT);
+            screen.drawCut(graphics, title, left + 8, DevUi.TOP_BAR_H + 20, DevUi.RIGHT_PANEL_W - 16, DevUi.TEXT);
         }
         List<String> issues = ClientDevStore.issuesFor(key.type(), key.id());
         if (renameable(key)) {

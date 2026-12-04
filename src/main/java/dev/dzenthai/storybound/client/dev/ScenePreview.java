@@ -7,6 +7,8 @@ import com.google.gson.JsonPrimitive;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.dzenthai.storybound.client.ScrollBar;
+import dev.dzenthai.storybound.client.SmoothScroll;
 import dev.dzenthai.storybound.client.menu.MenuThemes;
 import dev.dzenthai.storybound.client.ScreenProjection;
 import dev.dzenthai.storybound.client.ShaderPacks;
@@ -164,6 +166,9 @@ public final class ScenePreview extends Screen implements Catalog.Host {
     /** Where the panel's middle begins (below the top toolbar, title, anchor and 3-tab bar); how far it is scrolled, how tall it is. */
     private static final int CONTENT_TOP = 84;
     private int scroll;
+    /** Where the panel's middle glides to; {@link #scroll} is where its widgets are laid out, in whole pixels. */
+    private final SmoothScroll glide = new SmoothScroll();
+    private final ScrollBar panelBar = new ScrollBar();
     private int contentHeight;
     private boolean buildingScrollArea;
     private int pathLabelY = -1000;
@@ -345,6 +350,12 @@ public final class ScenePreview extends Screen implements Catalog.Host {
     }
 
     /** Where the panel's middle begins: shifts down when the anchor line wraps onto a second line. */
+    /** The panel's middle back at its top, at once (another shot, tab or point). */
+    private void resetScroll() {
+        glide.reset();
+        scroll = 0;
+    }
+
     private int contentTop() {
         var f = font != null ? font : Minecraft.getInstance().font;
         int rows = Math.max(1, f.split(Component.literal(DevUi.str("scene_view.anchor", anchorName())), PANEL - 16).size());
@@ -1599,7 +1610,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             addRenderableWidget(Button.builder(label, b -> {
                 if (panelTab != tab) {
                     panelTab = tab;
-                    scroll = 0;
+                    resetScroll();
                     build();
                 }
             }).bounds(x + i * (tabW + tabGap), tabY, bw, 16).build());
@@ -1618,6 +1629,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
         }
         contentHeight = y + scroll - top;
         int maxScroll = Math.max(0, contentHeight - (contentBottom() - top));
+        glide.setMax(maxScroll);
         if (scroll > maxScroll) {
             scroll = maxScroll;
             revealCue = false;
@@ -1630,11 +1642,8 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             if (cueLabelY > -500) {
                 wanted = Math.min(wanted, Math.max(0, scroll + cueLabelY - top));
             }
-            if (wanted != scroll) {
-                scroll = wanted;
-                build();
-                return;
-            }
+            // The new cue glides into sight; the frames lay the widgets out on the way.
+            glide.to(wanted);
         }
         addPinnedFooter(x);
     }
@@ -2857,7 +2866,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             selectedPoint = 0;
             hoveredPoint = -1;
             draggedPoint = -1;
-            scroll = 0;
+            resetScroll();
         }
     }
 
@@ -3479,7 +3488,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
         selectedPoint = 0;
         hoveredPoint = -1;
         draggedPoint = -1;
-        scroll = 0;
+        resetScroll();
         if (view != View.FREE) {
             if (talk(shot)) {
                 view = View.SHOT;
@@ -3567,7 +3576,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
         selectedPoint = 0;
         hoveredPoint = -1;
         draggedPoint = -1;
-        scroll = 0;
+        resetScroll();
         changed();
         askAnchors();
         if (talk(shot)) {
@@ -3590,7 +3599,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
         selectedPoint = 0;
         hoveredPoint = -1;
         draggedPoint = -1;
-        scroll = 0;
+        resetScroll();
         changed();
         askAnchors();
         if (talk(shot)) {
@@ -3832,6 +3841,10 @@ public final class ScenePreview extends Screen implements Catalog.Host {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && ScrollBar.press(mouseX, mouseY)) {
+            // A scroll bar taken (the panel's, or the catalog's over it).
+            return true;
+        }
         if (catalog.isOpen()) {
             return super.mouseClicked(mouseX, mouseY, button) || catalog.mouseClicked(this, mouseX, mouseY);
         }
@@ -3876,6 +3889,9 @@ public final class ScenePreview extends Screen implements Catalog.Host {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (ScrollBar.releaseHeld()) {
+            return true;
+        }
         if (dragging != 0) {
             if (dragging == DRAG_CUE && !dragMoved && groupToCycle >= 0) {
                 selectedCue = groupToCycle;
@@ -3897,6 +3913,9 @@ public final class ScenePreview extends Screen implements Catalog.Host {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (ScrollBar.dragHeld(mouseY)) {
+            return true;
+        }
         if (dragging == 0) {
             return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
         }
@@ -4160,8 +4179,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
         int top = contentTop();
         int most = Math.max(0, contentHeight - (contentBottom() - top));
         if (mouseY >= top && mouseY < contentBottom() && most > 0) {
-            scroll = Mth.clamp(scroll - (int) Math.signum(scrollY) * 18, 0, most);
-            build();
+            glide.by(-scrollY * 18);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -4179,6 +4197,13 @@ public final class ScenePreview extends Screen implements Catalog.Host {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        ScrollBar.newFrame();
+        glide.tick();
+        if (glide.pixels() != scroll) {
+            // The panel's middle glides: its widgets laid out again a pixel further.
+            scroll = glide.pixels();
+            build();
+        }
         if (playing && view == View.SHOT) {
             int active = cueAtMoment(shot, time * seconds(shot));
             if (active != selectedCue) {
@@ -4325,13 +4350,8 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             } finally {
                 graphics.disableScissor();
             }
-            if (Math.max(0, contentHeight - (contentBottom() - panelTop)) > 0) {
-                // A thin bar at the panel's edge: how far its middle is scrolled.
-                int track = contentBottom() - panelTop;
-                int thumb = Math.max(12, track * track / Math.max(1, contentHeight));
-                int top = panelTop + (track - thumb) * scroll / Math.max(1, contentHeight - track);
-                graphics.fill(PANEL - 3, top, PANEL - 1, top + thumb, 0x80FFFFFF);
-            }
+            panelBar.place(glide, PANEL - 1 - ScrollBar.WIDTH, panelTop, contentBottom(), contentBottom() - panelTop, contentHeight);
+            DevUi.scrollBar(graphics, panelBar);
         }
         boolean showingBadge = drawTimeLine(graphics, mouseX, mouseY);
         if (!showingBadge) {
@@ -4392,6 +4412,8 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             graphics.flush();
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 200);
+            // The panel's bar under the catalog cannot be taken through it.
+            ScrollBar.newFrame();
             catalog.render(this, graphics, mouseX, mouseY);
             super.render(graphics, mouseX, mouseY, partialTick);
             graphics.flush();

@@ -266,16 +266,22 @@ abstract class GraphView {
         skyPanY = panY;
         skyZoom = zoom;
         DevBackground.draw(graphics, canvasLeft(), DevUi.TOP_BAR_H, right, screen.height, screen.width, screen.height, skyX, skyY);
-        // The grid and the origin's axes on the screen's own pixels (its compass rose too, endCanvas).
+        // The grid, the origin's axes and its compass rose on the screen's own pixels, under the nodes.
         DevUi.grid(graphics, canvasLeft(), DevUi.TOP_BAR_H, right, screen.height, panX, panY, zoom, gridColor, AXIS);
+        renderCompass(graphics);
         graphics.pose().pushPose();
         graphics.pose().translate((float) (canvasLeft() + panX), (float) (DevUi.TOP_BAR_H + panY), 0);
         graphics.pose().scale(zoom, zoom, 1.0f);
     }
 
+    /** The sky as the canvas last showed it, over a place of the screen: a workspace standing where the canvas was. */
+    void drawSky(DevModeScreen screen, GuiGraphics graphics, int left, int top, int right, int bottom) {
+        boolean shown = !Double.isNaN(skyPanX);
+        DevBackground.draw(graphics, left, top, right, bottom, screen.width, screen.height, shown ? skyX : 0, shown ? skyY : 0);
+    }
+
     void endCanvas(GuiGraphics graphics) {
         graphics.pose().popPose();
-        renderCompass(graphics);
         renderHomeButton(graphics);
         graphics.disableScissor();
     }
@@ -284,7 +290,8 @@ abstract class GraphView {
      * The origin's compass rose ({@code textures/gui/dev/compass.png}, a 19 x 19 drawing at 4 texels a pixel, smoothed):
      * four faceted points shaded as a pinwheel, a glint in the middle, gold ticks on the diagonals, no edge. Part of the
      * canvas: {@link #COMPASS_UNITS} wide, growing and shrinking with the zoom as smoothly as it glides, its middle on the
-     * crossing of the origin's axes, worked out on the screen's pixels as the grid does.
+     * crossing of the origin's axes, worked out on the screen's pixels as the grid does;
+     * drawn with the grid, under the nodes.
      */
     private static final ResourceLocation COMPASS = dev.dzenthai.storybound.Storybound.id("textures/gui/dev/compass.png");
     private static final int COMPASS_TEXELS = 76;

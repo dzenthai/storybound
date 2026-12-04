@@ -88,6 +88,9 @@ final class QuestOutline {
                 byStage.get(stage.getAsString()).add(new Attached(new NodeKey(StoryLinks.EVENT, id), "event"));
             } else if (event.get("trigger") instanceof JsonObject trigger && isType(trigger, "quest_state_changed") && names(trigger, "quest", quest.id())) {
                 after.add(new Attached(new NodeKey(StoryLinks.EVENT, id), "event"));
+            } else {
+                // An event that waits for the quest in its conditions: "at sunset, while the quest waits for the evening".
+                sortQuestAsk(event.get("conditions"), quest.id(), new NodeKey(StoryLinks.EVENT, id), "event", byStage, during, after);
             }
         });
         byType.apply(StoryLinks.DIALOGUE).forEach((id, raw) -> {
@@ -236,6 +239,39 @@ final class QuestOutline {
                 refs(entry.getValue(), hooks, out);
             }
         });
+    }
+
+    /**
+     * Whether a story event names a quest the story has, in its trigger (a quest's stage or state changed) or in its
+     * conditions (at a stage, while active, once done); such an event belongs inside that quest.
+     */
+    static boolean asksForQuest(JsonObject event, Set<ResourceLocation> quests) {
+        if (event.get("trigger") instanceof JsonObject trigger && (isType(trigger, "quest_stage_changed") || isType(trigger, "quest_state_changed"))
+                && id(trigger.get("quest")).filter(quests::contains).isPresent()) {
+            return true;
+        }
+        return namesAQuest(event.get("conditions"), quests);
+    }
+
+    /** A {@code quest} condition naming one of {@code quests}, inside {@code all}, {@code any} and {@code not} too. */
+    private static boolean namesAQuest(@Nullable JsonElement element, Set<ResourceLocation> quests) {
+        if (element instanceof JsonArray array) {
+            for (JsonElement child : array) {
+                if (namesAQuest(child, quests)) {
+                    return true;
+                }
+            }
+        } else if (element instanceof JsonObject object) {
+            if (isType(object, "quest") && id(object.get("quest")).filter(quests::contains).isPresent()) {
+                return true;
+            }
+            for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
+                if (namesAQuest(entry.getValue(), quests)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** What an objective's trigger waits for, when that is a node of the story. */

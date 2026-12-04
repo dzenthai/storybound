@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -169,9 +170,53 @@ public final class StoryFlow {
     }
 
     /**
-     * The map's columns: a quest stands one column after the farthest quest leading to it, so the story reads left to
-     * right. A loop (a repeatable quest leading back) is cut where it closes.
+     * The {@code candidates} no quest is linked with: no link to or from a quest, directly (whatever the link) or
+     * through nodes that are neither quests nor candidates, nor through another candidate that is linked with one.
+     * The map shows these on their own; the rest belong inside their quests.
      */
+    public static Set<NodeKey> unattached(Collection<Edge> edges, Collection<NodeKey> candidates) {
+        return unattached(edges, candidates, Set.of());
+    }
+
+    /**
+     * As {@link #unattached(Collection, Collection)}, {@code known} the candidates already known to belong to a quest
+     * in a way that is no link (a story event whose conditions ask for a quest), and so the ones linked with them.
+     */
+    public static Set<NodeKey> unattached(Collection<Edge> edges, Collection<NodeKey> candidates, Set<NodeKey> known) {
+        Set<NodeKey> pool = new LinkedHashSet<>(candidates);
+        Predicate<NodeKey> ends = key -> isQuest(key) || pool.contains(key);
+        Map<NodeKey, Set<NodeKey>> near = new HashMap<>();
+        java.util.function.BiConsumer<NodeKey, NodeKey> join = (a, b) -> {
+            near.computeIfAbsent(a, key -> new LinkedHashSet<>()).add(b);
+            near.computeIfAbsent(b, key -> new LinkedHashSet<>()).add(a);
+        };
+        for (Edge edge : edges) {
+            if (ends.test(edge.from()) && ends.test(edge.to()) && !edge.from().equals(edge.to())) {
+                join.accept(edge.from(), edge.to());
+            }
+        }
+        for (Flow flow : flows(edges, ends)) {
+            join.accept(flow.from(), flow.to());
+        }
+        Set<NodeKey> attached = new HashSet<>();
+        Deque<NodeKey> queue = new ArrayDeque<>();
+        near.keySet().stream().filter(StoryFlow::isQuest).forEach(queue::add);
+        for (NodeKey node : known) {
+            if (pool.contains(node) && attached.add(node)) {
+                queue.add(node);
+            }
+        }
+        while (!queue.isEmpty()) {
+            for (NodeKey other : near.getOrDefault(queue.poll(), Set.of())) {
+                if (pool.contains(other) && attached.add(other)) {
+                    queue.add(other);
+                }
+            }
+        }
+        pool.removeAll(attached);
+        return pool;
+    }
+
     /**
      * What belongs to each spine node, for the editor's badges under it: the chain where it starts (its giver NPC and
      * that NPC's dialogue), the nodes between it and the spine nodes it leads to, and every other node linked with it
@@ -197,6 +242,10 @@ public final class StoryFlow {
         return attached;
     }
 
+    /**
+     * The map's columns: a quest stands one column after the farthest quest leading to it, so the story reads left to
+     * right. A loop (a repeatable quest leading back) is cut where it closes.
+     */
     public static Map<NodeKey, Integer> columns(Collection<NodeKey> quests, Collection<Flow> flows) {
         Map<NodeKey, Integer> columns = new LinkedHashMap<>();
         quests.forEach(quest -> columns.put(quest, 0));

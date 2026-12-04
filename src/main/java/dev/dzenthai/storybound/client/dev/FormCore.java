@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.dzenthai.storybound.Storybound;
+import dev.dzenthai.storybound.client.ScrollBar;
+import dev.dzenthai.storybound.client.SmoothScroll;
 import dev.dzenthai.storybound.client.dev.Catalog.Entry;
 import dev.dzenthai.storybound.client.dev.Schemas.Kind;
 import dev.dzenthai.storybound.client.dev.Schemas.Logic;
@@ -171,14 +173,11 @@ abstract class FormCore {
      */
     int scroll;
     int contentHeight;
-    /** Where the wheel sends the form, and where its glide there is. */
-    private double scrollTarget;
-    double scrollShown;
-    private long scrollFrame;
-    /**
-     * The scroll bar, when the rows do not fit: the area it runs along (set when
-     * laid out).
-     */
+    /** Where the wheel or the bar sends the form, and its glide there. */
+    final SmoothScroll glide = new SmoothScroll();
+    /** The scroll bar, when the rows do not fit, one can take hold of. */
+    final ScrollBar bar = new ScrollBar();
+    /** The area the bar runs along (set when laid out); {@code barX} −1 while all rows fit. */
     int barX = -1;
     int barTop;
     int barBottom;
@@ -214,33 +213,22 @@ abstract class FormCore {
      * {@link #animateScroll}.
      */
     void scroll(double amount) {
-        scrollTarget = Math.max(0, scrollTarget - amount * 28);
+        glide.by(-amount * 28);
     }
 
     /** Back to the top at once: another node, another page. */
     void resetScroll() {
         scroll = 0;
-        scrollTarget = 0;
-        scrollShown = 0;
+        glide.reset();
     }
 
     /**
-     * One frame of the glide to where the wheel sent the form, about a seventh of a
-     * second, frame-rate independent;
-     * whether the rows moved by a pixel, so the form must be laid out again.
+     * One frame of the glide to where the wheel or the bar sent the form (see {@link SmoothScroll}); whether the rows
+     * moved by a pixel, so the form must be laid out again (its fields are widgets, placed on whole pixels).
      */
     boolean animateScroll() {
-        long now = System.nanoTime();
-        double seconds = scrollFrame == 0 ? 0 : Math.min(0.1, (now - scrollFrame) / 1e9);
-        scrollFrame = now;
-        if (scrollShown == scrollTarget) {
-            return false;
-        }
-        scrollShown += (scrollTarget - scrollShown) * (1 - Math.exp(-seconds * 20));
-        if (Math.abs(scrollTarget - scrollShown) < 0.5) {
-            scrollShown = scrollTarget;
-        }
-        int next = (int) Math.round(scrollShown);
+        glide.tick();
+        int next = glide.pixels();
         if (next == scroll) {
             return false;
         }
@@ -446,8 +434,7 @@ abstract class FormCore {
         this.bottom = bottom;
         int most = Math.max(0, contentHeight - (bottom - y0));
         scroll = Math.max(0, Math.min(scroll, most));
-        scrollTarget = Math.min(scrollTarget, most);
-        scrollShown = Math.min(scrollShown, most);
+        glide.setMax(most);
         this.y = y0 - scroll;
         if (frames.isEmpty()) {
             objectPage(List.of(), rootSchema, hidden, null);
@@ -493,6 +480,58 @@ abstract class FormCore {
         frames.clear();
         frames.push(new Frame(List.of(name), items != null ? items : node, label, false));
         resetScroll();
+    }
+
+    /**
+     * Opens the page at that path at once, with every page on the way under it (so the breadcrumbs lead back): a
+     * quest's stage from the quest's page ({@code stages, 2}). Stops at a step the schema or the JSON does not have;
+     * none is the first page.
+     */
+    void openPath(List<Object> path) {
+        frames.clear();
+        resetScroll();
+        Node node = rootSchema;
+        JsonElement value = host.root();
+        List<Object> at = new ArrayList<>();
+        for (Object step : path) {
+            if (node == null) {
+                return;
+            }
+            Node next;
+            JsonElement nextValue;
+            String label;
+            if (step instanceof String name) {
+                next = Schemas.properties(node).get(name);
+                nextValue = value instanceof JsonObject object ? object.get(name) : null;
+                label = fieldLabel(name, false, node).getString();
+                if (next != null && nextValue != null && Schemas.isOldActionList(next, nextValue)) {
+                    // Written the older way (only actions, given at once): the same as the object with them and no claim.
+                    JsonArray actions = nextValue.isJsonArray() ? nextValue.getAsJsonArray() : new JsonArray();
+                    if (!nextValue.isJsonArray()) {
+                        actions.add(nextValue);
+                    }
+                    JsonObject form = new JsonObject();
+                    form.add("actions", actions);
+                    form.addProperty("claim", false);
+                    ensureObject(at).add(name, form);
+                    nextValue = form;
+                    host.edited();
+                }
+            } else if (step instanceof Integer index && Schemas.items(node) != null && value instanceof JsonArray array && index < array.size()) {
+                next = Schemas.items(node);
+                nextValue = array.get(index);
+                label = itemSummary(nextValue, next, index);
+            } else {
+                return;
+            }
+            if (next == null) {
+                return;
+            }
+            at.add(step);
+            frames.push(new Frame(List.copyOf(at), next, label, false));
+            node = next;
+            value = nextValue;
+        }
     }
 
     /**

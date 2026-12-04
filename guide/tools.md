@@ -5,52 +5,110 @@
 Operators (permission level 2) see a Dev Mode button in the Adventure Menu. It opens an editor that works like the
 edit mode of FTB Quests and writes the files in the story folder for you.
 
+Every list in the editor scrolls with the wheel, and each one that runs longer than its window has a thin bar at its
+right edge. Without a wheel, drag the bar's thumb, or click its track to jump there.
+
 ### The map
 
 ![A chapter map of quests and story events with arrows and badges](images/chapters.png)
 
-The map shows the story's quests and story events. An arrow goes from each one to what it leads to, labelled in plain
-words: "after it is completed", "starts", or "through 💬" when a dialogue or a script sits in between.
+The map is a quest book: each quest is an icon, placed where you drag it, and a line goes from a quest to the quests
+it leads to. Hover over an icon to see its name. Everything else, such as the NPC who gives a quest, its dialogues,
+its waypoints and the story events that happen during it, belongs inside the quest and is not on the map; find it
+in the 📚 library, where a right click offers what can be made from it (an NPC's dialogue, the quest after a scene). A red ring marks a problem in the quest or in something that belongs to it.
 
-Things that belong to a quest, such as the NPC who gives it, its dialogues, documents, waypoints and boss, are shown
-as a row of badges under it. Click a badge to edit it, and double-click a dialogue badge to open its graph. ⚡ marks a
-quest that starts by its own trigger, and a red dot marks a problem.
+Click a quest to open its page, a window in the middle of the map as in a quest book, as wide and as tall as its
+lines need. The page tells the quest the way the player plays it, and the form on the right shows what you click:
 
-Hover over a node to highlight its links and dim everything else. Drag from a node's port onto another node to make
-the second one follow the first.
+- **How the player gets it**: who gives it, what starts it, and which quests come before it;
+- **What the player does**: each stage, and under it the story events, dialogues, scenes and markers on that stage.
+  Under a story event, one step further in, is what it runs: the scene it plays, the dialogue it starts, the document
+  it gives;
+- **When it is done**: the reward, what runs after it, and the quest that comes next.
+
+Click any line and the right side shows what you can change in it. Clicking the quest's name opens its own settings,
+a stage opens that stage, and "Reward" opens the reward. A dialogue, an event or a marker opens its own form, and
+another quest opens its page. The line you clicked stays lit, so you can see what the right side is showing. The
+right side shows only what a newcomer changes first: the quest's title, description, type and difficulty, or a stage's
+journal line, goals and what comes next. Everything else, the quest's id included, is under **More settings ▸**. Where
+something is missing, a line says what to add: "+ How does the player get this quest?", "+ Add a stage",
+"+ Add a reward". The **+** at a stage puts something on that stage. It can be a new or an existing story event, which
+then waits for the stage, a dialogue or a scene, which then runs when the stage starts, or a marker.
+"+ How does the player get this quest?" offers three ways: an NPC gives it in a dialogue (pick one, or make a new NPC;
+the dialogue is made for you), it starts on its own (its trigger), or it follows another quest.
+
+A double click on a dialogue or a scene opens its own editor: the dialogue's graph, the scene's camera. A right click
+on a line opens a menu: open the dialogue or the scene, watch the scene, take a node off the stage, or remove the link
+to a quest before or after this one when that link is written in one of the two quests. When the quest or something
+on it has a problem, the first two problems are lines at the top of the page; a click shows the node they are in.
+Esc, ✕ or a click on the map closes the page; the quest stays selected, its form on the right, and a second Esc
+takes that off too. The stage map of a quest is still in its right-click menu on the map, under "Inside the
+quest".
+
+Hover over a quest to highlight its lines and dim everything else. To make the quest after one:
+
+- on its page, click **+ Quest after this one** at the end of "When it is done": a new quest (it opens next) or an
+  existing one;
+- double-click an empty place of the map: a new quest there, following the selected quest if one is selected;
+- drag the quest's ● port onto another quest to make that one follow, or onto an empty place for a new quest there.
+
+An empty chapter shows a faded quest with a **+** in the middle of the map, where the axes cross: click it for the
+first quest. A right-click on the
+canvas makes a quest that follows nothing.
 
 ### Chapters
 
-The strip of icons on the left lists the chapters, as in FTB Quests. ★ is the whole story, then comes each chapter
-(shown by its icon or its first letter), ◌ holds what is in no chapter, and + makes a new chapter. Hover over an icon
-to see its name.
+The strip on the left lists the chapters, as in FTB Quests: ★ is all quests, then each chapter by its number, ◌
+the quests in no chapter, and + makes a new chapter. Hover over the strip to see the names. The open chapter's number
+and name are in the top bar.
 
 ### The top bar
-
-![Show all links: every part of the story on one canvas](images/links.png)
 
 The top bar uses small icons, and hovering over one shows what it does:
 
 - ← goes back, and ↶ ↷ undo and redo;
 - 🌐 is the language you are writing in;
 - ⚙ opens the story's settings, languages and namespace;
-- in the middle, "Show all links" shows every definition as a card with all its links, across the whole width, and
-  "Show chapters" goes back;
-- on the right, 👤 shows a player's progress on the map (quests they don't know yet are dimmed, the others are marked
-  as done, at a stage or failed), 🔍 opens search (Ctrl+F), and ⚠ lists the problems.
+- in the middle, one button switches between the quest map and the library: it says **📚 Library** on the map and
+  **📜 Story** in the library (Ctrl+F opens the library at its search);
+- on the map, 👤 shows a player's progress (quests they don't know yet are dimmed, the others are marked as done,
+  at a stage or failed);
+- on the right, ⚠ lists the problems.
+
+Until you open your first quest, a line at the bottom of the map says how it works.
+
+### Linking quests
+
+To make one quest follow another, drag the ● port on the right of the first onto the second. What a quest holds (its
+events, dialogues, scenes and markers) is put on a stage with the **+** on the quest's page.
 
 ### Stories
 
 The stories list shows every story in the story folder. You can create a story, rename it, turn it on or off, and
 delete it. A deleted story is moved to `config/storybound/.deleted/`, so nothing is lost.
 
-### Search and problems
+### The library and problems
 
-Search finds any definition by its title or id, and marks the ones that nothing uses as "unused". Click a result to go
-to it. Right-click a quest or a story event and pick "On the map" to put it in the open chapter. "+ New" makes a
-definition of any kind.
+The library is a workspace of its own beside the map: shelves on the left, the shelf's list in the middle, and the
+picked definition's form on the right, the same form as on the map. It keeps everything that is not a quest on the
+map:
 
-The problems list shows what the validator found. Click a problem to go to its node.
+- **Characters**: NPCs and bosses, each with the dialogues and phrases it speaks listed under it;
+- **Dialogues**: dialogues and phrases, with the names of the characters who speak them;
+- **Events outside quests**: story events that no quest is linked with or waits for, such as milestones and
+  reactions to the world;
+- **Markers**, **Scenes**, **Codex**, **Documents** and **Scripts**;
+- **Everything**: every definition, quests included.
+
+The box at the top searches the open shelf by title or id. Lines that nothing uses are marked "unused". Click a line
+and its form opens on the right; its links at the bottom of the form say where it is used and what it uses. A double
+click opens its own editor: a dialogue its graph, a scene its camera, a world rule its page, a quest its page on the
+map. Right-click a line for what can be made from it, "On the map" for a quest, duplicate and delete. **+ New** makes
+a definition of the shelf's kind right there and opens its form; on a shelf with several kinds it asks which. Esc
+takes off the selection, and then goes back to the map.
+
+The problems list shows what the validator found. Click a problem to go to its node: in the library while it is open,
+on the map for a quest.
 
 ### The inspector
 

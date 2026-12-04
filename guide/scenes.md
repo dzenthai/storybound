@@ -16,10 +16,8 @@ Try `/storybound debug scenario scene` to see one.
 
 Create a scene from the **+** menu, or from a quest, a story event or a dialogue: its menu has **+ Scene**, which
 creates the scene and makes that node play it (when the quest starts, among the event's actions, at the end of the
-talk). On the map a scene is a badge under the node that plays it; in **All links** it is a node of its own, with arrows
-to what plays it and to what its end moves on. The scene's menu there has **+ Quest after the scene** and **+ Talk
-after the scene**: they add a quest or a dialogue that its end starts. Dragging an arrow from the scene to a quest or a
-dialogue does the same.
+talk). A scene is not on the map: find it in the 📚 library, on the Scenes shelf. Right-click it there for **+ Quest after the scene** and **+ Talk after
+the scene**: they add a quest or a dialogue that its end starts.
 
 In a dialogue, **Scene in the talk** adds a scene node: the talk pauses, the scene plays, and the talk goes on at the
 node's next one.

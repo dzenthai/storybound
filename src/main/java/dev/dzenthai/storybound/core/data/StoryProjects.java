@@ -5,12 +5,18 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.core.story.StoryRenames;
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.DirectoryNotEmptyException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -247,7 +253,8 @@ public final class StoryProjects {
 
     public static Project create(Path workspace, String id, String title, String sourceLanguage) throws IOException {
         Path root = resolve(workspace, id);
-        if (RESERVED.contains(id) || Files.exists(root) || !StoryRenames.isStoryNamespace(id)) {
+        if (RESERVED.contains(id) || !StoryRenames.isStoryNamespace(id)
+                || (Files.exists(root, LinkOption.NOFOLLOW_LINKS) && !isEmptyDirTree(root))) {
             throw new IllegalArgumentException("Story id is reserved or already exists: " + id);
         }
         for (Project project : list(workspace)) {
@@ -259,8 +266,7 @@ public final class StoryProjects {
         if (!ConfigStorySource.isLanguageCode(sourceLanguage)) {
             throw new IllegalArgumentException("Invalid source language");
         }
-        Files.createDirectories(root.getParent());
-        Files.createDirectory(root);
+        Files.createDirectories(root);
         JsonObject json = new JsonObject();
         json.addProperty("title", title.trim());
         json.addProperty("enabled", false);
@@ -298,8 +304,148 @@ public final class StoryProjects {
         for (int n = 2; Files.exists(target); n++) {
             target = trash.resolve(id + "-" + stamp + "-" + n);
         }
-        Files.move(folder, target);
+        moveDirectoryAside(folder, target, Files::move, Files::delete);
         return target;
+    }
+
+    @FunctionalInterface
+    interface DirectoryMove {
+        void move(Path source, Path target) throws IOException;
+    }
+
+    @FunctionalInterface
+    interface PathDelete {
+        void delete(Path path) throws IOException;
+    }
+
+    /**
+     * Moves {@code folder} to {@code target}. Retries briefly on transient Windows locks (antivirus/indexer), and if
+     * an external directory handle (e.g. Explorer or IDE) blocks renaming the directory itself, falls back to copying
+     * the tree to {@code target} and deleting source files bottom-up — rolling back cleanly if any regular file is
+     * exclusively locked so the story is never left half-deleted.
+     */
+    static void moveDirectoryAside(Path folder, Path target, DirectoryMove mover, PathDelete deleter) throws IOException {
+        int[] backoffMs = {50, 150};
+        IOException moveError = null;
+        for (int attempt = 0; attempt <= backoffMs.length; attempt++) {
+            try {
+                mover.move(folder, target);
+                return;
+            } catch (FileSystemException e) {
+                moveError = e;
+                if (attempt < backoffMs.length) {
+                    pause(backoffMs[attempt]);
+                }
+            }
+        }
+        // Directory rename stayed blocked (common on Windows when another process holds a handle on the folder):
+        // copy all files safely to target first, then remove the source files.
+        try {
+            copyTree(folder, target);
+        } catch (IOException copyError) {
+            deleteQuietly(target);
+            if (moveError != null) {
+                copyError.addSuppressed(moveError);
+            }
+            throw copyError;
+        }
+        List<Path> regularFiles;
+        List<Path> directories;
+        try (var walk = Files.walk(folder)) {
+            List<Path> all = walk.toList();
+            regularFiles = all.stream().filter(path -> !Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)).toList();
+            directories = all.stream().filter(path -> Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
+                    .sorted(Comparator.reverseOrder()).toList();
+        }
+        List<Path> deletedRelative = new ArrayList<>(regularFiles.size());
+        for (Path file : regularFiles) {
+            try {
+                deleteWithRetry(file, deleter);
+                deletedRelative.add(folder.relativize(file));
+            } catch (IOException deleteError) {
+                for (Path rel : deletedRelative) {
+                    try {
+                        Path src = target.resolve(rel);
+                        Path dst = folder.resolve(rel);
+                        Files.createDirectories(dst.getParent());
+                        Files.copy(src, dst, StandardCopyOption.REPLACE_EXISTING);
+                    } catch (IOException restoreError) {
+                        deleteError.addSuppressed(restoreError);
+                    }
+                }
+                deleteQuietly(target);
+                if (moveError != null) {
+                    deleteError.addSuppressed(moveError);
+                }
+                throw deleteError;
+            }
+        }
+        boolean leftEmptyDir = false;
+        for (Path dir : directories) {
+            try {
+                deleter.delete(dir);
+            } catch (AccessDeniedException | DirectoryNotEmptyException held) {
+                leftEmptyDir = true;
+            } catch (IOException ignored) {
+                leftEmptyDir = true;
+            }
+        }
+        if (leftEmptyDir) {
+            Storybound.LOGGER.warn("Storybound: moved story files from {} to {}, but an empty directory is still held open by another program",
+                    folder, target);
+        }
+    }
+
+    private static void deleteWithRetry(Path path, PathDelete deleter) throws IOException {
+        try {
+            deleter.delete(path);
+        } catch (FileSystemException first) {
+            pause(50);
+            deleter.delete(path);
+        }
+    }
+
+    private static void copyTree(Path source, Path target) throws IOException {
+        try (var walk = Files.walk(source)) {
+            for (Path path : walk.toList()) {
+                Path dest = target.resolve(source.relativize(path));
+                if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
+                    Files.createDirectories(dest);
+                } else if (Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+                    Files.createDirectories(dest.getParent());
+                    Files.copy(path, dest, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+                }
+            }
+        }
+    }
+
+    private static void deleteQuietly(Path root) {
+        if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        try (var walk = Files.walk(root)) {
+            for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(path);
+            }
+        } catch (IOException ignored) {
+        }
+    }
+
+    private static boolean isEmptyDirTree(Path root) throws IOException {
+        if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        try (var walk = Files.walk(root)) {
+            return walk.noneMatch(path -> !Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS));
+        }
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     public static void update(Path workspace, String id, String title, boolean enabled) throws IOException {

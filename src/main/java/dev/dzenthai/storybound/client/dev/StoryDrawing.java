@@ -16,10 +16,9 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.util.FormattedCharSequence;
-import org.jetbrains.annotations.Nullable;
 
 /**
- * The story editor's drawing ({@link StoryView}): the widgets, the canvas, its nodes, badges and arrows, the
+ * The story editor's drawing ({@link StoryView}): the widgets, the canvas, its nodes and arrows, the
  * players' progress on it.
  * <p>
  * One layer of the story editor, split by topic, each seeing the ones below it; the rest of the editor uses StoryView:
@@ -90,31 +89,96 @@ abstract class StoryDrawing extends StoryEditing {
 
     @Override
     void addWidgets(DevModeScreen screen) {
-        // The search, the progress and the problems are the top bar's (topLeft, topRight). In the middle of the top
-        // bar, in words: what the map shows instead, the chapters or every link.
-        Component toggle = DevUi.text(tab == Tab.STORY ? "canvas.show_all_links" : "canvas.show_chapters");
-        int toggleW = DevButton.oddWidth(screen.font(), toggle) + 8;
-        screen.add(Button.builder(toggle, b -> {
-                    saveEdits(screen);
-                    openTab(screen, tab == Tab.STORY ? Tab.ALL : Tab.STORY);
-                }).tooltip(Tooltip.create(DevUi.text(tab == Tab.STORY ? "canvas.all_links.tooltip" : "canvas.back_to_chapters.tooltip")))
-                .bounds((screen.width - toggleW) / 2, 3, toggleW, 19).build());
+        // The progress and the problems are the top bar's (topLeft, topRight); its middle switches the workspace.
+        workspaceSwitch(screen);
+        if (library.isOpen()) {
+            library.addWidgets(screen);
+        }
         if (inspectorVisible(screen)) {
             inspector.addWidgets(screen);
         }
     }
 
-    /** After the stories' button: the search, and on the map whose progress it shows. */
+    /** A place to work in, in the middle of the top bar: the map of quests, the library, and (debugging) every link. */
+    private enum Workspace { STORY, ALL_LINKS, LIBRARY }
+
+    private Workspace workspace() {
+        return library.isOpen() ? Workspace.LIBRARY : tab == Tab.ALL ? Workspace.ALL_LINKS : Workspace.STORY;
+    }
+
+    /** The width the switch takes in the top bar's middle (the stories' button keeps out of it). */
+    static int switchWidth(net.minecraft.client.gui.Font font) {
+        return Math.max(DevButton.oddWidth(font, DevUi.text("workspace.story")), DevButton.oddWidth(font, DevUi.text("finder.search")));
+    }
+
+    /**
+     * One button in the middle of the top bar, named after where it leads: "📚 Library" on the map, "📜 Story" in the
+     * library. When debugging, a second one beside it switches the map and every link.
+     */
+    private void workspaceSwitch(DevModeScreen screen) {
+        Workspace other = workspace() == Workspace.LIBRARY ? Workspace.STORY : Workspace.LIBRARY;
+        Component label = DevUi.text(other == Workspace.STORY ? "workspace.story" : "finder.search");
+        int w = DevButton.oddWidth(screen.font(), label);
+        int x = (screen.width - w) / 2;
+        screen.add(Button.builder(label, b -> openWorkspace(screen, other))
+                .tooltip(Tooltip.create(DevUi.text(other == Workspace.STORY ? "workspace.story.tooltip" : "top.search.tooltip"))).bounds(x, 3, w, 19).build());
+        if (allLinksShown() && !library.isOpen()) {
+            Workspace map = tab == Tab.ALL ? Workspace.STORY : Workspace.ALL_LINKS;
+            Component links = DevUi.text(map == Workspace.STORY ? "workspace.story" : "canvas.show_all_links");
+            screen.add(Button.builder(links, b -> openWorkspace(screen, map)).tooltip(Tooltip.create(DevUi.text("canvas.all_links.tooltip")))
+                    .bounds(x + w + 2, 3, DevButton.oddWidth(screen.font(), links), 19).build());
+        }
+    }
+
+    private void openWorkspace(DevModeScreen screen, Workspace next) {
+        if (next == workspace()) {
+            return;
+        }
+        saveEdits(screen);
+        if (next == Workspace.LIBRARY) {
+            library.open(screen, false);
+            return;
+        }
+        library.close();
+        Tab target = next == Workspace.ALL_LINKS ? Tab.ALL : Tab.STORY;
+        if (tab != target) {
+            openTab(screen, target);
+        } else {
+            screen.rebuild();
+        }
+    }
+
+    /** After the stories' button, on the map: whose progress it shows. A quest is made on the map itself. */
     @Override
     List<DevModeScreen.TopButton> topLeft(DevModeScreen screen) {
         List<DevModeScreen.TopButton> buttons = new ArrayList<>();
-        buttons.add(new DevModeScreen.TopButton(Component.literal("🔍"), DevUi.text("top.search.tooltip"),
-                () -> screen.openFinder(StoryFinder.Mode.SEARCH)));
-        if (tab == Tab.STORY) {
+        if (tab == Tab.STORY && !library.isOpen()) {
             Component who = progressOf == null ? Component.literal("👤") : Component.literal("👤 " + progressOf);
             buttons.add(new DevModeScreen.TopButton(who, DevUi.text("progress.tooltip"), () -> nextProgressPlayer(screen)));
         }
         return buttons;
+    }
+
+    /**
+     * An empty chapter's first quest, not made yet: a faded quest with a "+" on the origin, where the axes cross and
+     * the compass rose is (under it), so the story starts in the middle of the map.
+     */
+    private static final Look FIRST_QUEST = new Look(NodeShapes.Shape.DIAMOND, 15);
+
+    boolean onFirstQuest(double worldX, double worldY) {
+        return NodeShapes.contains(FIRST_QUEST.shape(), FIRST_QUEST.radius(), worldX - 0.5, worldY - 0.5);
+    }
+
+    /** A quest not made yet: faded, a large "+" in it, lit under the mouse with its words under it; centred on 0, 0. */
+    private void drawFirstQuest(GuiGraphics graphics, Font font, boolean lit) {
+        int x = 0;
+        int y = 0;
+        drawNode(graphics, font, FIRST_QUEST, ItemStack.EMPTY, x, y, DevUi.str("map.first_quest"), TITLE_W, false, false, lit, !lit, false, false);
+        graphics.pose().pushPose();
+        graphics.pose().translate(x + 0.5f, y + 0.5f, 0);
+        graphics.pose().scale(2, 2, 1);
+        graphics.drawString(font, "+", -font.width("+") / 2 + 1, -4, lit ? GOLD_LIGHT : OCHRE, false);
+        graphics.pose().popPose();
     }
 
     /** Between the language and the settings: restrictions, loot tables, and the story's problems. */
@@ -130,15 +194,25 @@ abstract class StoryDrawing extends StoryEditing {
                 new DevModeScreen.TopButton(Component.literal("📦"), DevUi.text("world.loot.tab.tooltip"),
                         screen::openLoot),
                 new DevModeScreen.TopButton(label, DevUi.text(problems == 0 ? "top.problems_none.tooltip" : "top.problems.tooltip"),
-                        () -> screen.openFinder(StoryFinder.Mode.PROBLEMS)));
+                        screen::openProblems));
     }
 
     @Override
     void render(DevModeScreen screen, GuiGraphics graphics, int mouseX, int mouseY) {
+        if (library.isOpen()) {
+            library.render(screen, graphics, mouseX, mouseY);
+            if (inspectorVisible(screen)) {
+                inspector.render(screen, graphics);
+            }
+            return;
+        }
         if (tab == Tab.STORY) {
             panel.hover(screen, mouseX, mouseY, dragging != null || linkingFrom != null || boxSelecting);
         }
         renderCanvas(screen, graphics, mouseX, mouseY);
+        if (tab == Tab.STORY && questWindow.isOpen()) {
+            questWindow.render(screen, graphics, mouseX, mouseY);
+        }
         if (inspectorVisible(screen)) {
             inspector.render(screen, graphics);
         }
@@ -151,7 +225,7 @@ abstract class StoryDrawing extends StoryEditing {
      * The chapter strip, only on the map: every link is shown on the whole width.
      */
     boolean stripHolds(DevModeScreen screen, double mouseX, double mouseY) {
-        return tab == Tab.STORY && panel.holds(screen, mouseX, mouseY);
+        return tab == Tab.STORY && !library.isOpen() && panel.holds(screen, mouseX, mouseY);
     }
 
     /** "On the map" from the search: a quest or a story event goes on the open chapter, in the middle of what is seen. */
@@ -160,63 +234,6 @@ abstract class StoryDrawing extends StoryEditing {
             openTab(screen, Tab.STORY);
         }
         dropOnCanvas(screen, key, (canvasLeft() + screen.canvasRight()) / 2.0, (DevUi.TOP_BAR_H + screen.height) / 2.0);
-    }
-
-    /** The badges under a card of the map: its own nodes, "+N" for the rest; a quest starting by itself gets ⚡ first. */
-    static List<Badge> badges(Card card, Font font) {
-        List<Badge> list = new ArrayList<>();
-        // Under the node and its title, as large as the node is.
-        int y = card.cy() + card.look().radius() + 18;
-        // Centred under the node: their whole width first.
-        int count = (card.selfStart() ? 1 : 0) + Math.min(card.own().size(), MAX_BADGES);
-        boolean more = card.own().size() > MAX_BADGES;
-        int total = count == 0 ? 0 : (more ? (count - 1) * (BADGE_W + 1) + font.width("+" + (card.own().size() - MAX_BADGES + 1)) + 4
-                : count * (BADGE_W + 1) - 1);
-        int x = card.cx() - total / 2;
-        if (card.selfStart()) {
-            list.add(new Badge(card, x, y, BADGE_W, null, List.of()));
-            x += BADGE_W + 1;
-        }
-        List<NodeKey> own = card.own();
-        int shown = own.size() > MAX_BADGES ? MAX_BADGES - 1 : own.size();
-        for (int i = 0; i < shown; i++) {
-            list.add(new Badge(card, x, y, BADGE_W, own.get(i), List.of()));
-            x += BADGE_W + 1;
-        }
-        if (own.size() > shown) {
-            List<NodeKey> rest = own.subList(shown, own.size());
-            list.add(new Badge(card, x, y, font.width("+" + rest.size()) + 4, null, List.copyOf(rest)));
-        }
-        return list;
-    }
-
-    private static boolean hasProblem(NodeKey key) {
-        return !ClientDevStore.issuesFor(key.type(), key.id()).isEmpty() || scriptBroken(key);
-    }
-
-    @Nullable Badge badgeAt(double worldX, double worldY, Font font) {
-        if (tab != Tab.STORY) {
-            return null;
-        }
-        for (int i = cards.size() - 1; i >= 0; i--) {
-            for (Badge badge : badges(cards.get(i), font)) {
-                if (DevUi.inside(worldX, worldY, badge.x(), badge.y(), badge.width(), BADGE_H)) {
-                    return badge;
-                }
-            }
-        }
-        return null;
-    }
-
-    /** What a badge is, for its tooltip: the node's kind and title, or what the mark means. */
-    private static Component badgeTooltip(Badge badge) {
-        if (badge.node() == null) {
-            return badge.rest().isEmpty() ? DevUi.text("badge.self_start") : DevUi.text("badge.more", badge.rest().size());
-        }
-        NodeKey key = badge.node();
-        String line = glyph(key.type()) + " " + DevUi.str("kind." + key.type().getPath()) + ": " + title(key);
-        List<String> issues = ClientDevStore.issuesFor(key.type(), key.id());
-        return Component.literal(issues.isEmpty() ? line : line + "\n⚠ " + issues.getFirst());
     }
 
     private void renderCanvas(DevModeScreen screen, GuiGraphics graphics, int mouseX, int mouseY) {
@@ -228,9 +245,10 @@ abstract class StoryDrawing extends StoryEditing {
         }
         double worldX = worldX(mouseX);
         double worldY = worldY(mouseY);
-        boolean idle = onCanvas(screen, mouseX, mouseY) && dragging == null && linkingFrom == null && !boxSelecting && !screen.modalOpen() && !stripHolds(screen, mouseX, mouseY);
-        // Hovering a node lights its links and dims what is not linked with it.
-        Card focus = idle ? cardAt(worldX, worldY) : null;
+        boolean idle = onCanvas(screen, mouseX, mouseY) && dragging == null && linkingFrom == null && !boxSelecting && !screen.modalOpen() && !questWindow.isOpen() && !stripHolds(screen, mouseX, mouseY);
+        // Hovering a node (or its port) lights its links and dims what is not linked with it.
+        Card port = idle ? portAt(worldX, worldY) : null;
+        Card focus = port != null ? port : idle ? cardAt(worldX, worldY) : null;
         Set<NodeKey> lit = new java.util.HashSet<>();
         if (focus != null) {
             lit.add(focus.key());
@@ -255,8 +273,8 @@ abstract class StoryDrawing extends StoryEditing {
                 if (tab == Tab.STORY && !chain && !bright) {
                     continue;
                 }
-                // Lit gold; at rest the tan of the book's inner lines; dark brown while another node is hovered.
-                int color = bright ? GOLD_LIGHT : focus != null ? DevUi.blend(OCHRE_DARK, DevUi.BACKGROUND, 0.35f) : 0xFFAF7846;
+                // At rest only the quests' chain is a line one sees; the rest a trace, there when looked for.
+                int color = bright ? GOLD_LIGHT : focus != null ? DevUi.blend(OCHRE_DARK, DevUi.BACKGROUND, 0.35f) : chain ? 0x8C775025 : 0x38775025;
                 double[] a = from.towards(to.cx() + 0.5, to.cy() + 0.5, 4);
                 double[] b = to.towards(from.cx() + 0.5, from.cy() + 0.5, 4);
                 // Straight and quiet; their words only while lit.
@@ -274,19 +292,27 @@ abstract class StoryDrawing extends StoryEditing {
             double[] a = source.towards(worldX, worldY, 4);
             NodeShapes.link(graphics, a[0], a[1], worldX, worldY, GOLD_LIGHT);
         }
-        Badge hoveredBadge = idle ? badgeAt(worldX, worldY, font) : null;
+        // A small node is named while it or a node linked with it is hovered or selected.
+        Set<NodeKey> named = new java.util.HashSet<>(lit);
+        for (Arrow arrow : arrows) {
+            if (arrow.from().equals(selected) || selection.contains(arrow.from())) {
+                named.add(arrow.to());
+            } else if (arrow.to().equals(selected) || selection.contains(arrow.to())) {
+                named.add(arrow.from());
+            }
+        }
         for (Card card : cards) {
             boolean primary = card.key().equals(selected);
             boolean multi = selection.contains(card.key());
             boolean hovered = focus != null && focus.key().equals(card.key());
             boolean dim = focus != null && !lit.contains(card.key()) || tab == Tab.STORY && unknownToPlayer(card);
-            boolean problem = card.hasError() || card.own().stream().anyMatch(StoryDrawing::hasProblem);
-            renderNode(graphics, font, card, primary, multi, hovered, dim, problem);
+            // On the map, show short titles at working zoom so quests are readable at a glance; hide when zoomed out.
+            boolean titled = tab == Tab.STORY
+                    ? zoom >= 0.75f || hovered || primary || multi
+                    : !card.look().small() || primary || multi || named.contains(card.key());
+            renderNode(graphics, font, card, primary, multi, hovered, dim, card.hasError(), titled);
             if (tab == Tab.STORY && !dim) {
                 renderProgress(graphics, font, card);
-            }
-            if (tab == Tab.STORY) {
-                renderBadges(graphics, font, card, hoveredBadge, dim);
             }
         }
         // The lit links' words over the nodes, so a node never hides them.
@@ -302,18 +328,18 @@ abstract class StoryDrawing extends StoryEditing {
             DevUi.vertical(graphics, x1, y1, y2, 0xFFE1B34D);
             DevUi.vertical(graphics, x2, y1, y2, 0xFFE1B34D);
         }
+        if (tab == Tab.STORY && cards.isEmpty()) {
+            drawFirstQuest(graphics, font, idle && onFirstQuest(worldX, worldY));
+        }
         endCanvas(graphics);
         if (tab == Tab.STORY && cards.isEmpty()) {
-            int left = canvasLeft() + 16;
-            int y = DevUi.TOP_BAR_H + 26;
-            for (FormattedCharSequence line : font.split(DevUi.text(Chapters.quests().equals(storyChapter) ? "map.empty" : "map.empty_chapter"),
-                    screen.canvasRight() - left - 16)) {
-                graphics.drawString(font, line, left, y, DevUi.HINT, false);
-                y += 11;
-            }
+            emptyHint(screen, graphics, font);
+        } else if (tab == Tab.STORY && !QuestWindow.everOpened()) {
+            mapHint(screen, graphics, font);
         }
-        if (hoveredBadge != null) {
-            graphics.renderTooltip(font, font.split(badgeTooltip(hoveredBadge), 240), mouseX, mouseY);
+        if (port != null && grows(port.key())) {
+            graphics.renderComponentTooltip(font, List.of(DevUi.text("map.port.link").copy().withColor(DevUi.TEXT),
+                    DevUi.text("map.port.drop").copy().withColor(DevUi.TEXT)), mouseX, mouseY);
         } else if (focus != null) {
             graphics.renderComponentTooltip(font, nodeTooltip(focus), mouseX, mouseY);
         }
@@ -327,8 +353,8 @@ abstract class StoryDrawing extends StoryEditing {
      * title faded.
      */
     private void renderNode(GuiGraphics graphics, Font font, Card card, boolean primary, boolean multi, boolean hovered, boolean dim,
-                            boolean problem) {
-        drawNode(graphics, font, card.look(), card.item(), card.cx(), card.cy(), card.title(), TITLE_W, primary, multi, hovered, dim,
+                            boolean problem, boolean titled) {
+        drawNode(graphics, font, card.look(), card.item(), card.cx(), card.cy(), titled ? card.title() : "", TITLE_W, primary, multi, hovered, dim,
                 problem, card.missingTranslation());
         if (hovered || primary) {
             int px = card.rightX();
@@ -347,18 +373,19 @@ abstract class StoryDrawing extends StoryEditing {
                          boolean primary, boolean multi, boolean hovered, boolean dim, boolean problem, boolean missingTranslation) {
         int ringColor = problem ? DevUi.ERROR : primary ? GOLD_GLINT : hovered || multi ? GOLD_LIGHT : OCHRE;
         int glow = hovered ? 0x66E1B34D : 0;
-        NodeShapes.draw(graphics, look.shape(), look.radius(), cx, cy, glow, primary ? SELECTED_FILL : NODE_FILL, ringColor);
+        shape(graphics, look, cx, cy, () -> NodeShapes.draw(graphics, look.shape(), look.full(), 0, 0, glow, primary ? SELECTED_FILL : NODE_FILL, ringColor));
         graphics.pose().pushPose();
         // The item behind the canvas's own overlays and words (an item is drawn far in front otherwise).
         // As large as the shape grew: a whole number of times, so its pixels stay even at every zoom step.
+        float itemScale = NodeShapes.SCALE * look.scale();
         graphics.pose().translate(cx + 0.5f, cy + 0.5f - NodeShapes.iconLift(look.shape(), look.radius()), -140);
-        graphics.pose().scale(NodeShapes.SCALE, NodeShapes.SCALE, 1);
+        graphics.pose().scale(itemScale, itemScale, 1);
         graphics.renderItem(item, -8, -8);
         graphics.pose().popPose();
         if (hovered) {
-            NodeShapes.overlay(graphics, look.shape(), look.radius(), cx, cy, 0x30FFF4C4);
+            shape(graphics, look, cx, cy, () -> NodeShapes.overlay(graphics, look.shape(), look.full(), 0, 0, 0x30FFF4C4));
         } else if (dim) {
-            NodeShapes.overlay(graphics, look.shape(), look.radius(), cx, cy, 0x99140E0A);
+            shape(graphics, look, cx, cy, () -> NodeShapes.overlay(graphics, look.shape(), look.full(), 0, 0, 0x99140E0A));
         }
         if (missingTranslation) {
             int dot = cx + look.radius() - 2;
@@ -368,6 +395,38 @@ abstract class StoryDrawing extends StoryEditing {
             String shown = font.plainSubstrByWidth(title, titleWidth);
             int titleColor = hovered || primary ? DevUi.TEXT : dim ? DevUi.blend(DevUi.LABEL, DevUi.BACKGROUND, 0.5f) : DevUi.LABEL;
             backedText(graphics, font, shown, cx, cy + look.radius() + 5, titleColor);
+        }
+    }
+
+    /** Draws a node's shape (at 0, 0, full size) centred on the pixel {@code cx, cy}, a small node's at half size. */
+    private static void shape(GuiGraphics graphics, Look look, int cx, int cy, Runnable draw) {
+        float k = look.scale();
+        graphics.pose().pushPose();
+        graphics.pose().translate(cx + 0.5f - 0.5f * k, cy + 0.5f - 0.5f * k, 0);
+        graphics.pose().scale(k, k, 1);
+        draw.run();
+        graphics.pose().popPose();
+    }
+
+    /** What an empty chapter (or an empty story) is for, at the canvas's top left. */
+    private void emptyHint(DevModeScreen screen, GuiGraphics graphics, Font font) {
+        int left = canvasLeft() + 16;
+        int y = DevUi.TOP_BAR_H + 26;
+        for (FormattedCharSequence line : font.split(DevUi.text(Chapters.quests().equals(storyChapter) ? "map.empty" : "map.empty_chapter"),
+                screen.canvasRight() - left - 16)) {
+            graphics.drawString(font, line, left, y, DevUi.HINT, false);
+            y += 11;
+        }
+    }
+
+    /** How the map is used, at the canvas's bottom: until a quest's window is first opened. */
+    private void mapHint(DevModeScreen screen, GuiGraphics graphics, Font font) {
+        int left = canvasLeft() + 16;
+        List<FormattedCharSequence> lines = font.split(DevUi.text("map.hint"), screen.canvasRight() - left - 16);
+        int y = screen.height - 10 - lines.size() * 11;
+        for (FormattedCharSequence line : lines) {
+            graphics.drawString(font, line, left, y, DevUi.HINT, false);
+            y += 11;
         }
     }
 
@@ -390,31 +449,6 @@ abstract class StoryDrawing extends StoryEditing {
             lines.add(Component.literal("⚠ " + issues.getFirst()).withColor(DevUi.ERROR));
         }
         return lines;
-    }
-
-    /** A card's badges: each node's sign, a red dot on one with a problem, the hovered one lit. */
-    private void renderBadges(GuiGraphics graphics, Font font, Card card, @Nullable Badge hovered, boolean dim) {
-        for (Badge badge : badges(card, font)) {
-            boolean lit = hovered != null && hovered.card().equals(card) && hovered.x() == badge.x()
-                    || badge.node() != null && (badge.node().equals(selected) || selection.contains(badge.node()));
-            float k = dim ? 0.35f : 1f;
-            graphics.fill(badge.x(), badge.y(), badge.x() + badge.width(), badge.y() + BADGE_H, lit ? DevUi.ROW_SELECTED : DevUi.CARD);
-            graphics.fill(badge.x(), badge.y() + BADGE_H - 1, badge.x() + badge.width(), badge.y() + BADGE_H,
-                    DevUi.blend(lit ? DevUi.WARN : DevUi.CARD_EDGE, DevUi.BACKGROUND, k));
-            String sign = badge.node() != null ? glyph(badge.node().type()) : badge.rest().isEmpty() ? "⚡" : "+" + badge.rest().size();
-            int signColor = DevUi.blend(badge.node() == null && badge.rest().isEmpty() ? DevUi.WARN : lit ? DevUi.ACCENT : DevUi.LABEL,
-                    DevUi.CARD, k);
-            String icon = DevIcons.split(sign).icon();
-            if (icon != null) {
-                DevIcons.draw(graphics, icon, badge.x() + (badge.width() - DevIcons.SIZE) / 2, badge.y() + 1, signColor);
-            } else {
-                graphics.drawString(font, sign, badge.x() + (badge.width() - font.width(sign)) / 2 + 1, badge.y() + (BADGE_H - 8) / 2, signColor, false);
-            }
-            boolean problem = badge.node() != null ? hasProblem(badge.node()) : badge.rest().stream().anyMatch(StoryDrawing::hasProblem);
-            if (problem) {
-                graphics.fill(badge.x() + badge.width() - 3, badge.y(), badge.x() + badge.width(), badge.y() + 3, DevUi.ERROR);
-            }
-        }
     }
 
     /**

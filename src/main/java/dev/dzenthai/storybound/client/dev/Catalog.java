@@ -1,5 +1,7 @@
 package dev.dzenthai.storybound.client.dev;
 
+import dev.dzenthai.storybound.client.ScrollBar;
+import dev.dzenthai.storybound.client.SmoothScroll;
 import dev.dzenthai.storybound.client.sound.StorySoundFiles;
 import dev.dzenthai.storybound.client.sound.StoryAssets;
 import java.util.ArrayList;
@@ -20,7 +22,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
@@ -39,6 +40,8 @@ final class Catalog {
     static final int WIDTH = 320;
     static final int HEIGHT = 224;
     private static final int ROW_H = 19;
+    /** The list's height: from under the search box to the window's foot. */
+    private static final int VIEW = HEIGHT - 44 - 6;
 
     /**
      * What is picked; {@code LIST} is a list given by the caller (types, story nodes, dialogue nodes). {@code MUSIC} is
@@ -95,7 +98,9 @@ final class Catalog {
     private Component title = Component.empty();
     private Kind kind = Kind.STRUCTURE;
     private String filter = "";
-    private int scroll;
+    /** The list's scroll, in pixels, gliding; its bar can be taken. */
+    private final SmoothScroll glide = new SmoothScroll();
+    private final ScrollBar bar = new ScrollBar();
     private List<Entry> entries = List.of();
     private @Nullable Callback callback;
     /** What the field holds now: marked in the list, and {@link #CLEAR} offered over it. */
@@ -123,9 +128,11 @@ final class Catalog {
         this.selected = selected == null || selected.isBlank() ? null : selected.trim();
         this.entries = withSelection(entries(kind, Minecraft.getInstance().level));
         if (this.selected != null) {
+            glide.setMax(entries.size() * ROW_H - VIEW);
             for (int i = 0; i < entries.size(); i++) {
-                if (entries.get(i).id().equals(this.selected) && i >= rows()) {
-                    scroll = i - rows() / 2;
+                if (entries.get(i).id().equals(this.selected) && (i + 1) * ROW_H > VIEW) {
+                    // Opened on it: there at once, in the middle.
+                    glide.jump(i * ROW_H - (VIEW - ROW_H) / 2.0);
                     break;
                 }
             }
@@ -178,7 +185,7 @@ final class Catalog {
         this.filter = "";
         this.callback = callback;
         this.kind = kind;
-        this.scroll = 0;
+        glide.reset();
         this.selected = null;
         this.marked = Set.of();
         this.removable = Set.of();
@@ -202,10 +209,6 @@ final class Catalog {
         return top(screen) + 44;
     }
 
-    private int rows() {
-        return (HEIGHT - 44 - 8) / ROW_H;
-    }
-
     void addWidgets(Host screen) {
         int left = left(screen);
         int top = top(screen);
@@ -225,7 +228,7 @@ final class Catalog {
         search.setValue(filter);
         search.setResponder(value -> {
             filter = value;
-            scroll = 0;
+            glide.reset();
         });
         screen.add(search);
         screen.focus(search);
@@ -270,7 +273,7 @@ final class Catalog {
                 }
                 if (open && kind == reloadedKind && (reloadedKind == Kind.SOUND || reloadedKind == Kind.MUSIC || reloadedKind == Kind.ICON || reloadedKind == Kind.IMAGE)) {
                     entries = withSelection(entries(reloadedKind, minecraft.level));
-                    scroll = 0;
+                    glide.reset();
                 }
                 screen.status(reloadedKind == Kind.ICON ? DevUi.text("icon.reloaded", StoryAssets.icons().icons().size())
                         : reloadedKind == Kind.IMAGE ? DevUi.text("image.reloaded", StoryAssets.images().images().size())
@@ -326,15 +329,30 @@ final class Catalog {
 
         int listTop = listTop(screen);
         List<Entry> shown = filtered();
-        scroll = Mth.clamp(scroll, 0, Math.max(0, shown.size() - rows()));
-        graphics.fill(left + 6, listTop - 1, left + WIDTH - 6, top + HEIGHT - 6, DevUi.BACKGROUND);
+        int listBottom = listTop + VIEW;
+        bar.place(glide, left + WIDTH - 5, listTop, listBottom, VIEW, shown.size() * ROW_H);
+        glide.tick();
+        graphics.fill(left + 6, listTop - 1, left + WIDTH - 6, listBottom, DevUi.BACKGROUND);
         if (shown.isEmpty()) {
             graphics.drawString(font, DevUi.text(kind == Kind.LIST ? "catalog.empty_list" : "catalog.empty"), left + 14, listTop + 12, DevUi.MUTED, false);
             return;
         }
-        for (int i = 0; i < rows() && scroll + i < shown.size(); i++) {
-            Entry entry = shown.get(scroll + i);
-            int y = listTop + i * ROW_H;
+        // The rows move by the glide, a screen pixel at a time; cut at the list's edges.
+        float offset = glide.onScreen();
+        int whole = (int) Math.floor(offset);
+        graphics.enableScissor(left + 6, listTop - 1, left + WIDTH - 6, listBottom);
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, whole - offset, 0);
+        if (mouseY < listTop || mouseY >= listBottom || ScrollBar.holding()) {
+            // Nothing under the mouse is lit outside the list (a row cut by its edge reaches under the search box).
+            mouseX = Integer.MIN_VALUE;
+        }
+        for (int i = whole / ROW_H; i < shown.size(); i++) {
+            Entry entry = shown.get(i);
+            int y = listTop + i * ROW_H - whole;
+            if (y >= listBottom) {
+                break;
+            }
             if (entry.id().startsWith(SECTION)) {
                 graphics.drawString(font, entry.label(), left + 12, y + 7, DevUi.ACCENT, false);
                 graphics.fill(left + 12, y + ROW_H - 3, left + WIDTH - 12, y + ROW_H - 2, DevUi.CARD_EDGE);
@@ -391,6 +409,9 @@ final class Catalog {
                 graphics.drawString(font, "✕", actionX + 5, y + 5, hoverAction ? DevUi.BAD : DevUi.MUTED, false);
             }
         }
+        graphics.pose().popPose();
+        graphics.disableScissor();
+        DevUi.scrollBar(graphics, bar);
     }
 
     /** Called after the widgets had their chance; a click outside the window closes it. */
@@ -404,10 +425,11 @@ final class Catalog {
         }
         List<Entry> shown = filtered();
         int listTop = listTop(screen);
-        for (int i = 0; i < rows() && scroll + i < shown.size(); i++) {
-            int rowY = listTop + i * ROW_H;
+        int index = (int) Math.floor((mouseY - listTop + glide.shown()) / ROW_H);
+        if (mouseY >= listTop && mouseY < listTop + VIEW && index >= 0 && index < shown.size()) {
+            int rowY = listTop + index * ROW_H - glide.pixels();
             if (DevUi.inside(mouseX, mouseY, left + 8, rowY, WIDTH - 16, ROW_H)) {
-                Entry entry = shown.get(scroll + i);
+                Entry entry = shown.get(index);
                 boolean canPreview = (kind == Kind.SOUND || kind == Kind.MUSIC) && pickable(entry)
                         && !entry.id().equals(CLEAR) && !entry.id().startsWith(PROBLEM);
                 if (canPreview && DevUi.inside(mouseX, mouseY, left + WIDTH - 26, rowY, 18, ROW_H)) {
@@ -460,8 +482,9 @@ final class Catalog {
         return events != null && events.getSound(net.minecraft.util.RandomSource.create()).shouldStream();
     }
 
+    /** The wheel: three rows a notch, gliding. */
     void scroll(double amount) {
-        scroll = Math.max(0, scroll - (int) Math.signum(amount) * 3);
+        glide.by(-amount * 3 * ROW_H);
     }
 
     /**
