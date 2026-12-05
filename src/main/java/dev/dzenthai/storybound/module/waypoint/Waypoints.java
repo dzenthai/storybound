@@ -114,6 +114,7 @@ public final class Waypoints {
         SEARCH_CANDIDATES.clear();
         NEAREST_PICKS.clear();
         FOLLOWING_PLAYERS.clear();
+        WaypointTracks.clearAnchors();
         StructureLocator.reset();
     }
 
@@ -139,6 +140,7 @@ public final class Waypoints {
             SEARCH_ORIGINS.remove(playerId);
             SEARCH_CANDIDATES.remove(playerId);
             NEAREST_PICKS.remove(playerId);
+            WaypointTracks.forget(playerId);
             return result;
         }
         StoryContext context = StoryContext.of(player);
@@ -160,6 +162,9 @@ public final class Waypoints {
             }
             String key = id.toString();
             activeKeys.add(key);
+            if (definition.trace().orElse(null) instanceof WaypointTrace.Found found && found.from() != WaypointTrace.Origin.TRACKS) {
+                WaypointTracks.anchor(player, key, found.from());
+            }
             if (moves(definition.target())) {
                 hasMoving[0] = true;
             }
@@ -196,6 +201,7 @@ public final class Waypoints {
         pruneStaleKeys(SEARCH_ORIGINS, playerId, activeKeys);
         pruneStaleKeys(SEARCH_CANDIDATES, playerId, activeKeys);
         pruneStaleKeys(NEAREST_PICKS, playerId, activeKeys);
+        WaypointTracks.prune(playerId, activeKeys);
         return result;
     }
 
@@ -377,6 +383,7 @@ public final class Waypoints {
         SEARCH_CANDIDATES.remove(player.getUUID());
         NEAREST_PICKS.remove(player.getUUID());
         FOLLOWING_PLAYERS.remove(player.getUUID());
+        WaypointTracks.forget(player.getUUID());
     }
 
     static void reset() {
@@ -386,6 +393,7 @@ public final class Waypoints {
         SEARCH_CANDIDATES.clear();
         NEAREST_PICKS.clear();
         FOLLOWING_PLAYERS.clear();
+        WaypointTracks.clearAnchors();
         StructureLocator.reset();
     }
 
@@ -718,7 +726,8 @@ public final class Waypoints {
         }
         ServerLevel level = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, place.dimension()));
         Entity entity = level == null || place.entity() == ClientWaypoint.NO_ENTITY ? null : level.getEntity(place.entity());
-        WaypointTracks.Steps steps = WaypointTracks.of(player.server, player, key, entity);
+        WaypointTrace.Origin from = ((WaypointTrace.Found) definition.trace().get()).from();
+        WaypointTracks.Steps steps = WaypointTracks.of(player.server, player, key, entity, from);
         return new Trail(WaypointTrace.Kind.TRACKS, steps.points(), steps.width());
     }
 

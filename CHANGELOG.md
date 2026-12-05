@@ -113,9 +113,7 @@
   one), its own trigger, or another quest before it. A double click on a dialogue or scene opens its editor; a right
   click takes a node off its stage, or removes a link written between two quests. Problems in the quest or its nodes
   are shown at the top of the page.
-- A new quest grows from the map: double-click an empty place, drag a quest's ● port, or click "+ Quest after this
-  one" on its page. An empty chapter shows a faded quest with a "+" in the middle. Quests on the map show their names
-  at a normal zoom.
+- Quests on the map show their names at a normal zoom.
 - The search became the 📚 library, a workspace of its own: one button in the middle of the top bar switches between
   the quest map and the library (Ctrl+F). Shelves for characters (each with the dialogues and phrases it speaks), dialogues
   (with who speaks them), story events outside quests, markers, scenes, Codex, documents and scripts; the picked line's
@@ -125,6 +123,12 @@
 - A new look for the editor. Nodes are drawn as in FTB Quests, a soft light inside a thin ring. Windows have a thin
   bronze edge, a dark header and a shadow; the top bar is dark, with one line under it. Buttons get a step
   lighter under the mouse. The library's shelves are grouped under "Story", "Texts and scenes" and "Logic".
+- Tips over the hotbar, one card at a time, waiting for a dialogue, a scene or an open screen to end. Storybound's own
+  say which key opens the Adventure Menu, the journal, the Codex and the boss pages the first times there is something
+  new, until the player has opened them; while one is on the screen, the menu's key opens that tab. The `show_tip`
+  action shows a story's own tip, with the player's key for `keybind`; it goes when they press it. Quest hints of a
+  tracked quest come up as cards too. The quest tracker no longer has the line with the menu's key. Players can turn
+  tips off (`hud.tips`); `/storybound_client tips reset` brings Storybound's own back. Debug scenario `tips`.
 - Until you open your first quest, a line at the bottom of the map says how it works.
 - Fixed: in the editor at a large GUI scale, the top bar's words ran under the button in its middle; they are cut to fit
   now and show whole on hover.

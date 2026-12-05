@@ -1,0 +1,27 @@
+{
+  "category": "side",
+  "title": "scenario.tips.quest.title",
+  "text": {
+    "active": "scenario.tips.quest.text",
+    "completed": "scenario.tips.quest.done"
+  },
+  "stages": [
+    {
+      "id": "hunt",
+      "objectives": [
+        {
+          "id": "zombie",
+          "text": "scenario.tips.quest.zombie",
+          "trigger": {
+            "type": "entity_killed",
+            "entity": { "type": "minecraft:zombie" }
+          },
+          "hints": [
+            { "text": "scenario.tips.hint.day", "conditions": { "type": "time", "period": "day" } },
+            { "text": "scenario.tips.hint.stuck", "after": 15 }
+          ]
+        }
+      ]
+    }
+  ]
+}

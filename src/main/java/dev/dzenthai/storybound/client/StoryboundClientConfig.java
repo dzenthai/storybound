@@ -11,8 +11,14 @@ public final class StoryboundClientConfig {
 
     public final ModConfigSpec.IntValue hudSize;
     public final ModConfigSpec.BooleanValue questTracker;
-    /** Whether the player has opened the Adventure Menu once: until then the quest tracker says which key opens it. */
+    /** Whether the player has opened the Adventure Menu once: the menu's tip is learned. */
     public final ModConfigSpec.BooleanValue menuOpened;
+    /** Whether tip cards show over the hotbar (the mod's own, the story's, quest hints). */
+    public final ModConfigSpec.BooleanValue tips;
+    /** The mod's own tips the player has learned (done what they say, or seen them often enough): never shown again. */
+    public final ModConfigSpec.ConfigValue<List<? extends String>> tipsLearned;
+    /** The mod's own tips shown and not yet learned, one entry for each time one was shown. */
+    public final ModConfigSpec.ConfigValue<List<? extends String>> tipsShown;
     public final ModConfigSpec.EnumValue<Corner> questTrackerCorner;
     public final ModConfigSpec.EnumValue<Corner> reputationCorner;
     public final ModConfigSpec.IntValue questTrackerOffsetY;
@@ -44,9 +50,18 @@ public final class StoryboundClientConfig {
         questTracker =builder.comment("Show the tracked quest and its objectives on the screen.")
                 .translation("storybound.configuration.questTracker")
                 .define("questTracker", true);
-        menuOpened = builder.comment("Set once the Adventure Menu has been opened; until then the quest tracker shows which key opens it.")
+        menuOpened = builder.comment("Set once the Adventure Menu has been opened; until then a tip says which key opens it.")
                 .translation("storybound.configuration.menuOpened")
                 .define("menuOpened", false);
+        tips = builder.comment("Show tip cards over the hotbar: which key opens the journal or the Codex, the story's own tips, quest hints.")
+                .translation("storybound.configuration.tips")
+                .define("tips", true);
+        tipsLearned = builder.comment("Storybound's own tips you have learned; they are not shown again. /storybound_client tips reset empties it.")
+                .translation("storybound.configuration.tipsLearned")
+                .defineListAllowEmpty("tipsLearned", List.of(), () -> "", value -> value instanceof String);
+        tipsShown = builder.comment("Storybound's own tips shown and not learned yet, once for each time; after three a tip counts as learned.")
+                .translation("storybound.configuration.tipsShown")
+                .defineListAllowEmpty("tipsShown", List.of(), () -> "", value -> value instanceof String);
         questTrackerCorner = builder.comment("Screen corner the quest tracker is anchored to.")
                 .translation("storybound.configuration.questTrackerCorner")
                 .defineEnum("questTrackerCorner", Corner.TOP_RIGHT);

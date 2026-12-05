@@ -118,6 +118,8 @@ public final class StoryboundClient {
         NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderFramePre);
         NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderFramePost);
         NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.codex.CodexPhotoPrompt::onKey);
+        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.tip.Tips::onKey);
+        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.tip.Tips::onMouse);
         NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.world.ClientWorldRules::onItemTooltip);
         dev.dzenthai.storybound.module.world.WorldRules.setClientCraftBlocker(dev.dzenthai.storybound.client.world.ClientWorldRules::isCraftBlocked);
     }
@@ -197,6 +199,7 @@ public final class StoryboundClient {
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Storybound.id("dev_trace_recorder"), dev.dzenthai.storybound.client.dev.DevTraceRecorder::renderHud);
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, dev.dzenthai.storybound.client.dev.DevFrameCapture.HUD_LAYER, dev.dzenthai.storybound.client.dev.DevFrameCapture::renderHud);
         event.registerAbove(VanillaGuiLayers.HOTBAR, dev.dzenthai.storybound.client.codex.CodexPhotoPrompt.HUD_LAYER, dev.dzenthai.storybound.client.codex.CodexPhotoPrompt::render);
+        event.registerAbove(VanillaGuiLayers.HOTBAR, Storybound.id("tips"), dev.dzenthai.storybound.client.tip.Tips::render);
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Storybound.id("story_debug"), DebugOverlay::render);
     }
 
@@ -205,6 +208,7 @@ public final class StoryboundClient {
         dev.dzenthai.storybound.client.dev.DevTraceRecorder.tick();
         dev.dzenthai.storybound.client.dev.DevFrameCapture.tick();
         dev.dzenthai.storybound.client.codex.CodexPhotoPrompt.tick();
+        dev.dzenthai.storybound.client.tip.Tips.tick();
         dev.dzenthai.storybound.client.waypoint.TraceTrails.tick();
         openOnKey(OPEN_MENU, null);
         openOnKey(OPEN_QUESTS, AdventureMenu.QUESTS);
@@ -244,7 +248,8 @@ public final class StoryboundClient {
         Minecraft minecraft = Minecraft.getInstance();
         while (key.consumeClick()) {
             if (minecraft.screen == null && minecraft.player != null) {
-                AdventureMenu.open(tab);
+                // The menu's own key opens the tab the tip in sight is about.
+                AdventureMenu.open(tab != null ? tab : dev.dzenthai.storybound.client.tip.Tips.menuTab());
             }
         }
     }
@@ -269,6 +274,7 @@ public final class StoryboundClient {
         dev.dzenthai.storybound.client.dev.DevFrameCapture.clear();
         dev.dzenthai.storybound.client.codex.CodexImages.clear();
         dev.dzenthai.storybound.client.codex.CodexPhotoPrompt.clear();
+        dev.dzenthai.storybound.client.tip.Tips.clear();
         dev.dzenthai.storybound.client.codex.PlayerCodexPhotos.clear();
         EntityPortraits.clear();
         MobFields.clear();

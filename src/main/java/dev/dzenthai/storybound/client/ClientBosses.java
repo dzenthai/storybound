@@ -24,6 +24,7 @@ public final class ClientBosses {
         list.forEach(record -> map.put(record.boss(), record));
         records = map;
         version++;
+        dev.dzenthai.storybound.client.tip.Tips.bossesChanged(map.size());
     }
 
     public static Map<ResourceLocation, BossData.Record> all() {

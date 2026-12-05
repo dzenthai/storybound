@@ -193,6 +193,7 @@ Values in `var`, `set_var` and `flag_changed` are plain JSON: `true`, `5` or `"n
 | `give_document` | `document`, `count?` | Gives the player a document item. |
 | `journal_entry` | `id`, `category?`, `title`, `text` | Writes a note in the player's Journal, or replaces the note with that id. |
 | `notify` | `title`, `text?` | Shows a toast in the corner of the screen. |
+| `show_tip` | `text`, `keybind?` | Shows a tip card over the hotbar (see [Tips](#tips)). |
 | `title` | `title?`, `subtitle?`, `actionbar?`, `fade_in?`, `stay?`, `fade_out?` | Shows a title in the middle of the screen. |
 | `play_sound` | `sound`, `source?`, `volume?`, `pitch?` | Plays a sound that only this player hears. |
 | `sound_at` | `sound`, a place¹, `source?`, `volume?`, `pitch?` | Plays a sound at a place, heard by everyone nearby. |
@@ -252,6 +253,28 @@ wrong type. The list's `on_fail` decides what happens next. With `"abort"`, the 
 
 Put the price first. If `take_item` comes before `give_item`, a player who can't pay gets nothing, and the trade is
 never left half done.
+
+### Tips
+
+A tip is a small card over the hotbar that tells the player something they need right now:
+
+```json
+{ "type": "show_tip", "text": "mypack.tip.sneak", "keybind": "key.sneak" }
+```
+
+With `keybind`, the card shows the key the player has bound to it, as they set it in Controls, and goes as soon as they
+press it. The name is a key's name from Minecraft's `options.txt` without the `key_` prefix: `key.sneak`,
+`key.inventory`, or a mod's, like `key.storybound.journal`. A key nobody bound shows "Bind a key to … in Controls"
+instead. A name no installed mod knows shows the words alone.
+
+The player sees one card at a time, each for 8 seconds. A card waits while a dialogue, a scene or a screen such as the
+inventory is open, and comes after it. Up to three wait, and the same tip is never in line twice. To show a tip only
+once, give its story event `"once": "player"`. Players can turn tips off with `hud.tips` in their client settings.
+
+Storybound shows a few tips of its own. The first times a player gets a quest, a journal entry, a Codex entry or a page
+about a boss, a card says which key opens it. Once they have opened that tab, or seen the card three times, it doesn't
+come back. While such a card is on the screen, the Adventure Menu's key opens the tab the card is about. Quest hints
+come up as cards too (see [Hints](quests.md#hints)).
 
 ## Story events
 

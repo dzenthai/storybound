@@ -41,7 +41,7 @@ public final class QuestHud {
 
     private record CacheKey(int questsVersion, int defsVersion, int waypointsVersion, int themeRevision,
                             int textsRevision, @Nullable Language language, @Nullable ResourceLocation dimension,
-                            boolean menuOpened, @Nullable String menuKey, long timerSecond) {}
+                            long timerSecond) {}
 
     private QuestHud() {}
 
@@ -58,15 +58,13 @@ public final class QuestHud {
         }
         MenuTheme theme = MenuThemes.INSTANCE.theme();
         Font font = minecraft.font;
-        boolean menuOpened = config.menuOpened.get();
-        String menuKey = menuOpened ? null : dev.dzenthai.storybound.client.StoryboundClient.OPEN_MENU.saveString();
         ResourceLocation dimension = minecraft.level != null ? minecraft.level.dimension().location() : null;
         long timerSecond = timerSecond(minecraft, pinned);
         CacheKey key = new CacheKey(ClientQuests.version(), QuestRegistries.QUESTS.clientStore().version(),
                 ClientWaypoints.version(), MenuThemes.INSTANCE.revision(), ClientConfigTexts.revision(),
-                Language.getInstance(), dimension, menuOpened, menuKey, timerSecond);
+                Language.getInstance(), dimension, timerSecond);
         if (!Objects.equals(key, cacheKey)) {
-            rebuild(key, font, theme, pinned, menuOpened);
+            rebuild(key, font, theme, pinned);
         }
         if (cachedLines.isEmpty()) {
             return;
@@ -87,7 +85,7 @@ public final class QuestHud {
         return -1L;
     }
 
-    private static void rebuild(CacheKey key, Font font, MenuTheme theme, List<ResourceLocation> pinned, boolean menuOpened) {
+    private static void rebuild(CacheKey key, Font font, MenuTheme theme, List<ResourceLocation> pinned) {
         List<Line> lines = new ArrayList<>();
         for (ResourceLocation quest : pinned) {
             QuestDefinition definition = QuestRegistries.QUESTS.clientStore().getOrNull(quest);
@@ -97,18 +95,6 @@ public final class QuestHud {
                     lines.add(Line.GAP);
                 }
                 addQuest(lines, font, theme, quest, definition, progress);
-            }
-        }
-        if (!lines.isEmpty() && !menuOpened) {
-            // Which key opens the Adventure Menu, until the player has opened it once.
-            var openKey = dev.dzenthai.storybound.client.StoryboundClient.OPEN_MENU;
-            Component keyText = openKey.getTranslatedKeyMessage().copy()
-                    .withStyle(style -> style.withColor(theme.hudTitle() & 0xFFFFFF));
-            Component hint = openKey.isUnbound() ? Component.translatable("storybound.hud.menu_hint_unbound")
-                    : Component.translatable("storybound.hud.menu_hint", keyText);
-            lines.add(Line.GAP);
-            for (FormattedCharSequence line : font.split(hint, MAX_WIDTH)) {
-                lines.add(new Line(line, theme.hudText() & 0x00FFFFFF | 0xA0000000));
             }
         }
         int maxLineWidth = 0;

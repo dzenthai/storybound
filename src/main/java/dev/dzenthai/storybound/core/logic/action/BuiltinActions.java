@@ -32,6 +32,8 @@ public final class BuiltinActions {
             REGISTER.register("kubejs", () -> new ActionType<>(WorldActions.Script.CODEC));
     public static final DeferredHolder<ActionType<?>, ActionType<WorldActions.Notify>> NOTIFY =
             REGISTER.register("notify", () -> new ActionType<>(WorldActions.Notify.CODEC));
+    public static final DeferredHolder<ActionType<?>, ActionType<WorldActions.ShowTip>> SHOW_TIP =
+            REGISTER.register("show_tip", () -> new ActionType<>(WorldActions.ShowTip.CODEC));
 
     public static final DeferredHolder<ActionType<?>, ActionType<SceneActions.SpawnEntity>> SPAWN_ENTITY =
             REGISTER.register("spawn_entity", () -> new ActionType<>(SceneActions.SpawnEntity.CODEC));

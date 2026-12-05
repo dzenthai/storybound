@@ -38,6 +38,7 @@ public final class ClientCodex {
         if (wasSynced) {
             for (ResourceLocation id : next.keySet()) {
                 if (!previous.containsKey(id)) {
+                    dev.dzenthai.storybound.client.tip.Tips.codexUnlocked();
                     CodexDefinition definition = CodexRegistries.CODEX.clientStore().getOrNull(id);
                     if (definition != null && definition.canPhotograph()) {
                         CodexPhotoPrompt.offer(id, definition.title().asComponent());

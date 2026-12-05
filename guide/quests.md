@@ -166,6 +166,10 @@ Hints appear under an objective that is in progress, when they are useful. A hin
 hold. A hint with `after` shows once the objective hasn't moved for that many seconds, which usually means the player
 is stuck.
 
+For a quest in the tracker, a hint that comes up also shows once as a card over the hotbar, with the quest's title
+above it (see [Tips](logic.md#tips)). The card goes when the hint stops holding, and the Adventure Menu's key opens the
+quests while the card is on the screen. Hints that already hold when the player joins the world don't pop up.
+
 ```json
 "hints": [
   { "text": "mypack.hint.wolves_at_night", "conditions": { "type": "time", "period": "day" } },

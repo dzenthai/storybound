@@ -61,6 +61,7 @@ public class AdventureMenuScreen extends Screen {
         }
         if (current != null) {
             AdventureMenu.remember(current.id());
+            dev.dzenthai.storybound.client.tip.Tips.tabOpened(current.id());
             JournalLayout.Rect content = bookLayout.content();
             view(current).init(this, content.x(), content.y(), content.width(), content.height());
         }
@@ -85,6 +86,11 @@ public class AdventureMenuScreen extends Screen {
 
     private MenuView view(MenuTab tab) {
         return views.computeIfAbsent(tab.id(), id -> tab.view().get());
+    }
+
+    /** The tab open now, or null when there is none. */
+    public @Nullable ResourceLocation currentTab() {
+        return current != null ? current.id() : null;
     }
 
     public void showTab(ResourceLocation tab) {

@@ -1,0 +1,27 @@
+{
+  "trigger": {
+    "type": "custom",
+    "id": "scenario:tips"
+  },
+  "actions": [
+    {
+      "type": "set_quest_state",
+      "quest": "scenario:tips/quest",
+      "state": "unknown"
+    },
+    {
+      "type": "set_quest_state",
+      "quest": "scenario:tips/quest",
+      "state": "active"
+    },
+    {
+      "type": "track_quest",
+      "quest": "scenario:tips/quest"
+    },
+    {
+      "type": "show_tip",
+      "text": "scenario.tips.sneak",
+      "keybind": "key.sneak"
+    }
+  ]
+}

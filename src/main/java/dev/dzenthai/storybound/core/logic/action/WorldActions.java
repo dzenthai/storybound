@@ -18,6 +18,8 @@ import dev.dzenthai.storybound.core.logic.StoryContext;
 import dev.dzenthai.storybound.core.notify.NotifyKind;
 import dev.dzenthai.storybound.core.notify.Notifications;
 import dev.dzenthai.storybound.core.text.StoryText;
+import dev.dzenthai.storybound.network.StoryboundNetwork;
+import dev.dzenthai.storybound.network.TipPayload;
 import java.util.Arrays;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
@@ -197,6 +199,29 @@ public final class WorldActions {
         public void run(StoryContext context) {
             ServerPlayer player = context.player();
             Notifications.send(player, NotifyKind.INFO, title.resolve(player), text.map(value -> value.resolve(player)));
+        }
+    }
+
+    /**
+     * {@code { "type": "show_tip", "text": "mypack.tip.sneak", "keybind": "key.sneak" }}: a tip card over the hotbar, with
+     * the key the player has bound to {@code keybind} (a key mapping's name, Minecraft's or a mod's) beside the words. The
+     * card goes once the player presses that key.
+     */
+    public record ShowTip(StoryText text, Optional<String> keybind) implements Action {
+        public static final MapCodec<ShowTip> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                StoryText.CODEC.fieldOf("text").forGetter(ShowTip::text),
+                Codec.STRING.optionalFieldOf("keybind").forGetter(ShowTip::keybind)
+        ).apply(instance, ShowTip::new));
+
+        @Override
+        public ActionType<?> type() {
+            return BuiltinActions.SHOW_TIP.get();
+        }
+
+        @Override
+        public void run(StoryContext context) {
+            ServerPlayer player = context.player();
+            StoryboundNetwork.sendToPlayer(player, new TipPayload(text.resolve(player), keybind));
         }
     }
 }

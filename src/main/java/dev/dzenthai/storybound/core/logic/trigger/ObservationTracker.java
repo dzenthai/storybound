@@ -68,11 +68,15 @@ public final class ObservationTracker {
         }
     }
 
+    /** Where a player last finished observing something (block bottom-center or entity pos), for trails led from it. */
+    public record LastObserved(Vec3 pos, ResourceLocation dimension, int tick) {}
+
     /** A target a subscription counted, by where it was. */
     private record Counted(Vec3 at, ResourceLocation dimension) {}
 
     private static final Map<UUID, Map<Subscription<?>, Progress>> PROGRESS = new HashMap<>();
     private static final Map<UUID, Map<Subscription<?>, Map<Object, Counted>>> COUNTED = new HashMap<>();
+    private static final Map<UUID, LastObserved> LAST_OBSERVED = new HashMap<>();
     /** Last TriggerDispatcher generation pruned per player so retainAll only runs after a reload, not every 2 ticks. */
     private static final Map<UUID, Integer> PRUNED_GEN = new HashMap<>();
     /** The players whose bar is shown, so it is hidden once. */
@@ -191,6 +195,8 @@ public final class ObservationTracker {
                     finished = current.label;
                     progress.remove(raw);
                     done.put(target.key(), new Counted(target.at(), dimension));
+                    Vec3 observedAt = target.target().pos() != null ? Vec3.atBottomCenterOf(target.target().pos()) : target.at();
+                    LAST_OBSERVED.put(id, new LastObserved(observedAt, dimension, now));
                     TriggerDispatcher.fireOne(subscription, context, target.target());
                     continue;
                 }
@@ -358,6 +364,16 @@ public final class ObservationTracker {
         }
     }
 
+    /** Where this player last finished an observation, or null if none since login. */
+    public static @Nullable LastObserved lastObserved(ServerPlayer player) {
+        return LAST_OBSERVED.get(player.getUUID());
+    }
+
+    /** Records an observation spot directly, for tests. */
+    public static void recordObservedForTest(ServerPlayer player, Vec3 pos, int tick) {
+        LAST_OBSERVED.put(player.getUUID(), new LastObserved(pos, player.level().dimension().location(), tick));
+    }
+
     /** How far the player got with the subscription, 0 to 1; for tests. */
     public static float progress(ServerPlayer player, Subscription<?> subscription) {
         Progress progress = PROGRESS.getOrDefault(player.getUUID(), Map.of()).get(subscription);
@@ -367,6 +383,7 @@ public final class ObservationTracker {
     static void forget(UUID player) {
         PROGRESS.remove(player);
         COUNTED.remove(player);
+        LAST_OBSERVED.remove(player);
         PRUNED_GEN.remove(player);
         SHOWN.remove(player);
     }
@@ -374,6 +391,7 @@ public final class ObservationTracker {
     static void reset() {
         PROGRESS.clear();
         COUNTED.clear();
+        LAST_OBSERVED.clear();
         PRUNED_GEN.clear();
         SHOWN.clear();
     }

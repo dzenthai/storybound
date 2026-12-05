@@ -31,7 +31,8 @@ public final class StoryboundClientCommands {
         event.getDispatcher().register(Commands.literal("storybound_client")
                 .then(Commands.literal("definitions").executes(StoryboundClientCommands::definitions))
                 .then(Commands.literal("flags").executes(StoryboundClientCommands::flags))
-                .then(Commands.literal("validate").executes(StoryboundClientCommands::validate)));
+                .then(Commands.literal("validate").executes(StoryboundClientCommands::validate))
+                .then(Commands.literal("tips").then(Commands.literal("reset").executes(StoryboundClientCommands::resetTips))));
     }
 
     /** How many issues show in chat; all of them go to the file. */
@@ -60,6 +61,13 @@ public final class StoryboundClientCommands {
             source.sendSuccess(() -> Component.literal(issue.describe()).withStyle(ChatFormatting.YELLOW), false);
         }
         return issues.size();
+    }
+
+    /** Forgets the tips learned and shown, so Storybound's own come again. */
+    private static int resetTips(CommandContext<CommandSourceStack> context) {
+        dev.dzenthai.storybound.client.tip.Tips.reset();
+        context.getSource().sendSuccess(() -> Component.translatable("commands.storybound_client.tips.reset"), false);
+        return 1;
     }
 
     /** Sync flag values as the client sees them, defaults included. */

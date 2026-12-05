@@ -623,6 +623,16 @@
           "additionalProperties": false
         },
         {
+          "description": "A tip card over the hotbar, after any dialogue or scene. With keybind, the key the player has bound to it shows beside the words, and the card goes once they press it.",
+          "properties": {
+            "type": { "enum": ["show_tip", "storybound:show_tip"] },
+            "text": { "$ref": "#/definitions/story_text" },
+            "keybind": { "type": "string", "description": "A key's name from Minecraft's options file without the key_ prefix: key.sneak, key.inventory, key.storybound.journal.", "examples": ["key.sneak", "key.inventory", "key.storybound.adventure_menu"] }
+          },
+          "required": ["text"],
+          "additionalProperties": false
+        },
+        {
           "description": "unknown resets the quest; active starts it (or reopens a finished one); completed runs on_complete and rewards.",
           "properties": {
             "type": { "enum": ["set_quest_state", "storybound:set_quest_state"] },

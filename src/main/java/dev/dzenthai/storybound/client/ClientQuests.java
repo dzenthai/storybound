@@ -35,6 +35,8 @@ public final class ClientQuests {
         ClientQuests.rewards = List.copyOf(rewards);
         ClientQuests.received = List.copyOf(received);
         version++;
+        dev.dzenthai.storybound.client.tip.Tips.questsChanged(quests.values().stream()
+                .anyMatch(progress -> progress.status() == dev.dzenthai.storybound.core.state.QuestStatus.ACTIVE));
         if (ModList.get().isLoaded("jei")) {
             JeiQuests.refresh();
         }
@@ -82,6 +84,7 @@ public final class ClientQuests {
     public static void applyHints(Set<String> shown) {
         hints = Set.copyOf(shown);
         version++;
+        dev.dzenthai.storybound.client.tip.Tips.hintsChanged(shown, pinned);
     }
 
     /** Whether the hint shows now (see {@code QuestHints.key}). */

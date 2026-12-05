@@ -40,6 +40,7 @@ public final class StoryboundNetwork {
         registrar.playToClient(ObservationPayload.TYPE, ObservationPayload.STREAM_CODEC, ObservationPayload::handleOnClient);
         registrar.playToClient(DebugPayload.TYPE, DebugPayload.STREAM_CODEC, DebugPayload::handleOnClient);
         registrar.playToClient(NotifyPayload.TYPE, NotifyPayload.STREAM_CODEC, NotifyPayload::handleOnClient);
+        registrar.playToClient(TipPayload.TYPE, TipPayload.STREAM_CODEC, TipPayload::handleOnClient);
         registrar.playToClient(DialogueLinePayload.TYPE, DialogueLinePayload.STREAM_CODEC, DialogueLinePayload::handleOnClient);
         registrar.playToClient(DialogueChoicesPayload.TYPE, DialogueChoicesPayload.STREAM_CODEC, DialogueChoicesPayload::handleOnClient);
         registrar.playToClient(DialogueClosePayload.TYPE, DialogueClosePayload.STREAM_CODEC, DialogueClosePayload::handleOnClient);

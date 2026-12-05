@@ -200,11 +200,13 @@ abstract class FormWaypoints extends FormNpc {
 
     /** Whose tracks a trail can follow: the nearest of a kind, an NPC, a boss, one entity. */
     private static final List<String> TRAIL_KINDS = List.of("nearest", "npc", "boss", "entity");
+    /** Where a dynamic creature trail starts: only its steps, the observed clue, or the player's spot. */
+    private static final List<String> TRAIL_ORIGINS = List.of("tracks", "observed", "player");
 
     /**
      * Where a trail points: "Rule: Recorded / Dynamic". Recorded: the button that records it by walking. Dynamic: "What"
-     * among {@link #TRAIL_KINDS}, then that kind's fields: the creature's real tracks. Switching keeps the other rule's
-     * target, and the recorded points, to give back while the node is open.
+     * among {@link #TRAIL_KINDS}, where it starts ({@link #TRAIL_ORIGINS}), then that kind's fields. Switching keeps
+     * the other rule's target, and the recorded points, to give back while the node is open.
      */
     private void trailTargetPage(List<Object> path, List<Node> variants, int current) {
         JsonObject root = host.root();
@@ -231,8 +233,25 @@ abstract class FormWaypoints extends FormNpc {
         switchRow(DevUi.text("waypoint.what"), DevUi.text("waypoint.what." + kind),
                 Component.empty().append(DevUi.text("waypoint.what." + kind + ".tooltip")).append(" ").append(DevUi.text("form.click_to_switch")),
                 () -> switchTargetKind(path, variants, kind, TRAIL_KINDS.get((index + 1) % TRAIL_KINDS.size())));
+        JsonObject traceObj = root.get("trace") instanceof JsonObject obj ? obj : new JsonObject();
+        String from = traceObj.get("from") instanceof JsonPrimitive p ? p.getAsString() : "tracks";
+        int fromIndex = Math.max(0, TRAIL_ORIGINS.indexOf(from));
+        String currentFrom = TRAIL_ORIGINS.get(fromIndex);
+        switchRow(DevUi.text("trace.from"), DevUi.text("trace.from." + currentFrom),
+                Component.empty().append(DevUi.text("trace.from." + currentFrom + ".tooltip")).append(" ").append(DevUi.text("form.click_to_switch")),
+                () -> {
+                    JsonObject targetTrace = root.get("trace") instanceof JsonObject obj ? obj : new JsonObject();
+                    String next = TRAIL_ORIGINS.get((fromIndex + 1) % TRAIL_ORIGINS.size());
+                    if (next.equals("tracks")) {
+                        targetTrace.remove("from");
+                    } else {
+                        targetTrace.addProperty("from", next);
+                    }
+                    root.add("trace", targetTrace);
+                    host.changed();
+                });
         if (index >= 0) {
-            text(DevUi.text("trace.tracks.note"), DevUi.MUTED);
+            text(DevUi.text(currentFrom.equals("tracks") ? "trace.tracks.note" : "trace.from." + currentFrom + ".note"), DevUi.MUTED);
             objectPage(path, variants.get(current), Set.of(), null);
         }
     }

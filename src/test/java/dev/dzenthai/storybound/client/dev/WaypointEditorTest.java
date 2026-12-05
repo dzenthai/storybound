@@ -41,6 +41,15 @@ class WaypointEditorTest {
         JsonObject boss = waypoint("{\"boss\":\"mypack:wraith\"}");
         boss.add("trace", new JsonObject());
         assertTrue(DevChecks.waypointTarget(boss).isEmpty());
+
+        var traceSchema = Schemas.properties(Schemas.definition(ClientDevStore.TYPE_WAYPOINT)).get("trace");
+        var foundVariant = Schemas.variants(traceSchema).stream()
+                .filter(v -> Schemas.properties(v).containsKey("from"))
+                .findFirst()
+                .orElseThrow();
+        String fromDesc = Schemas.properties(foundVariant).get("from").description();
+        assertFalse(fromDesc.isBlank());
+        assertNotEquals(fromDesc, Schemas.localized(fromDesc, "ru_ru"), "trace.from must be translated");
     }
 
     @Test

@@ -286,7 +286,9 @@ When you rename a node in the editor, it writes the migration for you.
 | `hud.size` | `0` | The size of Storybound's HUD (the observation bar, the quest tracker, waypoint markers). `0` follows Minecraft's GUI scale, and each step from -3 to 3 makes it one screen pixel bigger or smaller. |
 | `hud.questTracker`, `questTrackerCorner`, `questTrackerOffsetY` | `true`, `TOP_RIGHT`, `70` | The pinned quests on the HUD and where they are shown. The offset leaves room for a minimap. |
 | `hud.reputationCorner` | `TOP_LEFT` | The corner where your standing with an NPC shows, as stars or skulls. |
-| `hud.menuOpened` | `false` | Set by itself once the Adventure Menu has been opened. Until then, the quest tracker shows which key opens it. |
+| `hud.menuOpened` | `false` | Set by itself once the Adventure Menu has been opened. Until then, a tip says which key opens it. |
+| `hud.tips` | `true` | Tip cards over the hotbar: Storybound's own tips, the story's, and quest hints. |
+| `hud.tipsLearned`, `tipsShown` | empty | Set by themselves: which of Storybound's own tips you have learned, and how many times the others have shown. `/storybound_client tips reset` empties them. |
 | `dialogue.textSpeed` | `45` | Characters per second. `0` shows the whole line at once. |
 | `dialogue.thinkPause` | `1.0` | How long the NPC's thinking pause is, from 0 to 2 times the normal length. |
 | `dialogue.speechBubbles` | `true` | Shows other players' dialogue lines over their heads. |
