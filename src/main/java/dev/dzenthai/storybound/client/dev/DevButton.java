@@ -1,5 +1,8 @@
 package dev.dzenthai.storybound.client.dev;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -8,13 +11,22 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 
 /**
- * The dev mode's button: flat, the dark of the palette with a thin edge, gold on hover, its glyph drawn as an icon
- * ({@link DevIcons}). Every button the editor adds becomes one ({@link DevModeScreen#add}): it presses the original and
- * reads its words, its tooltip and whether it is active every frame, so code that changes the original later still
- * works.
+ * The dev mode's button, its glyph drawn as an icon ({@link DevIcons}): a dark plate a step lighter under the
+ * pointer, the save button bronze ({@link DevUi#plate}); a button that shows a field's value and changes it
+ * ({@link #value}) is drawn as a field instead ({@link DevUi#input}), its words from the left. Every button the editor
+ * adds becomes one ({@link DevModeScreen#add}): it presses the original and reads its words, its tooltip and whether
+ * it is active every frame, so code that changes the original later still works.
  */
 final class DevButton extends Button {
+    private static final Set<Button> VALUES = Collections.newSetFromMap(new WeakHashMap<>());
+
     private final Button original;
+
+    /** Marks a button as showing a field's value (a choice, yes or no, a picked thing), so it is drawn as a field. */
+    static Button value(Button button) {
+        VALUES.add(button);
+        return button;
+    }
 
     DevButton(Button original) {
         super(original.getX(), original.getY(), original.getWidth(), original.getHeight(), original.getMessage(),
@@ -44,16 +56,21 @@ final class DevButton extends Button {
         int y = getY();
         int w = getWidth();
         int h = getHeight();
-        graphics.fill(x, y, x + w, y + h, !active ? DevUi.PANEL : hover ? DevUi.ROW_HOVER : DevUi.CARD);
-        DevUi.frame(graphics, x, y, w, h, hover ? DevUi.ACCENT : DevUi.CARD_EDGE);
-
         Font font = Minecraft.getInstance().font;
         Component message = getMessage();
+        String label = message.getString();
+        DevIcons.Split split = DevIcons.split(label);
+        boolean value = VALUES.contains(original);
+        if (value) {
+            DevUi.input(graphics, x, y, w, h, active, hover);
+        } else {
+            // Saving is a form's main action: the one button that stays bronze.
+            DevUi.plate(graphics, x, y, w, h, active, hover, "save".equals(split.icon()));
+        }
+
         TextColor own = message.getStyle().getColor();
         int textColor = !active ? DevUi.MUTED : own != null ? 0xFF000000 | own.getValue() : hover ? DevUi.WARN : DevUi.TEXT;
         int iconColor = !active ? DevUi.MUTED : own != null ? textColor : hover ? DevUi.ACCENT : DevUi.LABEL;
-        String label = message.getString();
-        DevIcons.Split split = DevIcons.split(label);
         int room = w - 6;
         String text = split.text();
         int iconW = split.icon() == null ? 0 : DevIcons.SIZE + (text.isEmpty() ? 0 : DevIcons.GAP);
@@ -67,7 +84,8 @@ final class DevButton extends Button {
             }
         }
         int contentW = iconW + font.width(text);
-        int left = x + (w - contentW) / 2;
+        // A value reads from the left, as typed words do in a field; an action stands in the middle of its plate.
+        int left = value ? x + 5 : x + (w - contentW) / 2;
         // The icon in the middle of the height; the letters (7 high above their line) centred on it.
         int iconY = y + (h - DevIcons.SIZE) / 2;
         int textY = split.icon() != null ? iconY + (DevIcons.SIZE - 7) / 2 : y + (h - 7) / 2;

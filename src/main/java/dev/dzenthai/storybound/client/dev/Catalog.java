@@ -322,9 +322,8 @@ final class Catalog {
         int left = left(screen);
         int top = top(screen);
         graphics.fill(0, 0, screen.hostWidth(), screen.hostHeight(), 0xAA0C0C0C);
-        graphics.fill(left - 1, top - 1, left + WIDTH + 1, top + HEIGHT + 1, DevUi.ACCENT);
-        graphics.fill(left, top, left + WIDTH, top + HEIGHT, DevUi.PANEL);
-        graphics.fill(left, top, left + WIDTH, top + 20, DevUi.BAR);
+        DevUi.window(graphics, left, top, WIDTH, HEIGHT);
+        DevUi.header(graphics, left, top, WIDTH, 23);
         graphics.drawString(font, title, left + 8, top + 6, DevUi.ACCENT, false);
 
         int listTop = listTop(screen);

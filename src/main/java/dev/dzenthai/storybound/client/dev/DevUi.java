@@ -27,22 +27,42 @@ final class DevUi {
         RIGHT_PANEL_W = Math.max(220, Math.min(320, Math.round(screenWidth * 0.31f)));
     }
 
-    static final int TOP_BAR_H = 24;
+    /** The top bar's height: its band, the buttons in it with three pixels above and below, then its bronze line. */
+    static final int TOP_BAR_H = 26;
+    /** Where the top bar's buttons stand: in the middle of the band above its line. */
+    static final int TOP_BUTTON_Y = 3;
 
-    // The editor's colours, the palette's (UiPalette) gold side: panels and canvas one warm dark (CHARCOAL), parted by
-    // bronze lines (OCHRE_DARK), labels light gold (PAPER_SHADE), quieter words ochre; red only for problems.
+    // The editor's colours, the palette's (UiPalette) gold side, as the mod's first editor: panels, windows and the
+    // canvas one warm dark (CHARCOAL), parted by bronze lines (OCHRE_DARK), plain under the words ({@link #field});
+    // windows with a glint along their top and left inside the rim and a hard shadow ({@link #window}). The top bar and
+    // windows' headers in the buttons' dark over one bronze line ({@link #bar}, {@link #header}). Bronze for some
+    // elements only: the form's save ({@link #plate}, the others dark plates); the selected thing. Fields the darkest, set into the ground
+    // ({@link #input}). Labels light gold (PAPER_SHADE), quieter words ochre; red only for problems.
     static final int BACKGROUND = 0xFF1A140F;
-    static final int BAR = 0xFF1A140F;
+    static final int BAR = 0xFF775025;
+    /** The ground of panels, windows and the canvas: charcoal. */
     static final int PANEL = 0xFF1A140F;
+    /** The bronze line round panels, windows and buttons. */
     static final int PANEL_EDGE = 0xFF775025;
+    /** The ground's glint, inside a window's rim; a button at rest. */
+    static final int PANEL_GLINT = 0xFF2A1E15;
+    /** A field's inside: the darkest, set into the ground. */
+    static final int FIELD = 0xFF0C0C0C;
     static final int ROW_SELECTED = 0xFF775025;
-    /** Between the bronze and the dark: four tenths of the way. */
-    static final int ROW_HOVER = 0xFF3F2C18;
+    /** Under the pointer: a step lighter than the ground. */
+    static final int ROW_HOVER = 0xFF3A2A1C;
     static final int CARD = 0xFF1A140F;
     static final int CARD_EDGE = 0xFF775025;
-    /** Over the sky: the edges' bronze, half opaque, the lines one screen pixel thin. */
+    /** The canvas's grid: the edges' bronze, half opaque, the lines one screen pixel thin. */
     static final int GRID_LINE = 0x80775025;
     static final int DARK_TEXT = 0xFF1A140F;
+    /** The bronze's tones, as the headings' bands: bright, lit, itself, in shade. */
+    static final int BAND_LIGHT = 0xFFE1B34D;
+    static final int BAND = 0xFFB08031;
+    static final int BAND_DEEP = 0xFF775025;
+    static final int BAND_DARK = 0xFF3A2A1C;
+    /** The warm dark outline round the gold, as the banners' (INK). */
+    static final int OUTLINE = 0xFF483020;
     static final int ACCENT = 0xFFE1B34D;
     static final int TEXT = 0xFFF5DFB2;
     static final int LABEL = 0xFFE6C68C;
@@ -86,7 +106,7 @@ final class DevUi {
 
     /** A list's scroll bar in the editor's colours: the track faint, the thumb bronze, gold while held or pointed at. */
     static void scrollBar(GuiGraphics graphics, ScrollBar bar) {
-        bar.render(graphics, mouseX(), mouseY(), ROW_HOVER, PANEL_EDGE, ACCENT);
+        bar.render(graphics, mouseX(), mouseY(), PANEL_EDGE, CARD_EDGE, ACCENT);
     }
 
     static boolean inside(double x, double y, int left, int top, int width, int height) {
@@ -119,7 +139,10 @@ final class DevUi {
     }
 
     static void sidePanel(GuiGraphics graphics, int left, int right, int bottom, boolean edgeOnRight) {
-        graphics.fill(left, TOP_BAR_H, right, bottom, PANEL);
+        field(graphics, left, TOP_BAR_H, right - left, bottom - TOP_BAR_H);
+        // Under the top bar's gold, as inside the icons' frame: a dark rim, then the glint.
+        graphics.fill(left, TOP_BAR_H, right, TOP_BAR_H + 1, FIELD);
+        graphics.fill(left, TOP_BAR_H + 1, right, TOP_BAR_H + 2, PANEL_GLINT);
         int edge = edgeOnRight ? right - 1 : left;
         graphics.fill(edge, TOP_BAR_H, edge + 1, bottom, PANEL_EDGE);
     }
@@ -214,7 +237,117 @@ final class DevUi {
         graphics.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
     }
 
-    /** The round button on the inspector's edge that folds it away. */
+    private static void pixel(GuiGraphics graphics, int x, int y, int color) {
+        graphics.fill(x, y, x + 1, y + 1, color);
+    }
+
+    /** A side panel's ground: charcoal, plain, so what is written on it reads calmly. */
+    static void field(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.fill(x, y, x + width, y + height, PANEL);
+    }
+
+    /**
+     * A window's or a menu's ground: charcoal in a bronze rim, a glint a step lighter along its top and its left inside
+     * the rim, and a hard shadow two pixels down and right, so it lies over what is under it.
+     */
+    static void window(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.fill(x + 2, y + height, x + width + 2, y + height + 2, WINDOW_SHADOW);
+        graphics.fill(x + width, y + 2, x + width + 2, y + height, WINDOW_SHADOW);
+        graphics.fill(x, y, x + width, y + height, PANEL);
+        frame(graphics, x, y, width, height, PANEL_EDGE);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + 2, PANEL_GLINT);
+        graphics.fill(x + 1, y + 2, x + 2, y + height - 1, PANEL_GLINT);
+    }
+
+    /** A window's shadow: black, see-through. */
+    private static final int WINDOW_SHADOW = 0x66000000;
+
+    /**
+     * The top bar's band, in its buttons' own dark: their plate's brown under a line of their glint, over one bronze
+     * line (its last row); the buttons on it stand out by their bronze rims.
+     */
+    static void bar(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.fill(x, y, x + width, y + height, PANEL_GLINT);
+        graphics.fill(x, y, x + width, y + 1, BAND_DARK);
+        graphics.fill(x, y + height - 1, x + width, y + height, PANEL_EDGE);
+    }
+
+    /**
+     * A window's header, the top {@code height} rows of the window at {@code x, y}: the top bar's band inside the
+     * window's rim, its last row a bronze line across the window.
+     */
+    static void header(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, PANEL_GLINT);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + 2, BAND_DARK);
+        graphics.fill(x, y + height - 1, x + width, y + height, PANEL_EDGE);
+    }
+
+    /**
+     * A button, as the icons' field in small: a plate in a bronze rim, a glint along its top and left, a shade along
+     * its bottom and right; plain, so that a row of them reads as one set. Dark (the dark palette's browns), a step
+     * lighter under the pointer; a {@code primary} one (a form's save) bronze, its rim gold under the pointer. One that
+     * cannot be pressed is the ground, flat.
+     */
+    static void plate(GuiGraphics graphics, int x, int y, int width, int height, boolean active, boolean hover,
+            boolean primary) {
+        if (!active) {
+            graphics.fill(x, y, x + width, y + height, PANEL);
+            frame(graphics, x, y, width, height, PANEL_EDGE);
+            return;
+        }
+        int fill = primary ? BAND_DEEP : hover ? BAND_DARK : PANEL_GLINT;
+        int glint = primary ? BAND : hover ? OUTLINE : BAND_DARK;
+        int shade = primary ? BAND_DARK : hover ? PANEL_GLINT : PANEL;
+        graphics.fill(x, y, x + width, y + height, fill);
+        graphics.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, shade);
+        graphics.fill(x + width - 2, y + 1, x + width - 1, y + height - 1, shade);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + 2, glint);
+        graphics.fill(x + 1, y + 2, x + 2, y + height - 2, glint);
+        frame(graphics, x, y, width, height, primary && hover ? ACCENT : PANEL_EDGE);
+    }
+
+    static void plate(GuiGraphics graphics, int x, int y, int width, int height, boolean active, boolean hover) {
+        plate(graphics, x, y, width, height, active, hover, false);
+    }
+
+    /**
+     * A field: typed words, or a value picked from a list. Set into the ground: the darkest in a rim of the ground's
+     * glint, the rim gold while it is focused or pointed at. One that cannot be changed is the ground, flat.
+     */
+    static void input(GuiGraphics graphics, int x, int y, int width, int height, boolean active, boolean lit) {
+        graphics.fill(x, y, x + width, y + height, active ? FIELD : PANEL);
+        frame(graphics, x, y, width, height, lit ? ACCENT : PANEL_GLINT);
+    }
+
+
+
+    private static final String[] FRAME_TOP_LEFT = {
+            "..GGGGLL", ".GGOOOOO", "GGOGOGGG", "GOGOGG..", "GOOGG...", "GOGG....", "LOG.....", "LOG....."};
+    private static final String[] FRAME_TOP_RIGHT = {
+            "LLLLMM..", "OOOOOMM.", "LMMOMOMM", "..MMOMOM", "...MMOOM", "....MMOM", ".....MOM", ".....MOM"};
+    private static final String[] FRAME_BOTTOM_LEFT = {
+            "LOL.....", "LOM.....", "LOMM....", "LOOMM...", "MOMOMM..", "MMOMOMMM", ".MMOOOOO", "..MMMMMM"};
+    private static final String[] FRAME_BOTTOM_RIGHT = {
+            ".....MOM", ".....MOM", "....MMOM", "...MMOOC", "..MMOCOC", "MMMOCOCC", "OOOOOCC.", "MMMCCC.."};
+
+    private static void corner(GuiGraphics graphics, int x, int y, String[] rows) {
+        for (int row = 0; row < rows.length; row++) {
+            for (int column = 0; column < rows[row].length(); column++) {
+                int color = switch (rows[row].charAt(column)) {
+                    case 'G' -> StoryCards.GOLD_GLINT;
+                    case 'L' -> StoryCards.GOLD_LIGHT;
+                    case 'M' -> StoryCards.GOLD;
+                    case 'O' -> OUTLINE;
+                    case 'C' -> StoryCards.OCHRE;
+                    default -> 0;
+                };
+                if (color != 0) {
+                    pixel(graphics, x + column, y + row, color);
+                }
+            }
+        }
+    }
+
     /**
      * The round button that hides the side panel, centred on the panel's edge ({@code cx}). Small enough to stay off
      * the panel's labels, which start 8 pixels in.

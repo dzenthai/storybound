@@ -117,8 +117,7 @@ final class SettingsWindow {
         int w = width(screen);
         int h = height(screen);
         graphics.fill(0, 0, screen.width, screen.height, 0x88000000);
-        graphics.fill(left - 1, top - 1, left + w + 1, top + h + 1, DevUi.ACCENT);
-        graphics.fill(left, top, left + w, top + h, DevUi.PANEL);
+        DevUi.window(graphics, left, top, w, h);
         graphics.drawString(screen.font(), DevUi.text("settings.title"), left + 8, top + 8, DevUi.ACCENT, false);
         graphics.drawString(screen.font(), DevUi.text("projects.namespace"), left + 8, top + 23, DevUi.LABEL, false);
         form.render(graphics, screen.font());

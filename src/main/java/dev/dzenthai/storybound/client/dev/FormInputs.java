@@ -77,11 +77,11 @@ abstract class FormInputs extends FormPickers {
             String shown = idName(ids.get(i), names);
             Component text = wrong == null ? Component.literal(shown) : Component.literal("⚠ " + shown).withColor(DevUi.ERROR);
             Component tip = wrong == null ? Component.literal(ids.get(i)) : Component.empty().append(wrong).append("\n" + ids.get(i));
-            screen.add(Button.builder(text, b -> pick(picker, entry -> {
+            screen.add(DevButton.value(Button.builder(text, b -> pick(picker, entry -> {
                 List<String> next = new ArrayList<>(ids);
                 next.set(index, entry.id());
                 writeIds(path, name, next);
-            })).tooltip(Tooltip.create(tip)).bounds(x, rowTop, w - 20, CONTROL_H).build());
+            })).tooltip(Tooltip.create(tip)).bounds(x, rowTop, w - 20, CONTROL_H).build()));
             screen.add(removeButton(rowTop, DevUi.text("form.remove"), b -> {
                 List<String> next = new ArrayList<>(ids);
                 next.remove(index);
@@ -227,7 +227,7 @@ abstract class FormInputs extends FormPickers {
             }
         }).bounds(x, rowTop, w - 40, CONTROL_H).build();
         shown.setTooltip(Tooltip.create(DevUi.text(node ? "target.reveal" : "target.none")));
-        screen.add(shown);
+        screen.add(DevButton.value(shown));
         screen.add(Button.builder(Component.literal("▾"), b -> {
             List<Entry> entries = new ArrayList<>();
             if (dialogue != null) {
@@ -357,7 +357,7 @@ abstract class FormInputs extends FormPickers {
             }
         })).tooltip(Tooltip.create(DevUi.text("document.icon_tooltip", dev.dzenthai.storybound.client.sound.StoryAssets.iconFolder().toString())))
                 .bounds(x, rowTop, w - 20, CONTROL_H).build();
-        screen.add(button);
+        screen.add(DevButton.value(button));
         Button clear = removeButton(rowTop, DevUi.text("document.icon_clear"), b -> {
             ensureObject(path).remove(name);
             host.changed();
@@ -505,7 +505,7 @@ abstract class FormInputs extends FormPickers {
         if (tooltip != null) {
             button.setTooltip(tooltip);
         }
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /**
@@ -535,7 +535,7 @@ abstract class FormInputs extends FormPickers {
             host.changed();
         }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text(scale.style() == DifficultyScale.Style.STARS ? "form.difficulty.stars" : "form.difficulty.levels")));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /**
@@ -676,7 +676,7 @@ abstract class FormInputs extends FormPickers {
         if (tooltip != null) {
             button.setTooltip(tooltip);
         }
-        screen.add(button);
+        screen.add(DevButton.value(button));
         if (reset) {
             screen.add(Button.builder(Component.literal("↺"), b -> {
                 ensureObject(path).remove(name);

@@ -116,8 +116,7 @@ final class TextEditor {
         int w = width(screen);
         int h = height(screen);
         graphics.fill(0, 0, screen.width, screen.height, 0x88000000);
-        graphics.fill(left - 1, top - 1, left + w + 1, top + h + 1, DevUi.ACCENT);
-        graphics.fill(left, top, left + w, top + h, DevUi.PANEL);
+        DevUi.window(graphics, left, top, w, h);
         graphics.drawString(screen.font(), screen.font().plainSubstrByWidth(title.getString(), w - 16), left + 8, top + 8, DevUi.ACCENT, false);
         // The markup, so the author does not have to remember it.
         if (markup) {

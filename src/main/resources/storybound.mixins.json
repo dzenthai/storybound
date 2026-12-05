@@ -13,6 +13,7 @@
   "client": [
     "client.BookFontMixin",
     "client.CameraAccessor",
+    "client.EditBoxMixin",
     "client.GameRendererMixin",
     "client.LecternRendererMixin",
     "client.MouseHandlerAccessor"

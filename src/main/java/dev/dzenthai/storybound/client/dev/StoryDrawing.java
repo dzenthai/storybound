@@ -47,7 +47,7 @@ abstract class StoryDrawing extends StoryEditing {
 
     @Override
     void tick(DevModeScreen screen) {
-        if (progressOf != null && tab == Tab.STORY && ++progressTicks % PROGRESS_REFRESH == 0) {
+        if (progressOf != null && ++progressTicks % PROGRESS_REFRESH == 0) {
             DevRequests.requestProgress(progressOf);
         }
     }
@@ -99,11 +99,11 @@ abstract class StoryDrawing extends StoryEditing {
         }
     }
 
-    /** A place to work in, in the middle of the top bar: the map of quests, the library, and (debugging) every link. */
-    private enum Workspace { STORY, ALL_LINKS, LIBRARY }
+    /** A place to work in, in the middle of the top bar: the map of quests or the library. */
+    private enum Workspace { STORY, LIBRARY }
 
     private Workspace workspace() {
-        return library.isOpen() ? Workspace.LIBRARY : tab == Tab.ALL ? Workspace.ALL_LINKS : Workspace.STORY;
+        return library.isOpen() ? Workspace.LIBRARY : Workspace.STORY;
     }
 
     /** The width the switch takes in the top bar's middle (the stories' button keeps out of it). */
@@ -113,7 +113,7 @@ abstract class StoryDrawing extends StoryEditing {
 
     /**
      * One button in the middle of the top bar, named after where it leads: "📚 Library" on the map, "📜 Story" in the
-     * library. When debugging, a second one beside it switches the map and every link.
+     * library.
      */
     private void workspaceSwitch(DevModeScreen screen) {
         Workspace other = workspace() == Workspace.LIBRARY ? Workspace.STORY : Workspace.LIBRARY;
@@ -121,13 +121,7 @@ abstract class StoryDrawing extends StoryEditing {
         int w = DevButton.oddWidth(screen.font(), label);
         int x = (screen.width - w) / 2;
         screen.add(Button.builder(label, b -> openWorkspace(screen, other))
-                .tooltip(Tooltip.create(DevUi.text(other == Workspace.STORY ? "workspace.story.tooltip" : "top.search.tooltip"))).bounds(x, 3, w, 19).build());
-        if (allLinksShown() && !library.isOpen()) {
-            Workspace map = tab == Tab.ALL ? Workspace.STORY : Workspace.ALL_LINKS;
-            Component links = DevUi.text(map == Workspace.STORY ? "workspace.story" : "canvas.show_all_links");
-            screen.add(Button.builder(links, b -> openWorkspace(screen, map)).tooltip(Tooltip.create(DevUi.text("canvas.all_links.tooltip")))
-                    .bounds(x + w + 2, 3, DevButton.oddWidth(screen.font(), links), 19).build());
-        }
+                .tooltip(Tooltip.create(DevUi.text(other == Workspace.STORY ? "workspace.story.tooltip" : "top.search.tooltip"))).bounds(x, DevUi.TOP_BUTTON_Y, w, 19).build());
     }
 
     private void openWorkspace(DevModeScreen screen, Workspace next) {
@@ -140,19 +134,14 @@ abstract class StoryDrawing extends StoryEditing {
             return;
         }
         library.close();
-        Tab target = next == Workspace.ALL_LINKS ? Tab.ALL : Tab.STORY;
-        if (tab != target) {
-            openTab(screen, target);
-        } else {
-            screen.rebuild();
-        }
+        screen.rebuild();
     }
 
     /** After the stories' button, on the map: whose progress it shows. A quest is made on the map itself. */
     @Override
     List<DevModeScreen.TopButton> topLeft(DevModeScreen screen) {
         List<DevModeScreen.TopButton> buttons = new ArrayList<>();
-        if (tab == Tab.STORY && !library.isOpen()) {
+        if (!library.isOpen()) {
             Component who = progressOf == null ? Component.literal("👤") : Component.literal("👤 " + progressOf);
             buttons.add(new DevModeScreen.TopButton(who, DevUi.text("progress.tooltip"), () -> nextProgressPlayer(screen)));
         }
@@ -164,6 +153,13 @@ abstract class StoryDrawing extends StoryEditing {
      * the compass rose is (under it), so the story starts in the middle of the map.
      */
     private static final Look FIRST_QUEST = new Look(NodeShapes.Shape.DIAMOND, 15);
+    /**
+     * A node's back in the middle, darker toward its edge (its texture's light): the palette's ink, a selected
+     * node's a warmer brown, a node with a problem burgundy.
+     */
+    private static final int NODE_BACK = 0xFF483020;
+    private static final int SELECTED_BACK = 0xFF683F28;
+    private static final int PROBLEM_BACK = 0xFF571E25;
 
     boolean onFirstQuest(double worldX, double worldY) {
         return NodeShapes.contains(FIRST_QUEST.shape(), FIRST_QUEST.radius(), worldX - 0.5, worldY - 0.5);
@@ -206,33 +202,26 @@ abstract class StoryDrawing extends StoryEditing {
             }
             return;
         }
-        if (tab == Tab.STORY) {
-            panel.hover(screen, mouseX, mouseY, dragging != null || linkingFrom != null || boxSelecting);
-        }
+        panel.hover(screen, mouseX, mouseY, dragging != null || linkingFrom != null || boxSelecting);
         renderCanvas(screen, graphics, mouseX, mouseY);
-        if (tab == Tab.STORY && questWindow.isOpen()) {
+        if (questWindow.isOpen()) {
             questWindow.render(screen, graphics, mouseX, mouseY);
         }
         if (inspectorVisible(screen)) {
             inspector.render(screen, graphics);
         }
-        if (tab == Tab.STORY) {
-            panel.render(screen, graphics, mouseX, mouseY);
-        }
+        panel.render(screen, graphics, mouseX, mouseY);
     }
 
     /**
      * The chapter strip, only on the map: every link is shown on the whole width.
      */
     boolean stripHolds(DevModeScreen screen, double mouseX, double mouseY) {
-        return tab == Tab.STORY && !library.isOpen() && panel.holds(screen, mouseX, mouseY);
+        return !library.isOpen() && panel.holds(screen, mouseX, mouseY);
     }
 
     /** "On the map" from the search: a quest or a story event goes on the open chapter, in the middle of what is seen. */
     void putOnMap(DevModeScreen screen, NodeKey key) {
-        if (tab != Tab.STORY) {
-            openTab(screen, Tab.STORY);
-        }
         dropOnCanvas(screen, key, (canvasLeft() + screen.canvasRight()) / 2.0, (DevUi.TOP_BAR_H + screen.height) / 2.0);
     }
 
@@ -270,7 +259,7 @@ abstract class StoryDrawing extends StoryEditing {
                 // On the map the quests' own chain is always there; a story event's links only while it or its partner
                 // is hovered or selected, so many events do not tangle the map.
                 boolean chain = arrow.from().type().equals(ClientDevStore.TYPE_QUEST) && arrow.to().type().equals(ClientDevStore.TYPE_QUEST);
-                if (tab == Tab.STORY && !chain && !bright) {
+                if (!chain && !bright) {
                     continue;
                 }
                 // At rest only the quests' chain is a line one sees; the rest a trace, there when looked for.
@@ -292,26 +281,15 @@ abstract class StoryDrawing extends StoryEditing {
             double[] a = source.towards(worldX, worldY, 4);
             NodeShapes.link(graphics, a[0], a[1], worldX, worldY, GOLD_LIGHT);
         }
-        // A small node is named while it or a node linked with it is hovered or selected.
-        Set<NodeKey> named = new java.util.HashSet<>(lit);
-        for (Arrow arrow : arrows) {
-            if (arrow.from().equals(selected) || selection.contains(arrow.from())) {
-                named.add(arrow.to());
-            } else if (arrow.to().equals(selected) || selection.contains(arrow.to())) {
-                named.add(arrow.from());
-            }
-        }
         for (Card card : cards) {
             boolean primary = card.key().equals(selected);
             boolean multi = selection.contains(card.key());
             boolean hovered = focus != null && focus.key().equals(card.key());
-            boolean dim = focus != null && !lit.contains(card.key()) || tab == Tab.STORY && unknownToPlayer(card);
-            // On the map, show short titles at working zoom so quests are readable at a glance; hide when zoomed out.
-            boolean titled = tab == Tab.STORY
-                    ? zoom >= 0.75f || hovered || primary || multi
-                    : !card.look().small() || primary || multi || named.contains(card.key());
+            boolean dim = focus != null && !lit.contains(card.key()) || unknownToPlayer(card);
+            // Titles at working zoom, so quests are readable at a glance; hidden when zoomed out.
+            boolean titled = zoom >= 0.75f || hovered || primary || multi;
             renderNode(graphics, font, card, primary, multi, hovered, dim, card.hasError(), titled);
-            if (tab == Tab.STORY && !dim) {
+            if (!dim) {
                 renderProgress(graphics, font, card);
             }
         }
@@ -328,13 +306,13 @@ abstract class StoryDrawing extends StoryEditing {
             DevUi.vertical(graphics, x1, y1, y2, 0xFFE1B34D);
             DevUi.vertical(graphics, x2, y1, y2, 0xFFE1B34D);
         }
-        if (tab == Tab.STORY && cards.isEmpty()) {
+        if (cards.isEmpty()) {
             drawFirstQuest(graphics, font, idle && onFirstQuest(worldX, worldY));
         }
         endCanvas(graphics);
-        if (tab == Tab.STORY && cards.isEmpty()) {
+        if (cards.isEmpty()) {
             emptyHint(screen, graphics, font);
-        } else if (tab == Tab.STORY && !QuestWindow.everOpened()) {
+        } else if (!QuestWindow.everOpened()) {
             mapHint(screen, graphics, font);
         }
         if (port != null && grows(port.key())) {
@@ -365,25 +343,26 @@ abstract class StoryDrawing extends StoryEditing {
 
     /**
      * A node as every canvas draws it (the story's, a quest's inside, a dialogue's): its shape centred on the pixel
-     * {@code cx, cy}, dark, in a thin bronze ring (gold when selected or hovered, red when it or one of its own nodes
-     * has a problem), its item in the middle, its title under it ({@code titleWidth} at most) on a patch of the ground.
-     * Hovered: a warm glow and the shape lit over its item. Dim: the shape shaded over its item, its title faded.
+     * {@code cx, cy} as FTB Quests draws a quest ({@link NodeShapes#draw}): a warm brown back lit in the middle, a thin
+     * ring (ochre, gold when hovered, light gold when selected, red when it or one of its own nodes has a problem),
+     * its item in the middle, its title under it ({@code titleWidth} at most) on a patch of the ground. Hovered: the
+     * shape lit over its item; dim: shaded over it, its title faded.
      */
     static void drawNode(GuiGraphics graphics, Font font, Look look, ItemStack item, int cx, int cy, String title, int titleWidth,
                          boolean primary, boolean multi, boolean hovered, boolean dim, boolean problem, boolean missingTranslation) {
-        int ringColor = problem ? DevUi.ERROR : primary ? GOLD_GLINT : hovered || multi ? GOLD_LIGHT : OCHRE;
-        int glow = hovered ? 0x66E1B34D : 0;
-        shape(graphics, look, cx, cy, () -> NodeShapes.draw(graphics, look.shape(), look.full(), 0, 0, glow, primary ? SELECTED_FILL : NODE_FILL, ringColor));
+        int back = problem ? PROBLEM_BACK : primary ? SELECTED_BACK : NODE_BACK;
+        int ring = problem ? DevUi.ERROR : primary ? GOLD_GLINT : hovered || multi ? GOLD_LIGHT : OCHRE;
+        shape(graphics, look, cx, cy, () -> NodeShapes.draw(graphics, look.shape(), look.full(), 0, 0, back, ring));
         graphics.pose().pushPose();
-        // The item behind the canvas's own overlays and words (an item is drawn far in front otherwise).
-        // As large as the shape grew: a whole number of times, so its pixels stay even at every zoom step.
-        float itemScale = NodeShapes.SCALE * look.scale();
-        graphics.pose().translate(cx + 0.5f, cy + 0.5f - NodeShapes.iconLift(look.shape(), look.radius()), -140);
-        graphics.pose().scale(itemScale, itemScale, 1);
+        // The item behind the canvas's own overlays and words (an item is drawn far in front otherwise). As large as
+        // the shape grew: a whole number of times, so its pixels stay even at every zoom step.
+        float pixel = NodeShapes.SCALE * look.scale();
+        graphics.pose().translate(cx + 0.5f, cy + 0.5f - NodeShapes.iconLift(look.shape(), look.base()) * pixel, -140);
+        graphics.pose().scale(pixel, pixel, 1);
         graphics.renderItem(item, -8, -8);
         graphics.pose().popPose();
         if (hovered) {
-            shape(graphics, look, cx, cy, () -> NodeShapes.overlay(graphics, look.shape(), look.full(), 0, 0, 0x30FFF4C4));
+            shape(graphics, look, cx, cy, () -> NodeShapes.overlay(graphics, look.shape(), look.full(), 0, 0, 0x40FFF4C4));
         } else if (dim) {
             shape(graphics, look, cx, cy, () -> NodeShapes.overlay(graphics, look.shape(), look.full(), 0, 0, 0x99140E0A));
         }

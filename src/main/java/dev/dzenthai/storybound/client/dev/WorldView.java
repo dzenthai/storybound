@@ -557,7 +557,7 @@ final class WorldView extends GraphView {
         }
 
         // Editor panel card framing
-        graphics.fill(ex - 10, DevUi.TOP_BAR_H + 4, ex + ew + 10, screen.height - 4, DevUi.PANEL);
+        DevUi.window(graphics, ex - 10, DevUi.TOP_BAR_H + 4, ew + 20, screen.height - 8 - DevUi.TOP_BAR_H);
         DevUi.frame(graphics, ex - 10, DevUi.TOP_BAR_H + 4, ew + 20, screen.height - DevUi.TOP_BAR_H - 8, DevUi.PANEL_EDGE);
         int dividerY = DevUi.TOP_BAR_H + 33;
         String problem = currentProblem();

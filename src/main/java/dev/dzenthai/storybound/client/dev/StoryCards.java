@@ -11,7 +11,6 @@ import dev.dzenthai.storybound.module.document.DocumentDefinition;
 import dev.dzenthai.storybound.module.document.DocumentRegistries;
 import dev.dzenthai.storybound.module.document.Documents;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -45,7 +44,7 @@ abstract class StoryCards extends GraphView {
     static final long DOUBLE_CLICK_MS = 350;
     /** How often the shown player's progress is asked for again, in ticks. */
     static final int PROGRESS_REFRESH = 40;
-    /** The kinds of definitions, in the order "All links" puts them in columns, left to right. */
+    /** The kinds of definitions the story is made of, in the library's order. */
     static final List<ResourceLocation> KINDS = List.of(ClientDevStore.TYPE_NPC, ClientDevStore.TYPE_PHRASES, ClientDevStore.TYPE_DIALOGUE,
             ClientDevStore.TYPE_SCRIPT, ClientDevStore.TYPE_VANILLA_SCRIPT, ClientDevStore.TYPE_SCENE, ClientDevStore.TYPE_DOCUMENT, ClientDevStore.TYPE_QUEST, ClientDevStore.TYPE_WAYPOINT, ClientDevStore.TYPE_BOSS,
             ClientDevStore.TYPE_CODEX, ClientDevStore.TYPE_EVENT);
@@ -57,9 +56,6 @@ abstract class StoryCards extends GraphView {
      * ({@link Chapters#QUESTS}). Never written as a chapter of its own.
      */
     static final ResourceLocation UNSORTED = dev.dzenthai.storybound.Storybound.id("__unsorted__");
-
-    /** The map of the story's spine, or every definition with every link ("Show all links"). */
-    enum Tab { STORY, ALL }
 
     /** A template in the "new" menus, with the kind it makes. */
     record TemplateItem(String icon, String label, Template template, ResourceLocation kind) {}
@@ -138,7 +134,7 @@ abstract class StoryCards extends GraphView {
             return full() / (small ? 2 : 1);
         }
 
-        /** The radius the shape's textures are drawn at before a small node's halving. */
+        /** The radius in canvas units before a small node's halving. */
         int full() {
             return base * NodeShapes.SCALE;
         }
@@ -269,7 +265,6 @@ abstract class StoryCards extends GraphView {
      */
     record Arrow(NodeKey from, NodeKey to, String label, String litLabel) {}
 
-    Tab tab = Tab.STORY;
     /** The map's open chapter; {@link Chapters#QUESTS} is "All quests". */
     ResourceLocation storyChapter = Chapters.quests();
     final Map<NodeKey, int[]> positions = new LinkedHashMap<>();
@@ -288,8 +283,6 @@ abstract class StoryCards extends GraphView {
     final QuestWindow questWindow = new QuestWindow((StoryView) this);
     /** The library, a workspace beside the map ({@link StoryLibrary}): while it is open, the map is not shown. */
     final StoryLibrary library = new StoryLibrary((StoryView) this);
-    /** Pan and zoom of the tabs not open. */
-    final Map<Tab, double[]> views = new EnumMap<>(Tab.class);
 
     {
         // Opened, the story's canvas shows its compass rose in the middle.
@@ -331,7 +324,7 @@ abstract class StoryCards extends GraphView {
     /** Over the map, the open chapter: "2 · The village" (its number as the strip shows it), "All quests", "Quests in no chapter". */
     @Override
     Component title() {
-        if (tab != Tab.STORY || library.isOpen()) {
+        if (library.isOpen()) {
             return Component.empty();
         }
         if (Chapters.quests().equals(storyChapter)) {
@@ -363,7 +356,7 @@ abstract class StoryCards extends GraphView {
 
     @Override
     int canvasLeft() {
-        return tab == Tab.STORY ? StoryPanel.STRIP_W : 0;
+        return StoryPanel.STRIP_W;
     }
 
     @Override
@@ -371,14 +364,8 @@ abstract class StoryCards extends GraphView {
         return selected != null && editing != null && !screen.inspectorCollapsed();
     }
 
-    /**
-     * The chapter whose places the open canvas uses: the map's open chapter (the whole story's for the nodes in no
-     * chapter), or the hidden one of "All links".
-     */
+    /** The chapter whose places the map uses: its open chapter (the whole story's for the nodes in no chapter). */
     ResourceLocation chapter() {
-        if (tab == Tab.ALL) {
-            return Chapters.overview();
-        }
         return UNSORTED.equals(storyChapter) ? Chapters.quests() : storyChapter;
     }
 
@@ -387,14 +374,9 @@ abstract class StoryCards extends GraphView {
         return key.type().equals(ClientDevStore.TYPE_QUEST);
     }
 
-    /** "All links", every node with every link, is a debugging view: only with {@code -Dstorybound.allLinks=true}. */
-    static boolean allLinksShown() {
-        return "true".equals(System.getProperty("storybound.allLinks"));
-    }
-
-    /** Whether the open canvas shows the node as a card: the map its spine, "All links" every kind. */
+    /** Whether the map shows the node as a card: its spine. */
     boolean shows(NodeKey key) {
-        return tab == Tab.STORY ? spine(key) : KINDS.contains(key.type());
+        return spine(key);
     }
 
     /** How many quests the story has. */
@@ -422,16 +404,13 @@ abstract class StoryCards extends GraphView {
         return unsorted().size();
     }
 
-    /** The chapter the map shows now (none while every link is shown). */
+    /** The chapter the map shows now. */
     boolean isOpenChapter(ResourceLocation id) {
-        return tab == Tab.STORY && id.equals(storyChapter);
+        return id.equals(storyChapter);
     }
 
-    /** Opens a chapter of the map, also from "Show all links". */
+    /** Opens a chapter of the map. */
     void showChapter(DevModeScreen screen, ResourceLocation id) {
-        if (tab != Tab.STORY) {
-            openTab(screen, Tab.STORY);
-        }
         openChapter(id);
         screen.rebuild();
     }
@@ -482,51 +461,17 @@ abstract class StoryCards extends GraphView {
             }
             positions.put(key, pos);
         });
-        if (UNSORTED.equals(storyChapter) && tab == Tab.STORY) {
+        if (UNSORTED.equals(storyChapter)) {
             chapterNodes.clear();
             chapterNodes.addAll(unsorted());
         }
     }
 
-    /** Lays out what the open canvas shows, the map or every node, and the left panel's search. */
+    /** Lays out the map. */
     void rebuildCards() {
         cards.clear();
-        List<Edge> edges = ClientDevStore.collectEdges();
-        if (tab == Tab.STORY) {
-            rebuildMap(edges);
-        } else {
-            rebuildAll(edges);
-        }
+        rebuildMap(ClientDevStore.collectEdges());
         questWindow.refresh();
-    }
-
-    /** Every node, by kind in columns for nodes not placed yet; every link between two of them. */
-    private void rebuildAll(List<Edge> edges) {
-        int column = 0;
-        Set<NodeKey> shown = new java.util.HashSet<>();
-        for (ResourceLocation type : KINDS) {
-            int row = 0;
-            for (Map.Entry<ResourceLocation, String> entry : ClientDevStore.byType(type).entrySet()) {
-                NodeKey key = new NodeKey(type, entry.getKey());
-                int x = column * 5 * DevUi.GRID + DevUi.GRID;
-                int y = row * 3 * DevUi.GRID + DevUi.GRID;
-                int[] pos = positions.computeIfAbsent(key, k -> new int[]{x, y});
-                cards.add(card(key, ClientDevStore.parseObject(entry.getValue()), key.id().getPath(), pos[0], pos[1]));
-                shown.add(key);
-                row++;
-            }
-            if (row > 0) {
-                column++;
-            }
-        }
-        List<Arrow> list = new ArrayList<>();
-        for (Edge edge : edges) {
-            if (shown.contains(edge.from()) && shown.contains(edge.to()) && !edge.from().equals(edge.to())) {
-                String label = edgeLabel(edge.label());
-                list.add(new Arrow(edge.from(), edge.to(), label, label));
-            }
-        }
-        arrows = list;
     }
 
     /**
@@ -788,8 +733,6 @@ abstract class StoryCards extends GraphView {
     static final int GOLD = 0xFFE1B34D;
     static final int OCHRE = 0xFFB08031;
     static final int OCHRE_DARK = 0xFF775025;
-    /** A selected node's inside: a warm lighter brown, so its item still reads. */
-    static final int SELECTED_FILL = 0xFF3F2C18;
     /** A node's inside: a little lighter than the ground. */
     static final int NODE_FILL = 0xFF251B14;
 
@@ -814,7 +757,7 @@ abstract class StoryCards extends GraphView {
 
     /** On the map a quest's port dragged to an empty place also makes the quest after it there. */
     boolean grows(NodeKey key) {
-        return tab == Tab.STORY && key.type().equals(ClientDevStore.TYPE_QUEST);
+        return key.type().equals(ClientDevStore.TYPE_QUEST);
     }
 
     @Nullable Card cardAt(double worldX, double worldY) {
@@ -834,7 +777,4 @@ abstract class StoryCards extends GraphView {
 
     /** Implemented by {@link StoryChapters}. */
     abstract void openChapter(ResourceLocation id);
-
-    /** Implemented by {@link StoryChapters}. */
-    abstract void openTab(DevModeScreen screen, Tab next);
 }

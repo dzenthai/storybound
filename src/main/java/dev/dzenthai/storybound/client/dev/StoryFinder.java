@@ -119,8 +119,7 @@ final class StoryFinder {
         int w = width(screen);
         int h = height(screen);
         graphics.fill(0, 0, screen.width, screen.height, 0x88000000);
-        graphics.fill(left - 1, top - 1, left + w + 1, top + h + 1, DevUi.PANEL_EDGE);
-        graphics.fill(left, top, left + w, top + h, DevUi.PANEL);
+        DevUi.window(graphics, left, top, w, h);
         List<Problem> problems = problems();
         DevIcons.drawLabel(graphics, font, DevUi.text("finder.problems", problems.size()).getString(), left + 8, top + 8, DevUi.ACCENT, DevUi.ACCENT);
         int listTop = listTop(screen);

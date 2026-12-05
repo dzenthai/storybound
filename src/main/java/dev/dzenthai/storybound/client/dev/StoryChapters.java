@@ -36,7 +36,7 @@ abstract class StoryChapters extends StoryCards {
         ResourceLocation open = chapter();
         JsonObject json = ClientDevStore.parseObject(ClientDevStore.getJson(ClientDevStore.TYPE_CHAPTER, open));
         Map<NodeKey, int[]> placed = Chapters.positions(json);
-        if (!UNSORTED.equals(storyChapter) || tab != Tab.STORY) {
+        if (!UNSORTED.equals(storyChapter)) {
             // "Not in a chapter" shows some of the whole story's places: the others stay as they are.
             placed.keySet().removeIf(this::shows);
         }
@@ -153,52 +153,11 @@ abstract class StoryChapters extends StoryCards {
         screen.rebuild();
     }
 
-    // --- tabs
-
-    void openTab(DevModeScreen screen, Tab next) {
-        // Each canvas keeps where it was looked at.
-        views.put(tab, new double[]{panX, panY, zoom});
-        double[] view = views.get(next);
-        if (view != null) {
-            panX = view[0];
-            panY = view[1];
-            setZoom((float) view[2]);
-        } else {
-            // Not looked at yet: its compass rose in the middle, at the zoom it starts with.
-            setZoom(1.0f);
-            homePending = true;
-        }
-        tab = next;
-        loadChapter();
-        rebuildCards();
-        screen.rebuild();
-    }
-
-    /** Opens the tab with the node in the middle of its canvas, selected; on the map, in "All quests". */
-    void reveal(DevModeScreen screen, Tab target, NodeKey key) {
-        if (target == Tab.STORY && !chapterNodes.contains(key)) {
-            storyChapter = Chapters.quests();
-        }
-        openTab(screen, target);
-        select(screen, key);
-        // A node under another (on "All links") is shown by the card it sits under.
-        for (Card card : cards) {
-            if (card.key().equals(key)) {
-                centerOn(screen, card.x() + NODE_W / 2.0, card.y() + NODE_H / 2.0);
-            }
-        }
-        screen.rebuild();
-    }
-
     /**
      * Shows a node wherever it is (a search row, a problem): a quest or a story event on the map, in a chapter that has
      * it, centred and selected; anything else selected in the inspector, the map centred on a node it belongs to.
      */
     void revealAnywhere(DevModeScreen screen, NodeKey key) {
-        if (tab == Tab.ALL) {
-            reveal(screen, Tab.ALL, key);
-            return;
-        }
         if (spine(key) && !chapterNodes.contains(key) && !Chapters.quests().equals(storyChapter)) {
             ResourceLocation home = unsorted().contains(key) ? UNSORTED : Chapters.quests();
             for (Map.Entry<ResourceLocation, JsonObject> entry : Chapters.sorted()) {
@@ -224,7 +183,7 @@ abstract class StoryChapters extends StoryCards {
      * the map shows it already; anything else is a badge, never a node of the map, and is only shown.
      */
     void dropOnCanvas(DevModeScreen screen, NodeKey key, double mouseX, double mouseY) {
-        if (tab != Tab.STORY || !spine(key)) {
+        if (!spine(key)) {
             screen.status(DevUi.text("status.drop_not_spine"), DevUi.WARN);
             return;
         }

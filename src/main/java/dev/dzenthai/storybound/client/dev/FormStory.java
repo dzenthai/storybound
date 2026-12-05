@@ -157,7 +157,7 @@ abstract class FormStory extends FormDialogues {
             screen.openMenu(buttonX, rowTop + CONTROL_H, items);
         }).bounds(x, rowTop, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text("codex.section_tooltip")));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /**
@@ -502,7 +502,7 @@ abstract class FormStory extends FormDialogues {
             screen.openMenu(buttonX, rowTop + CONTROL_H, items);
         }).bounds(x, rowTop, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text("codex.category_tooltip")));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /** "Monsters"; another group by its translation ({@code <ns>.codex.category.<path>}), or as it is. */
@@ -721,7 +721,7 @@ abstract class FormStory extends FormDialogues {
             screen.openMenu(buttonX, rowTop + CONTROL_H, items);
         }).bounds(x, rowTop, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text("quest.type_tooltip")));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /** {@code storybound:main} is written {@code main}, as the built-in types are; another namespace's stays whole. */
@@ -1024,7 +1024,7 @@ abstract class FormStory extends FormDialogues {
         if (!description.isEmpty()) {
             button.setTooltip(Tooltip.create(Component.literal(described(description))));
         }
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /**
@@ -1055,7 +1055,7 @@ abstract class FormStory extends FormDialogues {
         if (!description.isEmpty()) {
             button.setTooltip(Tooltip.create(Component.literal(described(description))));
         }
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /**

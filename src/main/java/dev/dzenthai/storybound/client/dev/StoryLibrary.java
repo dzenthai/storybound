@@ -37,8 +37,11 @@ import org.lwjgl.glfw.GLFW;
  * what can be made from it. "+ New" makes a node of the shelf's kind and stays here, the new node picked.
  */
 final class StoryLibrary {
-    static final int SHELF_W = 150;
-    private static final int SHELF_H = 15;
+    static final int SHELF_W = 164;
+    private static final int SHELF_H = 18;
+    /** Room over a group's heading, and the heading's own line. */
+    private static final int GROUP_GAP = 8;
+    private static final int HEADING_H = 13;
     /** A line: the node's own icon (an item, as on the map) and its name. */
     private static final int ROW_H = 20;
     /** The window's header: the shelf's sign, name and count. */
@@ -51,24 +54,29 @@ final class StoryLibrary {
     private static final int MAX_W = 420;
     private static final int PAD = 6;
 
-    /** A shelf: its sign, its name, the kinds it holds (made by its "+ New"). */
+    /**
+     * A shelf: its sign, its name, its group on the strip (none for "Everything", alone at the top), the kinds it holds
+     * (made by its "+ New"). A group's shelves follow each other.
+     */
     enum Shelf {
-        ALL("★", "library.shelf.all"),
-        CAST("🧑", "library.shelf.cast"),
-        DIALOGUES("💬", "library.shelf.dialogues"),
-        LOOSE("⚡", "library.shelf.loose"),
-        MARKERS("📍", "library.shelf.markers"),
-        SCENES("🎬", "library.shelf.scenes"),
-        CODEX("📚", "library.shelf.codex"),
-        DOCUMENTS("📖", "library.shelf.documents"),
-        SCRIPTS("⚙", "library.shelf.scripts");
+        ALL("★", "library.shelf.all", null),
+        CAST("🧑", "library.shelf.cast", "library.group.story"),
+        DIALOGUES("💬", "library.shelf.dialogues", "library.group.story"),
+        LOOSE("⚡", "library.shelf.loose", "library.group.story"),
+        MARKERS("📍", "library.shelf.markers", "library.group.story"),
+        SCENES("🎬", "library.shelf.scenes", "library.group.texts"),
+        CODEX("📚", "library.shelf.codex", "library.group.texts"),
+        DOCUMENTS("📖", "library.shelf.documents", "library.group.texts"),
+        SCRIPTS("⚙", "library.shelf.scripts", "library.group.logic");
 
         final String sign;
         final String label;
+        final @Nullable String group;
 
-        Shelf(String sign, String label) {
+        Shelf(String sign, String label, @Nullable String group) {
             this.sign = sign;
             this.label = label;
+            this.group = group;
         }
 
         List<ResourceLocation> kinds() {
@@ -440,7 +448,7 @@ final class StoryLibrary {
         int right = screen.canvasRight();
         // The sky the map stands on, so the library is the same desk; the shelves a strip as the chapters' is.
         view.drawSky(screen, graphics, 0, top, right, screen.height);
-        graphics.fill(0, top, SHELF_W, screen.height, DevUi.PANEL);
+        DevUi.field(graphics, 0, top, SHELF_W, screen.height - top);
         DevUi.vertical(graphics, SHELF_W, top, screen.height, DevUi.PANEL_EDGE);
         boolean busy = screen.menuOpen() || screen.modalOpen();
         renderShelves(screen, graphics, mouseX, mouseY, busy);
@@ -450,18 +458,19 @@ final class StoryLibrary {
         int winW = winWidth(screen);
         int winTop = winTop();
         int winBottom = winTop + winHeight(screen);
-        graphics.fill(winLeft - 1, winTop - 1, winLeft + winW + 1, winBottom + 1, DevUi.PANEL_EDGE);
-        graphics.fill(winLeft, winTop, winLeft + winW, winBottom, DevUi.PANEL);
+        DevUi.window(graphics, winLeft, winTop, winW, winBottom - winTop);
+        // Its header, as a quest page's: the dark band over a bronze line, the shelf's sign and name in gold on it.
+        DevUi.header(graphics, winLeft, winTop, winW, HEADER - 1);
         String sign = DevIcons.split(shelf.sign).icon();
         if (sign != null) {
-            DevIcons.draw(graphics, sign, winLeft + PAD, winTop + 6, DevUi.ACCENT);
+            DevIcons.draw(graphics, sign, winLeft + PAD, winTop + 4, DevUi.ACCENT);
         }
         String count = String.valueOf(counts.getOrDefault(shelf, 0));
         int countW = font.width(count);
         int nameX = winLeft + PAD + DevIcons.SIZE + DevIcons.GAP;
-        screen.drawCut(graphics, DevUi.str(shelf.label), nameX, winTop + 8, winLeft + winW - PAD - countW - 6 - nameX, DevUi.ACCENT);
-        graphics.drawString(font, count, winLeft + winW - PAD - countW, winTop + 8, DevUi.MUTED, false);
-        DevUi.horizontal(graphics, winLeft + PAD, winLeft + winW - PAD, winTop + HEADER - 2, DevUi.PANEL_EDGE);
+        int countX = winLeft + winW - PAD - countW;
+        screen.drawCut(graphics, DevUi.str(shelf.label), nameX, winTop + 5, countX - 6 - nameX, DevUi.ACCENT);
+        graphics.drawString(font, count, countX, winTop + 5, DevUi.LABEL, false);
 
         int listTop = listTop();
         int listLeft = listLeft(screen);
@@ -529,28 +538,70 @@ final class StoryLibrary {
         screen.drawCut(graphics, DevUi.str("library.footer"), winLeft + PAD, winBottom - FOOTER_H + 3, winW - 2 * PAD, DevUi.HINT);
     }
 
-    /** The shelves on the left, each with how many it holds; the open one lit. */
+    /**
+     * Where the shelf's row stands on the strip: "Everything" alone at the top, then each group under its heading,
+     * with room above it.
+     */
+    private int shelfY(Shelf target) {
+        int y = top() + 6;
+        String group = null;
+        for (Shelf each : Shelf.values()) {
+            if (each.group != null && !each.group.equals(group)) {
+                y += GROUP_GAP + HEADING_H;
+            }
+            group = each.group;
+            if (each == target) {
+                break;
+            }
+            y += SHELF_H;
+        }
+        return y;
+    }
+
+    /**
+     * The shelves on the left, each with how many it holds, grouped under quiet headings (a grey word and a line, as a
+     * form's labels are). The open one: a gold mark at its left and a soft band; under the pointer a softer band.
+     */
     private void renderShelves(DevModeScreen screen, GuiGraphics graphics, int mouseX, int mouseY, boolean busy) {
         Font font = screen.font();
         int x = 4;
         int w = SHELF_W - 8;
-        int y = top() + 6;
+        String group = null;
         for (Shelf each : Shelf.values()) {
+            int y = shelfY(each);
+            if (each.group != null && !each.group.equals(group)) {
+                String heading = DevUi.str(each.group);
+                int headingY = y - HEADING_H + 1;
+                graphics.drawString(font, heading, x + 4, headingY, DevUi.HINT, false);
+                int lineX = x + 4 + font.width(heading) + 4;
+                if (lineX < x + w) {
+                    graphics.fill(lineX, headingY + 4, x + w, headingY + 5, DevUi.PANEL_GLINT);
+                }
+            }
+            group = each.group;
             boolean lit = each == shelf;
-            boolean hover = !busy && DevUi.inside(mouseX, mouseY, x, y, w, SHELF_H);
-            if (lit || hover) {
-                graphics.fill(x, y, x + w, y + SHELF_H, lit ? DevUi.ROW_SELECTED : DevUi.ROW_HOVER);
+            boolean hover = !busy && !lit && DevUi.inside(mouseX, mouseY, x, y, w, SHELF_H);
+            if (lit) {
+                graphics.fill(x, y, x + w, y + SHELF_H, DevUi.ROW_HOVER);
+                graphics.fill(x, y, x + 2, y + SHELF_H, DevUi.ACCENT);
+            } else if (hover) {
+                graphics.fill(x, y, x + w, y + SHELF_H, DevUi.PANEL_GLINT);
             }
             int color = lit ? DevUi.ACCENT : hover ? DevUi.TEXT : DevUi.LABEL;
+            int count = counts.getOrDefault(each, 0);
+            String number = String.valueOf(count);
+            int countW = font.width(number);
+            int iconY = y + (SHELF_H - DevIcons.SIZE) / 2;
+            int textY = y + (SHELF_H - 7) / 2;
             String icon = DevIcons.split(each.sign).icon();
             if (icon != null) {
-                DevIcons.draw(graphics, icon, x + 3, y + 2, color);
+                DevIcons.draw(graphics, icon, x + 7, iconY, lit ? DevUi.ACCENT : hover ? DevUi.LABEL : DevUi.MUTED);
             }
-            String count = String.valueOf(counts.getOrDefault(each, 0));
-            int countW = font.width(count);
-            screen.drawCut(graphics, DevUi.str(each.label), x + 3 + DevIcons.SIZE + DevIcons.GAP, y + 4, w - 10 - DevIcons.SIZE - countW - 6, color);
-            graphics.drawString(font, count, x + w - 4 - countW, y + 4, DevUi.MUTED, false);
-            y += SHELF_H;
+            int textX = x + 7 + DevIcons.SIZE + DevIcons.GAP + 1;
+            int countX = x + w - 5 - countW;
+            screen.drawCut(graphics, DevUi.str(each.label), textX, textY, countX - 6 - textX, color);
+            // How many: quiet beside the name, gone dim on an empty shelf.
+            graphics.drawString(font, number, countX, textY, lit ? DevUi.LABEL : count == 0 ? DevUi.HINT : DevUi.MUTED, false);
         }
     }
 
@@ -561,11 +612,14 @@ final class StoryLibrary {
             return false;
         }
         if (mouseX < SHELF_W) {
-            int index = (int) ((mouseY - top() - 6) / SHELF_H);
-            if (mouseY >= top() + 6 && index >= 0 && index < Shelf.values().length) {
-                shelf = Shelf.values()[index];
-                glide.reset();
-                screen.rebuild();
+            for (Shelf each : Shelf.values()) {
+                int y = shelfY(each);
+                if (mouseY >= y && mouseY < y + SHELF_H) {
+                    shelf = each;
+                    glide.reset();
+                    screen.rebuild();
+                    break;
+                }
             }
             return true;
         }
@@ -644,12 +698,6 @@ final class StoryLibrary {
         }
         if (key.type().equals(ClientDevStore.TYPE_QUEST)) {
             items.add(MenuItem.of(Component.literal("🔎 ").append(DevUi.text("menu.inside_quest")), () -> screen.openQuest(key.id())));
-        }
-        if (StoryView.allLinksShown()) {
-            items.add(MenuItem.of(Component.literal("🕸 ").append(DevUi.text("menu.show_links")), () -> {
-                close();
-                view.reveal(screen, StoryView.Tab.ALL, key);
-            }));
         }
         // What can be made from it: made here, the new node picked.
         items.addAll(view.linkItems(screen, key));

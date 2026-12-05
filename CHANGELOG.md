@@ -113,13 +113,18 @@
   one), its own trigger, or another quest before it. A double click on a dialogue or scene opens its editor; a right
   click takes a node off its stage, or removes a link written between two quests. Problems in the quest or its nodes
   are shown at the top of the page.
-- The top bar has "+" for a new quest, and quests on the map show their names at a normal zoom.
+- A new quest grows from the map: double-click an empty place, drag a quest's ● port, or click "+ Quest after this
+  one" on its page. An empty chapter shows a faded quest with a "+" in the middle. Quests on the map show their names
+  at a normal zoom.
 - The search became the 📚 library, a workspace of its own: one button in the middle of the top bar switches between
   the quest map and the library (Ctrl+F). Shelves for characters (each with the dialogues and phrases it speaks), dialogues
   (with who speaks them), story events outside quests, markers, scenes, Codex, documents and scripts; the picked line's
   form on the right, as on the map. A double click opens a dialogue's graph, a scene's camera or a quest's page;
   "+ New" makes a definition of the shelf's kind and stays in the library with its form open.
-- "Show all links" is gone from the top bar; it is a debugging view now, with `-Dstorybound.allLinks=true`.
+- "Show all links" is gone: the map, the quest page and the library show what it did.
+- A new look for the editor. Nodes are drawn as in FTB Quests, a soft light inside a thin ring. Windows have a thin
+  bronze edge, a dark header and a shadow; the top bar is dark, with one line under it. Buttons get a step
+  lighter under the mouse. The library's shelves are grouped under "Story", "Texts and scenes" and "Logic".
 - Until you open your first quest, a line at the bottom of the map says how it works.
 - Fixed: in the editor at a large GUI scale, the top bar's words ran under the button in its middle; they are cut to fit
   now and show whole on hover.

@@ -7,17 +7,16 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The canvases' node shapes: a diamond, a circle, a hexagon, a square with rounded corners and a map pin (a round head,
- * its point down), smooth, each a texture of its fill, its one-pixel ring and its glow, white, tinted here
- * ({@code textures/gui/dev/node/<shape>_<radius>_*.png}, 4 texels a GUI pixel, linear filtering, so they stay smooth at
- * every zoom). A shape is centred on a pixel's middle; links are thin textured lines. The geometry here
- * ({@link #distance}) is the textures' own.
+ * The canvases' node shapes, drawn as FTB Quests draws its quests ({@link #draw}): a diamond, a circle, a hexagon, a
+ * square with rounded corners and a map pin (a round head, its point down), smooth, each a texture of its back (a
+ * radial light), its thin ring and its plain area, white, tinted here
+ * ({@code textures/gui/dev/node/<shape>_<radius>_*.png}, 4 texels a GUI pixel, linear filtering, so they stay smooth
+ * at every zoom). A shape is centred on a pixel's middle;
+ * links are thin textured lines. The geometry here ({@link #distance}) is the textures' own.
  */
 final class NodeShapes {
     enum Shape { DIAMOND, CIRCLE, HEXAGON, SQUARE, PIN }
 
-    /** GUI pixels round a shape in its textures, for its glow. */
-    private static final int PAD = 5;
     /**
      * How many times larger than their textures' names the shapes are drawn, the items in them too. The textures are
      * four times finer than a pixel, so twice as large stays sharp.
@@ -31,8 +30,8 @@ final class NodeShapes {
     private NodeShapes() {}
 
     /**
-     * How far {@code x, y} (from the shape's centre) is outside its edge, in GUI pixels; negative inside. The same
-     * formulas drew the textures.
+     * How far {@code x, y} (from the shape's centre) is outside its edge, negative inside, in the units of {@code r}.
+     * The same formulas drew the textures.
      */
     static double distance(Shape shape, int r, double x, double y) {
         return switch (shape) {
@@ -81,23 +80,29 @@ final class NodeShapes {
         return distance(shape, r, x, y) <= 0;
     }
 
-    /** How far up a pin's icon sits from its centre: in the middle of its head. */
-    static int iconLift(Shape shape, int r) {
-        return shape == Shape.PIN ? Math.round(r * 0.15f) : 0;
+    /**
+     * How far up a pin's item sits from its centre, in the middle of its head; {@code n} is its radius before
+     * scaling.
+     */
+    static int iconLift(Shape shape, int n) {
+        return shape == Shape.PIN ? Math.round(n * 0.15f) : 0;
     }
 
-    /** Draws the shape centred on the pixel {@code cx, cy}: its glow ({@code glow}, ARGB; 0 none), its fill and its ring. */
-    static void draw(GuiGraphics graphics, Shape shape, int r, int cx, int cy, int glow, int fill, int ring) {
+    /** GUI pixels round a shape in its textures. */
+    private static final int PAD = 5;
+
+    /**
+     * Draws the shape centred on the pixel {@code cx, cy}, as FTB Quests draws a quest: its back, a radial light that
+     * is {@code back} in the middle and darker toward the edge, and its thin ring in {@code ring}.
+     */
+    static void draw(GuiGraphics graphics, Shape shape, int r, int cx, int cy, int back, int ring) {
         String name = name(shape, r);
         int pad = PAD * SCALE;
         int size = 2 * (r + pad) + 1;
         int x = cx - r - pad;
         int y = cy - r - pad;
         RenderSystem.enableBlend();
-        if (glow != 0) {
-            tinted(graphics, Storybound.id(name + "glow.png"), x, y, size, size, glow);
-        }
-        tinted(graphics, Storybound.id(name + "fill.png"), x, y, size, size, fill);
+        tinted(graphics, Storybound.id(name + "back.png"), x, y, size, size, back);
         tinted(graphics, Storybound.id(name + "ring.png"), x, y, size, size, ring);
         graphics.setColor(1, 1, 1, 1);
         RenderSystem.disableBlend();

@@ -22,9 +22,7 @@ import org.lwjgl.glfw.GLFW;
  * the quests of the open chapter as icons, a line from each to the quests it leads to ({@link StoryFlow}). A click on a
  * quest opens its page over the map ({@link QuestWindow}); everything that is not a quest is inside a quest or in the
  * library, a workspace of its own beside the map ({@link StoryLibrary}, switched to in the top bar's middle). Hovering
- * a quest lights its lines and dims the rest. "Show all links"
- * ({@link Tab#ALL}, a debugging view) shows every definition as a card with every link as an arrow. On both, Shift
- * selects several cards; dragging from a card's port to another card writes the link into the first one's JSON
+ * a quest lights its lines and dims the rest. Shift selects several cards; dragging from a card's port to another card writes the link into the first one's JSON
  * ({@link StoryEdits#link}).
  * <p>
  * One layer of the story editor, split by topic, each seeing the ones below it; the rest of the editor uses StoryView:
@@ -86,7 +84,7 @@ final class StoryView extends StoryDrawing {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return false;
         }
-        if (tab == Tab.STORY && cards.isEmpty() && onFirstQuest(worldX, worldY)) {
+        if (cards.isEmpty() && onFirstQuest(worldX, worldY)) {
             // An empty chapter's "+": the first quest where it stands, centred on the origin.
             menuWorldX = -NODE_W / 2;
             menuWorldY = -NODE_H / 2;
@@ -116,7 +114,7 @@ final class StoryView extends StoryDrawing {
             return true;
         }
         long now = System.currentTimeMillis();
-        if (tab == Tab.STORY && now - emptyClickTime < DOUBLE_CLICK_MS && Math.abs(mouseX - emptyClickX) < 4 && Math.abs(mouseY - emptyClickY) < 4) {
+        if (now - emptyClickTime < DOUBLE_CLICK_MS && Math.abs(mouseX - emptyClickX) < 4 && Math.abs(mouseY - emptyClickY) < 4) {
             // A double click on an empty place: a quest there, centred where it was clicked; after the selected quest.
             emptyClickTime = 0;
             int[] at = {(int) Math.round(worldX) - NODE_W / 2, (int) Math.round(worldY) - NODE_H / 2};
@@ -204,7 +202,7 @@ final class StoryView extends StoryDrawing {
         }
         if (clicked == null) {
             // The map makes its own nodes, quests; what they use is made from a quest's menu or the search's "+".
-            return templateMenu(screen, tab == Tab.STORY ? Set.of(ClientDevStore.TYPE_QUEST) : null, true);
+            return templateMenu(screen, Set.of(ClientDevStore.TYPE_QUEST), true);
         }
         NodeKey target = clicked.key();
         select(screen, target);
@@ -212,24 +210,16 @@ final class StoryView extends StoryDrawing {
         String path = target.id().getPath();
         items.add(MenuItem.danger(Component.literal("🗑 ").append(DevUi.text("menu.delete", path)), () -> deleteSelection(screen)));
         items.add(MenuItem.of(Component.literal("📋 ").append(DevUi.text("menu.duplicate", path)), () -> duplicate(screen, target)));
-        if (tab == Tab.STORY) {
-            if (allLinksShown()) {
-                items.add(MenuItem.of(Component.literal("🕸 ").append(DevUi.text("menu.show_links")), () -> reveal(screen, Tab.ALL, target)));
+        if (!Chapters.hidden(storyChapter)) {
+            ResourceLocation open = storyChapter;
+            items.add(MenuItem.of(Component.literal("📤 ").append(DevUi.text("menu.out_of_chapter")), () -> setInChapter(screen, open, target, false)));
+        }
+        for (Map.Entry<ResourceLocation, JsonObject> entry : Chapters.sorted()) {
+            if (!entry.getKey().equals(storyChapter) && !Chapters.positions(entry.getValue()).containsKey(target)) {
+                ResourceLocation id = entry.getKey();
+                items.add(MenuItem.of(Component.literal("📁 ").append(DevUi.text("menu.to_chapter", chapterName(id))),
+                        () -> setInChapter(screen, id, target, true)));
             }
-            if (!Chapters.hidden(storyChapter)) {
-                ResourceLocation open = storyChapter;
-                items.add(MenuItem.of(Component.literal("📤 ").append(DevUi.text("menu.out_of_chapter")), () -> setInChapter(screen, open, target, false)));
-            }
-            for (Map.Entry<ResourceLocation, JsonObject> entry : Chapters.sorted()) {
-                if (!entry.getKey().equals(storyChapter) && !Chapters.positions(entry.getValue()).containsKey(target)) {
-                    ResourceLocation id = entry.getKey();
-                    items.add(MenuItem.of(Component.literal("📁 ").append(DevUi.text("menu.to_chapter", chapterName(id))),
-                            () -> setInChapter(screen, id, target, true)));
-                }
-            }
-        } else if (target.type().equals(ClientDevStore.TYPE_QUEST)) {
-            items.add(MenuItem.of(Component.literal("📜 ").append(DevUi.text("menu.show_on_map")), () -> reveal(screen, Tab.STORY, target)));
-            items.add(MenuItem.of(Component.literal("🔎 ").append(DevUi.text("menu.inside_quest")), () -> screen.openQuest(target.id())));
         }
         if (target.type().equals(ClientDevStore.TYPE_DIALOGUE)) {
             items.add(MenuItem.of(Component.literal("⤢ ").append(DevUi.text("menu.open_dialogue")), () -> screen.openDialogue(target.id())));
@@ -451,7 +441,7 @@ final class StoryView extends StoryDrawing {
                 saveChapter();
                 ResourceLocation moved = chapter();
                 screen.remember(DevUi.str("history.move", after.size()), () -> moveBack(moved, before), () -> moveBack(moved, after));
-            } else if (tab == Tab.STORY && released.type().equals(ClientDevStore.TYPE_QUEST) && selection.size() <= 1 && !Screen.hasShiftDown()) {
+            } else if (released.type().equals(ClientDevStore.TYPE_QUEST) && selection.size() <= 1 && !Screen.hasShiftDown()) {
                 // A quest clicked, not moved: its window over the map, as a quest book opens one.
                 questWindow.open(released);
                 screen.rebuild();
@@ -481,7 +471,7 @@ final class StoryView extends StoryDrawing {
 
     @Override
     boolean scrollSidePanel(DevModeScreen screen, double mouseX, double mouseY, double amount) {
-        return tab == Tab.STORY && !library.isOpen() && panel.scroll(screen, mouseX, mouseY, amount);
+        return !library.isOpen() && panel.scroll(screen, mouseX, mouseY, amount);
     }
 
     @Override

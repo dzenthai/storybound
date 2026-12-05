@@ -26,6 +26,10 @@ import org.lwjgl.opengl.GL14;
  * ({@link #shuffle}).
  */
 final class DevBackground {
+    /** Whether the sky is drawn; when not, the canvas is the panels' plain charcoal ({@link #GROUND}). */
+    static final boolean SKY_SHOWN = true;
+    /** The canvas's plain ground: the panels' charcoal, the two parted by bronze lines. */
+    static final int GROUND = 0xFF1A140F;
     /** How far the sky moves for the canvas's movement (the canvas keeps the sum, see {@code GraphView}). */
     static final double PARALLAX = 0.5;
     /** The light kept: 45%. */
@@ -57,6 +61,10 @@ final class DevBackground {
      */
     static void draw(GuiGraphics graphics, int left, int top, int right, int bottom, int screenWidth, int screenHeight,
                      double skyX, double skyY) {
+        if (!SKY_SHOWN) {
+            graphics.fill(left, top, right, bottom, GROUND);
+            return;
+        }
         Optional<Sky> made = MADE.computeIfAbsent(SKIES.get(current), DevBackground::make);
         if (made.isEmpty() || right <= left || bottom <= top) {
             return;

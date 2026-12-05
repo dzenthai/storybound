@@ -170,7 +170,7 @@ abstract class FormNpc extends FormEntities {
             host.changed();
         }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text("npc.rule.tooltip")));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /**
@@ -198,7 +198,7 @@ abstract class FormNpc extends FormEntities {
             host.changed();
         }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text("npc.count.tooltip")));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /** Whether the NPC is "one, picked by the mod": dynamic, with {@code one}. */
@@ -459,6 +459,6 @@ abstract class FormNpc extends FormEntities {
             screen.rebuild();
         }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text("relationship.tooltip", RelationshipScales.of(npc).toString())));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 }

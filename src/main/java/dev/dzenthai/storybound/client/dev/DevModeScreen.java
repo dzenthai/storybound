@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -177,6 +178,18 @@ public class DevModeScreen extends Screen implements Catalog.Host {
     }
 
     // --- services for the views
+
+    /**
+     * Draws a text field's box in the editor's colours ({@link DevUi#input}) while the editor is the open screen, for
+     * Minecraft's own text field ({@code EditBoxMixin}). False elsewhere: the field keeps Minecraft's look.
+     */
+    public static boolean drawField(GuiGraphics graphics, int x, int y, int width, int height, boolean active, boolean lit) {
+        if (!(Minecraft.getInstance().screen instanceof DevModeScreen)) {
+            return false;
+        }
+        DevUi.input(graphics, x, y, width, height, active, lit);
+        return true;
+    }
 
     /** Adds a widget; a Minecraft button becomes the editor's own, flat with its icon ({@link DevButton}). */
     @Override
@@ -349,13 +362,9 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         status(DevUi.text("status.back_to_story"), DevUi.NEUTRAL);
     }
 
-    /** Shows a node that is no quest: selected on the map, its form open (on "All links" while debugging). */
-    void revealAmongLinks(NodeKey key) {
-        if (StoryView.allLinksShown()) {
-            STORY.reveal(this, StoryView.Tab.ALL, key);
-        } else {
-            STORY.revealAnywhere(this, key);
-        }
+    /** Shows a node that is no quest: selected on the map, its form open. */
+    void revealOnMap(NodeKey key) {
+        STORY.revealAnywhere(this, key);
     }
 
     void openDialogue(ResourceLocation dialogue) {
@@ -500,7 +509,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
     private int topButton(Component label, Component tooltip, boolean active, int x, Runnable action) {
         // Odd sizes, so a 9-pixel icon sits exactly in the middle.
         int w = DevButton.oddWidth(font, label);
-        Button button = Button.builder(label, b -> action.run()).tooltip(Tooltip.create(tooltip)).bounds(x, 3, w, 19).build();
+        Button button = Button.builder(label, b -> action.run()).tooltip(Tooltip.create(tooltip)).bounds(x, DevUi.TOP_BUTTON_Y, w, 19).build();
         button.active = active;
         add(button);
         return x + w + 2;
@@ -512,7 +521,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         // middle stands apart from them, and the words go between.
         List<Button> buttons = new java.util.ArrayList<>();
         for (GuiEventListener child : children()) {
-            if (child instanceof Button button && button.getY() == 3) {
+            if (child instanceof Button button && button.getY() == DevUi.TOP_BUTTON_Y) {
                 buttons.add(button);
             }
         }
@@ -529,33 +538,50 @@ public class DevModeScreen extends Screen implements Catalog.Host {
 
     private void renderTopBar(GuiGraphics graphics) {
         GraphView view = view();
-        graphics.fill(0, 0, width, DevUi.TOP_BAR_H, DevUi.BAR);
-        graphics.fill(0, DevUi.TOP_BAR_H - 1, width, DevUi.TOP_BAR_H, DevUi.PANEL_EDGE);
+        DevUi.bar(graphics, 0, 0, width, DevUi.TOP_BAR_H);
         int x = topBarTextX();
         // The words stop before the next button, cut to fit (whole on hover).
         int limit = topBarRightButtons() - 8;
         if (!view.title().getString().isEmpty() && limit - x > 20) {
-            drawCut(graphics, view.title().getString(), x, 8, limit - x, DevUi.ACCENT);
+            drawCut(graphics, view.title().getString(), x, BAR_TEXT_Y, limit - x, DevUi.ACCENT);
             x += font.width(view.title()) + 12;
         }
         // Writing in the source language needs no word; a translation says how much is left.
         if (!ClientDevStore.activeLanguage().equalsIgnoreCase(ClientDevStore.sourceLanguage()) && limit - x > 20) {
             int missing = view.untranslated();
             Component language = missing == 0 ? DevUi.text("language.complete") : DevUi.text("language.missing", missing);
-            drawCut(graphics, language.getString(), x, 8, limit - x, missing == 0 ? DevUi.GOOD : DevUi.WARN);
-            x += font.width(language) + 12;
+            x += barLabel(graphics, language.getString(), x, limit - x, missing == 0 ? DevUi.GOOD : DevUi.WARN) + 12;
         }
         int right = view.showsIssues() ? issuesX() - 10 : topBarRightButtons() - 8;
         if (view.showsIssues()) {
             List<String> issues = ClientDevStore.issues();
-            graphics.drawString(font, issuesLabel(), issuesX(), 8, issues.isEmpty() ? DevUi.GOOD : DevUi.BAD, false);
+            barLabel(graphics, issuesLabel().getString(), issuesX(), width - issuesX(), issues.isEmpty() ? DevUi.GOOD : DevUi.BAD);
         }
         // What was just done shows a few seconds, then the bar is quiet again.
         boolean fresh = !statusText.getString().isEmpty() && Util.getMillis() - statusAt < STATUS_MILLIS;
         if (fresh && right - x > 20) {
-            drawCut(graphics, statusText.getString(), x, 8, right - x, statusColor);
+            barLabel(graphics, statusText.getString(), x, right - x, statusColor);
         }
     }
+
+    /**
+     * Words in the top bar, cut to fit {@code width}: a glyph they begin with ('✓ All translated') drawn as the
+     * editor's pixel icon ({@link DevIcons}), as on its buttons. Returns how wide they are whole.
+     */
+    private int barLabel(GuiGraphics graphics, String label, int x, int width, int color) {
+        DevIcons.Split split = DevIcons.split(label);
+        int iconW = 0;
+        if (split.icon() != null) {
+            // In the middle of the band above its line, as the words are.
+            DevIcons.draw(graphics, split.icon(), x, (DevUi.TOP_BAR_H - 1 - DevIcons.SIZE) / 2, color);
+            iconW = DevIcons.SIZE + (split.text().isEmpty() ? 0 : DevIcons.GAP);
+        }
+        drawCut(graphics, split.text(), x + iconW, BAR_TEXT_Y, width - iconW, color);
+        return iconW + font.width(split.text());
+    }
+
+    /** Where the top bar's words stand: in the middle of the band above its line. */
+    private static final int BAR_TEXT_Y = (DevUi.TOP_BAR_H - 1 - 7) / 2;
 
     /** How long a status line stays in the top bar. */
     private static final long STATUS_MILLIS = 6000;
@@ -566,7 +592,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         int left = topBarTextX();
         int x = Integer.MAX_VALUE;
         for (GuiEventListener child : children()) {
-            if (child instanceof Button button && button.getY() == 3 && button.getX() >= left) {
+            if (child instanceof Button button && button.getY() == DevUi.TOP_BUTTON_Y && button.getX() >= left) {
                 x = Math.min(x, button.getX());
             }
         }
@@ -579,7 +605,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
     }
 
     private int issuesX() {
-        return width - font.width(issuesLabel()) - 10;
+        return width - DevIcons.width(font, issuesLabel().getString()) - 10;
     }
 
     private void renderIssuesTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -826,9 +852,8 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         int left = languageLeft();
         int top = languageTop();
         graphics.fill(0, 0, width, height, 0x88000000);
-        graphics.fill(left - 1, top - 1, left + LANGUAGE_W + 1, top + LANGUAGE_H + 1, DevUi.PANEL_EDGE);
-        graphics.fill(left, top, left + LANGUAGE_W, top + LANGUAGE_H, DevUi.PANEL);
-        graphics.fill(left, top, left + LANGUAGE_W, top + 24, DevUi.ROW_HOVER);
+        DevUi.window(graphics, left, top, LANGUAGE_W, LANGUAGE_H);
+        DevUi.header(graphics, left, top, LANGUAGE_W, 24);
         graphics.drawString(font, DevUi.text("namespace.title"), left + 8, top + 8, DevUi.ACCENT, false);
         if (namespaceMoveFrom != null) {
             List<FormattedCharSequence> lines = font.split(DevUi.text("namespace.move_question", namespaceMoveFrom, namespaceMoveCount, ClientDevStore.namespace()), LANGUAGE_W - 32);
@@ -977,8 +1002,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         int height = menu.size() * MENU_ITEM_H + 6;
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 300);
-        graphics.fill(left - 1, top - 1, left + MENU_W + 1, top + height + 1, DevUi.CARD_EDGE);
-        graphics.fill(left, top, left + MENU_W, top + height, DevUi.BAR);
+        DevUi.window(graphics, left, top, MENU_W, height);
         // Words in one column: a line without an icon is indented as if it had one, when others do.
         boolean icons = menu.stream().anyMatch(item -> DevIcons.split(item.label().getString()).icon() != null);
         for (int i = 0; i < menu.size(); i++) {

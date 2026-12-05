@@ -26,6 +26,8 @@ lines need. The page tells the quest the way the player plays it, and the form o
   it gives;
 - **When it is done**: the reward, what runs after it, and the quest that comes next.
 
+![A quest's page over the map: who gives it, its stages with their events, talks and markers, and the quest after it; the quest's form on the right](images/quest-page.png)
+
 Click any line and the right side shows what you can change in it. Clicking the quest's name opens its own settings,
 a stage opens that stage, and "Reward" opens the reward. A dialogue, an event or a marker opens its own form, and
 another quest opens its page. The line you clicked stays lit, so you can see what the right side is showing. The

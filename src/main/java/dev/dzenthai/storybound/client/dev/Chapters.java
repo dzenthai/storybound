@@ -12,12 +12,11 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Chapters of the story map ({@code <story>/chapters/}): their order and where each quest sits. Two hidden
- * chapters, in the story's namespace, keep the places of the views that show everything: the map's "All quests" ({@code __quests__})
- * and the "All links" canvas ({@code __overview__}).
+ * Chapters of the story map ({@code <story>/chapters/}): their order and where each quest sits. A hidden chapter in
+ * the story's namespace keeps the places of the map's "All quests" ({@code __quests__}); a {@code __overview__} file
+ * (the places of a view of every link older versions had) is hidden too.
  */
 final class Chapters {
-    static ResourceLocation overview() { return hiddenId("__overview__"); }
     static ResourceLocation quests() { return hiddenId("__quests__"); }
 
     private static ResourceLocation hiddenId(String path) {

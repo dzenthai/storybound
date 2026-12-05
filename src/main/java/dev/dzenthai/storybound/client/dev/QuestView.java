@@ -373,7 +373,7 @@ final class QuestView extends GraphView {
             screen.openQuest(key.id());
         } else {
             screen.closeQuest();
-            screen.revealAmongLinks(key);
+            screen.revealOnMap(key);
         }
     }
 

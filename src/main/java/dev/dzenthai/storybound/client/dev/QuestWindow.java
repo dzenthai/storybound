@@ -457,23 +457,21 @@ final class QuestWindow {
         graphics.pose().translate(0, 0, DEPTH);
         // The map dims behind the page as a quest book's does (its shade); the inspector beside it stays as it is.
         graphics.fill(view.canvasLeft(), DevUi.TOP_BAR_H, screen.canvasRight(), screen.height, DIM);
-        graphics.fill(left - 1, top - 1, left + w + 1, top + h + 1, DevUi.PANEL_EDGE);
-        graphics.fill(left, top, left + w, top + h, DevUi.PANEL);
+        DevUi.window(graphics, left, top, w, h);
 
-        // The header: the quest itself (its own form on the right), and ✕.
+        // The header: the top bar's dark band over a bronze line, the quest's icon and name in gold on it; a click on
+        // it is the quest itself (its own form on the right), its name light gold under the mouse or while its form
+        // is open. ✕ in gold on the band.
         boolean headerHover = idle && onHeader(screen, mouseX, mouseY);
-        if (focus.equals(QUEST) || headerHover) {
-            graphics.fill(left + 2, top + 2, left + w - 22, top + HEADER - 4, focus.equals(QUEST) ? DevUi.ROW_SELECTED : DevUi.ROW_HOVER);
-        }
+        DevUi.header(graphics, left, top, w, HEADER - 1);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, -140);
-        graphics.renderItem(icon, left + PAD - 2, top + 4);
+        graphics.renderItem(icon, left + PAD - 2, top + 3);
         graphics.pose().popPose();
-        screen.drawCut(graphics, title, left + PAD + 18, top + 9, w - PAD - 18 - 28, focus.equals(QUEST) ? DevUi.TEXT : DevUi.ACCENT);
+        int titleColor = focus.equals(QUEST) || headerHover ? StoryCards.GOLD_LIGHT : DevUi.ACCENT;
+        screen.drawCut(graphics, title, left + PAD + 18, top + 7, w - PAD - 18 - 28, titleColor);
         boolean closeHover = idle && onClose(screen, mouseX, mouseY);
-        DevUi.frame(graphics, left + w - 20, top + 5, 16, 14, closeHover ? DevUi.ACCENT : DevUi.CARD_EDGE);
-        graphics.drawString(font, "✕", left + w - 15, top + 8, closeHover ? DevUi.ACCENT : DevUi.LABEL, false);
-        DevUi.horizontal(graphics, left + PAD, left + w - PAD, top + HEADER - 3, DevUi.PANEL_EDGE);
+        graphics.drawString(font, "✕", left + w - 15, top + 7, closeHover ? StoryCards.GOLD_GLINT : DevUi.ACCENT, false);
 
         int bodyTop = bodyTop(screen);
         int bodyBottom = bodyBottom(screen);
@@ -512,8 +510,14 @@ final class QuestWindow {
             if (row.kind() == Kind.STAGE && row.stagePlus()) {
                 boolean onPlus = i == hovered && mouseX >= plusX(screen);
                 int px = plusX(screen);
-                DevUi.frame(graphics, px, y, PLUS, PLUS - 1, onPlus ? DevUi.ACCENT : DevUi.CARD_EDGE);
-                graphics.drawString(font, "+", px + 3, y + 1, onPlus ? DevUi.ACCENT : DevUi.LABEL, false);
+                // A small plate, as the buttons, square and odd-sided, the "+" drawn in its exact middle (the font's
+                // glyph sits a pixel high in any box).
+                int py = y - 1;
+                DevUi.plate(graphics, px, py, PLUS, PLUS, true, onPlus);
+                int cross = onPlus ? DevUi.WARN : DevUi.LABEL;
+                int mid = PLUS / 2;
+                graphics.fill(px + mid - 2, py + mid, px + mid + 3, py + mid + 1, cross);
+                graphics.fill(px + mid, py + mid - 2, px + mid + 1, py + mid + 3, cross);
                 if (onPlus) {
                     plusTip = DevUi.text("window.plus.tooltip");
                 }

@@ -80,10 +80,6 @@ public final class DevModePreview {
         if (ticks == 120) capture(minecraft, "dev-canvas-100-selected.png");
         if (ticks == 125) select(minecraft, null);
         if (ticks == 140) capture(minecraft, "dev-canvas-100.png");
-        // "Show all links" (a debugging view): every node, every link.
-        if (ticks == 145) allLinks(minecraft);
-        if (ticks == 150) frame(minecraft);
-        if (ticks == 170) capture(minecraft, "dev-all-links.png");
         // A chapter of its own: its number and name over the map.
         if (ticks == 370) camera(minecraft, dev.dzenthai.storybound.client.dev.DevPreviewCamera::showFirstChapter);
         if (ticks == 375) frame(minecraft);
@@ -163,17 +159,6 @@ public final class DevModePreview {
         }
         try {
             dev.dzenthai.storybound.client.dev.DevPreviewCamera.frameStory(screen);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Cannot reach the story canvas", e);
-        }
-    }
-
-    private static void allLinks(Minecraft minecraft) {
-        if (!(minecraft.screen instanceof DevModeScreen screen)) {
-            throw new IllegalStateException("The dev mode is not open");
-        }
-        try {
-            dev.dzenthai.storybound.client.dev.DevPreviewCamera.showAllLinks(screen);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot reach the story canvas", e);
         }

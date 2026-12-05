@@ -127,9 +127,13 @@ final class StoryPanel {
             }
             // One pixel on each side within the strip (its edge is its last column).
             int slotX = 1;
-            graphics.fill(slotX, y, slotX + SLOT, y + SLOT, open ? DevUi.ROW_SELECTED : DevUi.CARD);
-            int edge = open ? DevUi.ACCENT : hover ? DevUi.NEUTRAL : DevUi.CARD_EDGE;
-            DevUi.frame(graphics, slotX, y, SLOT, SLOT, edge);
+            // The open page lit bronze in gold; the others plates, as the buttons.
+            if (open) {
+                graphics.fill(slotX, y, slotX + SLOT, y + SLOT, DevUi.ROW_SELECTED);
+                DevUi.frame(graphics, slotX, y, SLOT, SLOT, DevUi.ACCENT);
+            } else {
+                DevUi.plate(graphics, slotX, y, SLOT, SLOT, true, hover);
+            }
             int color = row.chapter() == null ? DevUi.LINK : open ? DevUi.ACCENT : hover ? DevUi.TEXT : DevUi.LABEL;
             String icon = DevIcons.split(row.sign()).icon();
             if (icon != null) {

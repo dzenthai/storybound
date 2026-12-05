@@ -25,7 +25,6 @@ public final class DevPreviewCamera {
     /** The story's first chapter on the map. */
     public static void showFirstChapter(DevModeScreen screen) throws ReflectiveOperationException {
         StoryView story = story();
-        story.openTab(screen, StoryCards.Tab.STORY);
         story.showChapter(screen, Chapters.sorted().getFirst().getKey());
     }
 
@@ -74,15 +73,6 @@ public final class DevPreviewCamera {
                         net.minecraft.resources.ResourceLocation.parse(fromId)),
                 new dev.dzenthai.storybound.core.story.StoryLinks.NodeKey(dev.dzenthai.storybound.Storybound.id(toType),
                         net.minecraft.resources.ResourceLocation.parse(toId)));
-    }
-
-    /** "Show all links": every node with every link. */
-    public static void showAllLinks(DevModeScreen screen) throws ReflectiveOperationException {
-        Field field = DevModeScreen.class.getDeclaredField("STORY");
-        field.setAccessible(true);
-        StoryView story = (StoryView) field.get(null);
-        story.openTab(screen, StoryCards.Tab.ALL);
-        screen.rebuild();
     }
 
     /** The map at 100% on the quest with this id, the mouse on its link port (what a drag from it does). */
