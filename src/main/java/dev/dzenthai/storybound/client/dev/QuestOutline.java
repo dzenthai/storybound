@@ -127,7 +127,7 @@ final class QuestOutline {
                         continue;
                     }
                     String objectiveId = objective.get("id") instanceof JsonPrimitive named ? named.getAsString() : String.valueOf(o);
-                    String text = objective.get("text") instanceof JsonPrimitive line ? line.getAsString() : "";
+                    String text = storyText(objective.get("text"));
                     NodeKey target = objective.get("trigger") instanceof JsonObject trigger ? waitsFor(trigger) : null;
                     objectives.add(new Objective(objectiveId, text, target));
                     if (target != null) {
@@ -140,7 +140,7 @@ final class QuestOutline {
             }
             String next = stage.get("next") instanceof JsonPrimitive explicit ? explicit.getAsString()
                     : i + 1 < stageJson.size() ? stageJson.get(i + 1).get("id").getAsString() : "@complete";
-            String log = stage.get("log") instanceof JsonPrimitive line ? line.getAsString() : "";
+            String log = storyText(stage.get("log"));
             stages.add(new Stage(id, log, List.copyOf(objectives), List.copyOf(attached), next));
         }
 
@@ -227,6 +227,7 @@ final class QuestOutline {
             case "unlock_codex" -> id(object.get("entry")).ifPresent(id -> out.accept(new NodeKey(StoryLinks.CODEX, id)));
             case "unlock_boss_section" -> id(object.get("boss")).ifPresent(id -> out.accept(new NodeKey(StoryLinks.BOSS, id)));
             case "play_scene" -> id(object.get("scene")).ifPresent(id -> out.accept(new NodeKey(StoryLinks.SCENE, id)));
+            case "run_script" -> id(object.get("script")).ifPresent(id -> out.accept(new NodeKey(StoryLinks.VANILLA_SCRIPT, id)));
             case "kubejs" -> {
                 if (object.get("id") instanceof JsonPrimitive hook && hooks.containsKey(hook.getAsString())) {
                     out.accept(hooks.get(hook.getAsString()));
@@ -282,9 +283,25 @@ final class QuestOutline {
             case "document_read" -> id(trigger.get("document")).map(id -> new NodeKey(StoryLinks.DOCUMENT, id)).orElse(null);
             case "boss_killed" -> id(trigger.get("boss")).map(id -> new NodeKey(StoryLinks.BOSS, id)).orElse(null);
             case "codex_unlocked" -> id(trigger.get("entry")).map(id -> new NodeKey(StoryLinks.CODEX, id)).orElse(null);
+            case "scene_finished" -> id(trigger.get("scene")).map(id -> new NodeKey(StoryLinks.SCENE, id)).orElse(null);
             case "quest_state_changed", "quest_stage_changed" -> id(trigger.get("quest")).map(id -> new NodeKey(StoryLinks.QUEST, id)).orElse(null);
             default -> null;
         };
+    }
+
+    private static String storyText(@Nullable JsonElement element) {
+        if (element instanceof JsonPrimitive raw) {
+            return raw.getAsString();
+        }
+        if (element instanceof JsonObject obj) {
+            if (obj.get("literal") instanceof JsonPrimitive lit) {
+                return lit.getAsString();
+            }
+            if (obj.get("key") instanceof JsonPrimitive key) {
+                return key.getAsString();
+            }
+        }
+        return "";
     }
 
     private static boolean isType(JsonObject object, String type) {

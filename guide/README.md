@@ -15,6 +15,8 @@ Install the mod on the server and on every client.
 | [Dialogues](dialogues.md) | Conversations, which mobs are NPCs, the camera, speech bubbles |
 | [Documents, Codex and bosses](documents-codex.md) | Books and letters, the Journal, Codex entries, boss records |
 | [Waypoints](waypoints.md) | Waypoints for quests and places, map mods, markers in the world |
+| [Scenes](scenes.md) | Cutscenes placed against the world, and the camera view that sets them |
+| [World rules](world-rules.md) | Items, mobs and places locked until the story allows them, and changes to loot |
 | [Texts and languages](languages.md) | Translation keys, language files, long texts |
 | [Tools](tools.md) | The editor, commands, finding out why something did not happen, checking a story without playing, settings |
 | [Integrations](integrations.md) | KubeJS, JEI, Cutscene API, map and camera mods, Easy NPC |
@@ -47,10 +49,14 @@ Play the fights in survival mode. In creative, hostile mobs ignore you.
 
 | Scenario | What you will see |
 | --- | --- |
+| `tips` | A tip over the hotbar asks you to sneak and goes when you do. A voice then talks in subtitles, and the card stands above them. The quest's hints come up as cards too, and while one is on the screen, J opens the quests' tab. Run `/storybound_client tips reset` first to see Storybound's own tips again. |
 | `campfire` | Brann the golem tells you a story in subtitles. When monsters attack, he stops to fight and then picks the story up again ("So. Where was I..."). He comments on your kills, and if a fight starts while you are choosing an answer, he asks the question again afterwards. |
 | `dimensions` | Reach a Nether fortress and come back. The pinned quest has waypoints in the Overworld, the Nether and the End. Each one shows only in its own dimension, and the quest tracker names the dimensions where the others are. |
 | `duel` | Ataman Grom comes for you and taunts you in subtitles all through the fight, and you answer him. Your hits don't stop the talk, and when he falls he has last words. |
+| `places` | A waypoint leads you to the nearest village. When you walk in, the village opens in the Codex and a card offers a photo: press H, frame the shot and click, and it stands at the top of the village's entry. Then a diary waits in one of the village's chests. |
 | `raid` | On the next night three raiders come with a "!" marker, and a quest asks you to drive them all off. Raids come back, but not more often than every two minutes of play: the story event has a cooldown. The quest counts only the raiders the event spawned, and only when none of them is left nearby. |
+| `council` | Captain Rowan holds a council with two more NPCs. Each speaker turns to the one they speak to, the camera films the two, and a wide shot shows everyone. Remove the Iron Guard (`/kill @e[tag=scenario_council_golem]`) and talk again: his lines are skipped. |
+| `rules` | You get a golden sword, but a world rule seals it: you can't swing or use it, and its tooltip says why. Kill a zombie without it and the seal is gone. Play it in survival: creative passes every lock. |
 | `scene` | A scene of three shots plays at once: the camera circles you with black bars and a chapter title, comes close for a line, then glides up and away. You can't move or skip it, and nothing can hurt you meanwhile. The quest waits for its end. |
 | `reputation` | Hilda the baker remembers how you treat her. Praise raises her opinion of you and rudeness lowers it. Help her fight off the husks within a minute and it goes up even more; fail and it drops. You see it change as stars and skulls on the HUD. |
 | `village` | A waypoint leads you to the nearest village. There every villager becomes an NPC with a name from a list. Smiths chat about their work, about three in ten grown-ups become guards, and the mod picks one villager as Elder Miron, whom the waypoint then follows. His conversation has choices that give quests (zombies at night, bread to hand in, a lamb in a search area, a dragon hunt across three stages) and an old map that costs 5 emeralds. You also start with a letter, a reward to claim in the Journal, Codex entries for eight mobs and pages for four bosses. |
@@ -70,8 +76,8 @@ config/storybound/
     project.json                                 the story's settings
     quests/mypack/wolf_hunt.json                 the quest mypack:wolf_hunt
     quests/wolf_hunt.json                        the quest storybound:wolf_hunt
-    dialogues/  npc_bindings/  documents/  codex/  bosses/  waypoints/
-    events/  flags/  migrations/  scripts/
+    dialogues/  npc_bindings/  phrases/  documents/  codex/  bosses/  waypoints/
+    events/  flags/  migrations/  scripts/  scenes/  music/  world_rules/
     chapters/  dialogue_layouts/  kubejs/        written by the editor
     lang/en_us.json  lang/ru_ru.json             short texts
     texts/en_us/mypack/elder_letter.sbt          long texts, such as letters

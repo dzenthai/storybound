@@ -78,6 +78,10 @@ public class CodexView extends ListDetailView<CodexView.Entry> {
                 image -> PlayerCodexPhotos.save(entry.id(), image));
     }
 
+    public static void clear() {
+        focusOnOpen = null;
+    }
+
     /** True while some entry gained a section since the player last looked at it. */
     public static boolean hasUnseen() {
         return entries().stream().anyMatch(entry -> !SeenMarks.isSeen(seenKey(entry)));

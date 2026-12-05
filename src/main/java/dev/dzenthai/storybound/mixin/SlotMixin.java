@@ -4,6 +4,7 @@ import dev.dzenthai.storybound.module.world.WorldRules;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.FurnaceResultSlot;
+import net.minecraft.world.inventory.LoomMenu;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
@@ -32,7 +33,8 @@ public abstract class SlotMixin {
     private void storybound$blockLockedCraft(Player player, CallbackInfoReturnable<Boolean> cir) {
         if ((((Object) this instanceof ResultSlot)
                 || ((Object) this instanceof FurnaceResultSlot)
-                || (container instanceof ResultContainer))
+                || (container instanceof ResultContainer)
+                || (player.containerMenu instanceof LoomMenu loom && (Object) this == loom.getResultSlot()))
                 && WorldRules.isCraftBlocked(player, getItem())) {
             cir.setReturnValue(false);
         }

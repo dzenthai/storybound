@@ -179,8 +179,10 @@ public final class StoryboundClient {
         event.registerReloadListener(MenuThemes.INSTANCE);
         event.registerReloadListener(WaypointStyles.INSTANCE);
         event.registerReloadListener(dev.dzenthai.storybound.client.codex.CodexImages.INSTANCE);
-        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm ->
-                dev.dzenthai.storybound.client.menu.JournalSkin.clearTextureCache());
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> {
+            dev.dzenthai.storybound.client.menu.JournalSkin.clearTextureCache();
+            ReputationHud.clearTextureCache();
+        });
     }
 
     // Below chat and titles, above the vanilla HUD; hidden by F1 and F3 like the rest of it.
@@ -193,13 +195,13 @@ public final class StoryboundClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Storybound.id("quest_tracker"), QuestHud::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Storybound.id("reputation"), ReputationHud::render);
         event.registerBelow(VanillaGuiLayers.CHAT, Storybound.id("dialogue_subtitles"), DialogueHud::render);
+        event.registerAbove(Storybound.id("dialogue_subtitles"), dev.dzenthai.storybound.client.codex.CodexPhotoPrompt.HUD_LAYER, dev.dzenthai.storybound.client.codex.CodexPhotoPrompt::render);
+        event.registerAbove(Storybound.id("dialogue_subtitles"), Storybound.id("tips"), dev.dzenthai.storybound.client.tip.Tips::render);
         // Over the world and the HUD, under the titles and the subtitles: text stands on the black.
         event.registerBelow(VanillaGuiLayers.TITLE, Storybound.id("screen_fade"), ScreenFadeOverlay::render);
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Storybound.id("dev_world_picker"), dev.dzenthai.storybound.client.dev.DevWorldPicker::renderHud);
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Storybound.id("dev_trace_recorder"), dev.dzenthai.storybound.client.dev.DevTraceRecorder::renderHud);
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, dev.dzenthai.storybound.client.dev.DevFrameCapture.HUD_LAYER, dev.dzenthai.storybound.client.dev.DevFrameCapture::renderHud);
-        event.registerAbove(VanillaGuiLayers.HOTBAR, dev.dzenthai.storybound.client.codex.CodexPhotoPrompt.HUD_LAYER, dev.dzenthai.storybound.client.codex.CodexPhotoPrompt::render);
-        event.registerAbove(VanillaGuiLayers.HOTBAR, Storybound.id("tips"), dev.dzenthai.storybound.client.tip.Tips::render);
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, Storybound.id("story_debug"), DebugOverlay::render);
     }
 
@@ -274,6 +276,7 @@ public final class StoryboundClient {
         dev.dzenthai.storybound.client.dev.DevFrameCapture.clear();
         dev.dzenthai.storybound.client.codex.CodexImages.clear();
         dev.dzenthai.storybound.client.codex.CodexPhotoPrompt.clear();
+        dev.dzenthai.storybound.client.codex.CodexView.clear();
         dev.dzenthai.storybound.client.tip.Tips.clear();
         dev.dzenthai.storybound.client.codex.PlayerCodexPhotos.clear();
         EntityPortraits.clear();

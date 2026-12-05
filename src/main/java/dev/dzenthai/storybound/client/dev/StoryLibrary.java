@@ -4,12 +4,10 @@ import com.google.gson.JsonObject;
 import dev.dzenthai.storybound.client.ScrollBar;
 import dev.dzenthai.storybound.client.SmoothScroll;
 import dev.dzenthai.storybound.client.dev.DevModeScreen.MenuItem;
-import dev.dzenthai.storybound.core.story.StoryFlow;
 import dev.dzenthai.storybound.core.story.StoryLinks.Edge;
 import dev.dzenthai.storybound.core.story.StoryLinks.NodeKey;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -60,9 +58,10 @@ final class StoryLibrary {
      */
     enum Shelf {
         ALL("★", "library.shelf.all", null),
+        QUESTS("📜", "library.shelf.quests", "library.group.story"),
         CAST("🧑", "library.shelf.cast", "library.group.story"),
         DIALOGUES("💬", "library.shelf.dialogues", "library.group.story"),
-        LOOSE("⚡", "library.shelf.loose", "library.group.story"),
+        EVENTS("⚡", "library.shelf.events", "library.group.story"),
         MARKERS("📍", "library.shelf.markers", "library.group.story"),
         SCENES("🎬", "library.shelf.scenes", "library.group.texts"),
         CODEX("📚", "library.shelf.codex", "library.group.texts"),
@@ -82,9 +81,10 @@ final class StoryLibrary {
         List<ResourceLocation> kinds() {
             return switch (this) {
                 case ALL -> StoryView.KINDS;
+                case QUESTS -> List.of(ClientDevStore.TYPE_QUEST);
                 case CAST -> List.of(ClientDevStore.TYPE_NPC, ClientDevStore.TYPE_BOSS);
                 case DIALOGUES -> List.of(ClientDevStore.TYPE_DIALOGUE, ClientDevStore.TYPE_PHRASES);
-                case LOOSE -> List.of(ClientDevStore.TYPE_EVENT);
+                case EVENTS -> List.of(ClientDevStore.TYPE_EVENT);
                 case MARKERS -> List.of(ClientDevStore.TYPE_WAYPOINT);
                 case SCENES -> List.of(ClientDevStore.TYPE_SCENE);
                 case CODEX -> List.of(ClientDevStore.TYPE_CODEX);
@@ -115,7 +115,6 @@ final class StoryLibrary {
     private final Map<Shelf, Integer> counts = new HashMap<>();
     private Map<NodeKey, Set<NodeKey>> usedBy = Map.of();
     private Map<NodeKey, Set<NodeKey>> uses = Map.of();
-    private Set<NodeKey> loose = Set.of();
     /** Where each node stands in a quest, in words ("Voices of the Village · stage 2"): from the quests' pages. */
     private Map<NodeKey, String> places = Map.of();
     private long lastClickTime;
@@ -172,12 +171,10 @@ final class StoryLibrary {
         }
         usedBy = incoming;
         uses = outgoing;
-        loose = looseEvents(edges);
         places = places(edges);
         counts.clear();
         for (Shelf each : Shelf.values()) {
-            counts.put(each, each == Shelf.LOOSE ? loose.size()
-                    : each.kinds().stream().mapToInt(type -> ClientDevStore.byType(type).size()).sum());
+            counts.put(each, each.kinds().stream().mapToInt(type -> ClientDevStore.byType(type).size()).sum());
         }
         filter();
     }
@@ -190,9 +187,6 @@ final class StoryLibrary {
             List<Row> ofType = new ArrayList<>();
             ClientDevStore.byType(type).forEach((id, raw) -> {
                 NodeKey key = new NodeKey(type, id);
-                if (shelf == Shelf.LOOSE && !loose.contains(key)) {
-                    return;
-                }
                 Row row = row(key, 0);
                 List<Row> spoken = shelf == Shelf.CAST ? spoken(key) : List.of();
                 boolean matches = matches(row, needle);
@@ -264,6 +258,8 @@ final class StoryLibrary {
             note = place;
         } else if (type.equals(ClientDevStore.TYPE_EVENT) && json.get("trigger") instanceof JsonObject trigger) {
             note = QuestWindow.triggerName(trigger);
+        } else if (type.equals(ClientDevStore.TYPE_QUEST) && shelf == Shelf.QUESTS) {
+            note = StoryCards.badge(type, json);
         } else {
             note = shelf == Shelf.ALL ? DevUi.str("kind." + type.getPath()) : "";
         }
@@ -326,21 +322,6 @@ final class StoryLibrary {
             }
         }
         return String.join(", ", names);
-    }
-
-    /** The story events no quest is linked with or asked for in their trigger or conditions. */
-    static Set<NodeKey> looseEvents(List<Edge> edges) {
-        List<NodeKey> events = new ArrayList<>();
-        Set<NodeKey> askers = new HashSet<>();
-        Set<ResourceLocation> quests = ClientDevStore.byType(ClientDevStore.TYPE_QUEST).keySet();
-        ClientDevStore.byType(ClientDevStore.TYPE_EVENT).forEach((id, raw) -> {
-            NodeKey key = new NodeKey(ClientDevStore.TYPE_EVENT, id);
-            events.add(key);
-            if (QuestOutline.asksForQuest(ClientDevStore.parseObject(raw), quests)) {
-                askers.add(key);
-            }
-        });
-        return StoryFlow.unattached(edges, events, askers);
     }
 
     // --- layout: the shelves on the left, the list a window on the sky between them and the inspector, as a quest's

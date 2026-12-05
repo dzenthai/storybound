@@ -1,0 +1,6 @@
+{
+  "name": "scenario.places.village",
+  "target": {
+    "structure": "#minecraft:village"
+  }
+}

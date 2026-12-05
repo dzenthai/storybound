@@ -61,6 +61,18 @@
       "url": "./schemas/waypoint.schema.json"
     },
     {
+      "fileMatch": ["**/data/*/storybound/phrases/**/*.json", "**/config/storybound/**/phrases/**/*.json"],
+      "url": "./schemas/phrases.schema.json"
+    },
+    {
+      "fileMatch": ["**/data/*/storybound/scenes/**/*.json", "**/config/storybound/**/scenes/**/*.json"],
+      "url": "./schemas/scene.schema.json"
+    },
+    {
+      "fileMatch": ["**/data/*/storybound/world_rules/**/*.json", "**/config/storybound/**/world_rules/**/*.json"],
+      "url": "./schemas/world_rule.schema.json"
+    },
+    {
       "fileMatch": ["**/assets/*/storybound/styles/**/*.json"],
       "url": "./schemas/document_style.schema.json"
     },

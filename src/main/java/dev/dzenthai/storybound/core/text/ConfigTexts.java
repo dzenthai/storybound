@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
@@ -47,12 +48,14 @@ public final class ConfigTexts {
     public record Texts(String sourceLanguage, Map<String, Map<String, String>> translations, Map<String, Map<ResourceLocation, String>> documents,
                         Map<String, String> sourceTranslations, Map<ResourceLocation, String> sourceDocuments) {
         public Texts(String sourceLanguage, Map<String, Map<String, String>> translations, Map<String, Map<ResourceLocation, String>> documents) {
-            this(sourceLanguage, translations, documents, translations.getOrDefault(sourceLanguage, Map.of()), documents.getOrDefault(sourceLanguage, Map.of()));
+            this(sourceLanguage.toLowerCase(Locale.ROOT), translations, documents,
+                    translations.getOrDefault(sourceLanguage.toLowerCase(Locale.ROOT), Map.of()),
+                    documents.getOrDefault(sourceLanguage.toLowerCase(Locale.ROOT), Map.of()));
         }
 
         /** Whether {@code language} has any non-blank translation or long text in this story. */
         public boolean hasContent(String language) {
-            String code = language.toLowerCase(java.util.Locale.ROOT);
+            String code = language.toLowerCase(Locale.ROOT);
             if (translations.getOrDefault(code, Map.of()).values().stream().anyMatch(v -> v != null && !v.isBlank())) {
                 return true;
             }
@@ -108,7 +111,8 @@ public final class ConfigTexts {
                 });
             });
         }
-        return new Texts(ProjectSettings.load(workspace).sourceLanguage(), translations, documents, sources, sourceDocuments);
+        Path primaryRoot = StoryProjects.primary(workspace).map(StoryProjects.Project::root).orElse(workspace);
+        return new Texts(ProjectSettings.load(primaryRoot).sourceLanguage(), translations, documents, sources, sourceDocuments);
     }
 
     public static Texts load(Path root, List<ValidationIssue> issues) {
@@ -123,10 +127,10 @@ public final class ConfigTexts {
             if (!name.endsWith(".json")) {
                 continue;
             }
-            String language = name.substring(0, name.length() - ".json".length());
+            String language = name.substring(0, name.length() - ".json".length()).toLowerCase(Locale.ROOT);
             try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                 JsonObject object = JsonParser.parseReader(reader).getAsJsonObject();
-                Map<String, String> entries = new TreeMap<>();
+                Map<String, String> entries = result.computeIfAbsent(language, key -> new TreeMap<>());
                 for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
                     if (entry.getValue().isJsonPrimitive()) {
                         entries.put(entry.getKey(), entry.getValue().getAsString());
@@ -134,7 +138,6 @@ public final class ConfigTexts {
                         issues.add(ValidationIssue.warning(SOURCE, null, "config/storybound/lang/" + name + ": " + entry.getKey() + " is not a text"));
                     }
                 }
-                result.put(language, entries);
             } catch (IOException | JsonParseException | IllegalStateException e) {
                 issues.add(ValidationIssue.error(SOURCE, null, "Malformed JSON in config/storybound/lang/" + name + ": " + e.getMessage()));
             }
@@ -148,8 +151,8 @@ public final class ConfigTexts {
             if (!Files.isDirectory(languageFolder)) {
                 continue;
             }
-            String language = languageFolder.getFileName().toString();
-            Map<ResourceLocation, String> texts = new TreeMap<>();
+            String language = languageFolder.getFileName().toString().toLowerCase(Locale.ROOT);
+            Map<ResourceLocation, String> texts = result.computeIfAbsent(language, key -> new TreeMap<>());
             try (Stream<Path> walk = Files.walk(languageFolder)) {
                 for (Path file : walk.filter(Files::isRegularFile).filter(path -> path.toString().endsWith(".sbt")).toList()) {
                     String relative = languageFolder.relativize(file).toString().replace('\\', '/');

@@ -252,10 +252,12 @@ public final class DevModeServer {
         DefinitionType<?> type = findType(typeId);
         if (type == null) {
             player.sendSystemMessage(Component.literal("Unknown definition type: " + typeId).withStyle(ChatFormatting.RED));
+            sendSnapshot(player);
             return;
         }
         if ((sbtText.isPresent() || !translations.isEmpty()) && !ConfigStorySource.isLanguageCode(language)) {
             player.sendSystemMessage(Component.literal("Not a language code: " + language).withStyle(ChatFormatting.RED));
+            sendSnapshot(player);
             return;
         }
         try {
@@ -263,6 +265,7 @@ public final class DevModeServer {
             parseAndStore(root(player), type, id, json, player.server.registryAccess());
         } catch (Exception e) {
             player.sendSystemMessage(Component.literal("Save failed for " + id + ": " + e.getMessage()).withStyle(ChatFormatting.RED));
+            sendSnapshot(player);
             return;
         }
         if (sbtText.isPresent() && type == DocumentRegistries.DOCUMENTS) {
@@ -274,6 +277,7 @@ public final class DevModeServer {
             writeSbt(root(player), textId, language, sbtText.get());
         }
         if (!translations.isEmpty() && !writeTranslations(player, language, translations)) {
+            sendSnapshot(player);
             return;
         }
         ConfigTexts.reload();
@@ -287,6 +291,7 @@ public final class DevModeServer {
         }
         if (!ConfigStorySource.isLanguageCode(sourceLanguage) || !languages.stream().allMatch(ConfigStorySource::isLanguageCode)) {
             player.sendSystemMessage(Component.literal("Not a language code in " + sourceLanguage + " / " + languages).withStyle(ChatFormatting.RED));
+            sendSnapshot(player);
             return;
         }
         if (!StoryRenames.isStoryNamespace(namespace) && !namespace.equals(ProjectSettings.DEFAULT_NAMESPACE)) {
@@ -298,7 +303,8 @@ public final class DevModeServer {
             Path projectRoot = root(player);
             StoryProjects.checkNamespace(ConfigStorySource.root(), projectRoot, namespace);
             ProjectSettings before = ProjectSettings.load(projectRoot);
-            ConfigTexts.Texts texts = ConfigTexts.load(projectRoot, new ArrayList<>());
+            List<ValidationIssue> textIssues = new ArrayList<>();
+            ConfigTexts.Texts texts = ConfigTexts.load(projectRoot, textIssues);
             String normalizedSource = sourceLanguage.toLowerCase(Locale.ROOT);
             Set<String> kept = new LinkedHashSet<>();
             for (String lang : languages) {
@@ -308,8 +314,11 @@ public final class DevModeServer {
             for (String previous : before.languages()) {
                 String code = previous.toLowerCase(Locale.ROOT);
                 if (!kept.contains(code)) {
-                    if (texts.hasContent(code)) {
-                        // Never drop a language that already has translations or long texts.
+                    boolean parseError = textIssues.stream().anyMatch(issue ->
+                            issue.severity() == ValidationIssue.Severity.ERROR
+                                    && issue.message().toLowerCase(Locale.ROOT).contains("lang/" + code + ".json"));
+                    if (texts.hasContent(code) || parseError) {
+                        // Never drop a language that already has translations, long texts, or a malformed lang file.
                         kept.add(code);
                     } else {
                         Files.deleteIfExists(projectRoot.resolve("lang").resolve(code + ".json"));
@@ -537,6 +546,7 @@ public final class DevModeServer {
         }
         DefinitionType<?> type = findType(typeId);
         if (type == null) {
+            sendSnapshot(player);
             return;
         }
         try {
@@ -547,6 +557,7 @@ public final class DevModeServer {
             }
         } catch (IllegalArgumentException e) {
             player.sendSystemMessage(Component.literal(e.getMessage()).withStyle(ChatFormatting.RED));
+            sendSnapshot(player);
             return;
         }
         DevRenames.forgetDeleted(root(player), player.server, typeId, id);

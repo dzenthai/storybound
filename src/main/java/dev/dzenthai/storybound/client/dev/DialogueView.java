@@ -440,23 +440,26 @@ final class DialogueView extends GraphView {
         }
     }
 
-    private void saveDialogue() {
+    private boolean saveDialogue() {
         if (id == null) {
-            return;
+            return false;
         }
         Optional<String> problem = DevChecks.problem(ClientDevStore.TYPE_DIALOGUE, json);
         if (problem.isPresent()) {
             dirty = true;
+            ClientDevStore.putDraft(ClientDevStore.TYPE_DIALOGUE, id, DevUi.GSON.toJson(json));
             if (screen != null) {
                 screen.status(DevUi.text("status.incomplete", DevChecks.shorten(problem.get())), DevUi.WARN);
             }
-            return;
+            return false;
         }
         dirty = false;
         String raw = DevUi.GSON.toJson(json);
+        ClientDevStore.dropDraft(ClientDevStore.TYPE_DIALOGUE, id);
         ClientDevStore.putLocal(ClientDevStore.TYPE_DIALOGUE, id, raw);
         DevRequests.save(ClientDevStore.TYPE_DIALOGUE, id, raw, Optional.empty());
         saved = state();
+        return true;
     }
 
     private void saveLayout() {
@@ -473,12 +476,14 @@ final class DialogueView extends GraphView {
         if (id == null) {
             return;
         }
-        State before = state();
+        State before = saved != null ? saved : state();
         change.run();
         rebuildCards();
-        saveDialogue();
+        boolean valid = saveDialogue();
         saveLayout();
-        remember(screen, label, before, state());
+        if (valid) {
+            remember(screen, label, before, state());
+        }
     }
 
     private void remember(DevModeScreen screen, String label, State before, State after) {
@@ -490,6 +495,7 @@ final class DialogueView extends GraphView {
     }
 
     private void restore(ResourceLocation dialogue, State state) {
+        ClientDevStore.dropDraft(ClientDevStore.TYPE_DIALOGUE, dialogue);
         ClientDevStore.putLocal(ClientDevStore.TYPE_DIALOGUE, dialogue, state.dialogue());
         ClientDevStore.putLocal(ClientDevStore.TYPE_DIALOGUE_LAYOUT, dialogue, state.layout());
         DevRequests.restore(ClientDevStore.TYPE_DIALOGUE, dialogue, state.dialogue(), Optional.empty());
@@ -732,8 +738,9 @@ final class DialogueView extends GraphView {
     private void formChanged(DevModeScreen screen) {
         State before = saved != null ? saved : state();
         rebuildCards();
-        saveDialogue();
-        remember(screen, DevUi.str("history.dialogue_edit", selected != null ? selected : ""), before, state());
+        if (saveDialogue()) {
+            remember(screen, DevUi.str("history.dialogue_edit", selected != null ? selected : ""), before, state());
+        }
         screen.rebuild();
     }
 

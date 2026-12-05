@@ -12,8 +12,9 @@ import net.minecraft.network.chat.TextColor;
 
 /**
  * The dev mode's button, its glyph drawn as an icon ({@link DevIcons}): a dark plate a step lighter under the
- * pointer, the save button bronze ({@link DevUi#plate}); a button that shows a field's value and changes it
- * ({@link #value}) is drawn as a field instead ({@link DevUi#input}), its words from the left. Every button the editor
+ * pointer, the save button bronze ({@link DevUi#plate}); a button that shows a value, whether a click switches it or
+ * opens its page ({@link #value}), is drawn as a field instead ({@link DevUi#input}), its words from the left; a plate
+ * is only for an action. Every button the editor
  * adds becomes one ({@link DevModeScreen#add}): it presses the original and reads its words, its tooltip and whether
  * it is active every frame, so code that changes the original later still works.
  */

@@ -213,11 +213,14 @@ abstract class StoryDrawing extends StoryEditing {
         panel.render(screen, graphics, mouseX, mouseY);
     }
 
-    /**
-     * The chapter strip, only on the map: every link is shown on the whole width.
-     */
+    /** The chapter strip, only on the map: every link is shown on the whole width. */
     boolean stripHolds(DevModeScreen screen, double mouseX, double mouseY) {
         return !library.isOpen() && panel.holds(screen, mouseX, mouseY);
+    }
+
+    @Override
+    boolean clickHome(double mouseX, double mouseY) {
+        return !library.isOpen() && !questWindow.isOpen() && super.clickHome(mouseX, mouseY);
     }
 
     /** "On the map" from the search: a quest or a story event goes on the open chapter, in the middle of what is seen. */

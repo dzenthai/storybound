@@ -7,6 +7,7 @@ import dev.dzenthai.storybound.core.event.CodexUnlockedEvent;
 import dev.dzenthai.storybound.core.event.QuestChangedEvent;
 import dev.dzenthai.storybound.core.event.StoryValueChangedEvent;
 import dev.dzenthai.storybound.core.logic.LogicOwners;
+import dev.dzenthai.storybound.core.state.StoryMigrations;
 import dev.dzenthai.storybound.core.state.StoryState;
 import dev.dzenthai.storybound.module.world.WorldRuleDefinition.EntryRef;
 import dev.dzenthai.storybound.module.world.WorldRuleDefinition.ItemLock;
@@ -26,6 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
@@ -82,11 +84,12 @@ public final class WorldRuleEvents {
         // Place locks
         gameBus.addListener(EventPriority.HIGH, WorldRuleEvents::onDimensionTravel);
 
-        // Immediate client item-lock sync when story state changes
+        // Immediate client item-lock sync and place-lock cache invalidation when story state changes
         gameBus.addListener(WorldRuleEvents::onStoryValueChanged);
         gameBus.addListener(WorldRuleEvents::onQuestChanged);
         gameBus.addListener(WorldRuleEvents::onBossDefeated);
         gameBus.addListener(WorldRuleEvents::onCodexUnlocked);
+        StoryMigrations.registerKeyPrefix(WorldLootModifier.ONCE_PREFIX, StoryMigrations.Kind.WORLD_RULES, 0);
 
         LogicOwners.register(WorldRuleRegistries.WORLD_RULES, (rule, references) -> {
             switch (rule) {
@@ -288,9 +291,8 @@ public final class WorldRuleEvents {
         if (!WorldRules.hasMobLocks() || event.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL) {
             return;
         }
-        ServerLevel level = event.getLevel().getLevel();
         Mob mob = event.getEntity();
-        Entry<MobLock> lock = WorldRules.checkMobSpawn(level, mob, event.getSpawnType(),
+        Entry<MobLock> lock = WorldRules.checkMobSpawn(event.getLevel(), mob, event.getSpawnType(),
                 event.getX(), event.getY(), event.getZ());
         if (lock == null) {
             if (WorldRules.isExemptibleSpawn(event.getSpawnType())) {
@@ -305,7 +307,7 @@ public final class WorldRuleEvents {
                     || mob.checkSpawnRules(event.getLevel(), event.getSpawnType()))
                     && mob.checkSpawnObstruction(event.getLevel());
             if (wouldSpawn) {
-                WorldRules.scheduleMobReplacement(level, replacement.value(),
+                WorldRules.scheduleMobReplacement(event.getLevel().getLevel(), replacement.value(),
                         event.getX(), event.getY(), event.getZ(), mob.getYRot());
             }
         });
@@ -315,9 +317,8 @@ public final class WorldRuleEvents {
         if (!WorldRules.hasMobLocks() || event.isSpawnCancelled()) {
             return;
         }
-        ServerLevel level = event.getLevel().getLevel();
         Mob mob = event.getEntity();
-        Entry<MobLock> lock = WorldRules.checkMobSpawn(level, mob, event.getSpawnType(),
+        Entry<MobLock> lock = WorldRules.checkMobSpawn(event.getLevel(), mob, event.getSpawnType(),
                 event.getX(), event.getY(), event.getZ());
         if (lock == null) {
             if (WorldRules.isExemptibleSpawn(event.getSpawnType())) {
@@ -328,16 +329,21 @@ public final class WorldRuleEvents {
         event.setSpawnCancelled(true);
         event.setCanceled(true);
         lock.rule().replaceWith().ifPresent(replacement -> WorldRules.scheduleMobReplacement(
-                level, replacement.value(), event.getX(), event.getY(), event.getZ(), mob.getYRot()));
+                event.getLevel().getLevel(), replacement.value(), event.getX(), event.getY(), event.getZ(), mob.getYRot()));
     }
 
     private static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        if (!event.loadedFromDisk() || !WorldRules.hasDespawnMobLocks()
-                || !(event.getLevel() instanceof ServerLevel level)
-                || !(event.getEntity() instanceof Mob mob)) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob mob)) {
             return;
         }
-        Entry<MobLock> lock = WorldRules.findDespawnMobLock(level, mob);
+        Entry<MobLock> lock = null;
+        if (mob.getTags().remove(WorldRules.DEFERRED_WORLDGEN_CHECK_TAG) && WorldRules.hasMobLocks()) {
+            lock = WorldRules.checkMobSpawn(level, mob, MobSpawnType.CHUNK_GENERATION,
+                    mob.getX(), mob.getY(), mob.getZ());
+        }
+        if (lock == null && event.loadedFromDisk() && WorldRules.hasDespawnMobLocks()) {
+            lock = WorldRules.findDespawnMobLock(level, mob);
+        }
         if (lock == null) {
             return;
         }
@@ -362,30 +368,38 @@ public final class WorldRuleEvents {
     // --- instant sync triggers
 
     private static void onStoryValueChanged(StoryValueChangedEvent event) {
-        if (!WorldRules.hasItemLocks()) {
+        if (!WorldRules.hasItemLocks() && !WorldRules.hasBarrierPlaceLocks()) {
             return;
         }
         for (ServerPlayer player : StoryState.onlinePlayersOf(event.getServer(), event.getScope(), event.getOwner())) {
-            WorldRules.syncPlayer(player, false);
+            WorldRules.invalidatePlaceCheck(player.getUUID());
+            if (WorldRules.hasItemLocks()) {
+                WorldRules.syncPlayer(player, false);
+            }
         }
     }
 
     private static void onQuestChanged(QuestChangedEvent event) {
-        if (!WorldRules.hasItemLocks()) {
+        if (!WorldRules.hasItemLocks() && !WorldRules.hasBarrierPlaceLocks()) {
             return;
         }
         for (ServerPlayer player : StoryState.onlinePlayersOf(event.getServer(), event.getScope(), event.getOwner())) {
-            WorldRules.syncPlayer(player, false);
+            WorldRules.invalidatePlaceCheck(player.getUUID());
+            if (WorldRules.hasItemLocks()) {
+                WorldRules.syncPlayer(player, false);
+            }
         }
     }
 
     private static void onBossDefeated(BossDefeatedEvent event) {
+        WorldRules.invalidatePlaceCheck(event.getPlayer().getUUID());
         if (WorldRules.hasItemLocks()) {
             WorldRules.syncPlayer(event.getPlayer(), false);
         }
     }
 
     private static void onCodexUnlocked(CodexUnlockedEvent event) {
+        WorldRules.invalidatePlaceCheck(event.getPlayer().getUUID());
         if (WorldRules.hasItemLocks()) {
             WorldRules.syncPlayer(event.getPlayer(), false);
         }

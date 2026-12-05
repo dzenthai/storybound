@@ -65,6 +65,16 @@
       "type": "object",
       "required": ["type"],
       "additionalProperties": false,
+      "if": {
+        "properties": { "type": { "const": "entity" } },
+        "required": ["type"]
+      },
+      "then": {
+        "oneOf": [
+          { "required": ["npc"] },
+          { "required": ["entity"] }
+        ]
+      },
       "properties": {
         "type": {
           "description": "bound: the entity the dialogue was started with. entity: another live NPC found nearby in the world. virtual: no entity (a narrator).",

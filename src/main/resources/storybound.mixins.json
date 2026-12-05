@@ -4,6 +4,7 @@
   "package": "dev.dzenthai.storybound.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "ItemCombinerMenuMixin",
     "LecternBlockEntityMixin",
     "LivingEntityAccessor",
     "MobAccessor",

@@ -29,6 +29,7 @@ import dev.dzenthai.storybound.network.SpeechBubblePayload;
 import dev.dzenthai.storybound.network.StoryboundNetwork;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -430,6 +431,7 @@ public final class Dialogues {
                 PAUSED.remove(session.player.getUUID(), session);
                 continue;
             }
+            pruneParticipants(session);
             Entity bound = session.bound;
             boolean partner = bound != null && bound != session.player;
             if (!isEnabled() || !DialogueRegistries.DIALOGUES.serverStore().contains(session.dialogueId)) {
@@ -481,8 +483,7 @@ public final class Dialogues {
         DialogueDefinition base = session.base();
         session.callers.push(new DialogueSession.Frame(session.dialogueId, session.dialogue, interrupted, true));
         if (own.isEmpty()) {
-            session.dialogueId = baseId;
-            session.dialogue = base;
+            enter(session, baseId, base);
         }
         proceed(session, own.orElseGet(() -> base.combat().resume().orElseThrow()));
     }
@@ -912,15 +913,26 @@ public final class Dialogues {
         }
         double maxDistSqr = radius * radius;
         if (binding.isOne()) {
-            NpcParts.Part part = NpcParts.holding(player.server, npcId);
-            if (part == null) {
-                for (Entity candidate : player.serverLevel().getEntities(player, player.getBoundingBox().inflate(radius), Entity::isAlive)) {
-                    NpcParts.consider(candidate);
-                    part = NpcParts.holding(player.server, npcId);
-                    if (part != null) {
-                        NpcNames.apply(candidate);
-                        break;
-                    }
+            Optional<NpcParts.Part> existing = NpcParts.part(player.server, npcId);
+            if (existing.isPresent()) {
+                if (existing.get().ended()) {
+                    return null;
+                }
+                Entity holder = player.serverLevel().getEntity(existing.get().holder());
+                return holder != null && holder.isAlive() && holder.level() == player.level()
+                        && holder.distanceToSqr(player) <= maxDistSqr && free.test(holder) ? holder : null;
+            }
+            List<Entity> candidates = new ArrayList<>(player.serverLevel().getEntities(
+                    player, player.getBoundingBox().inflate(radius),
+                    candidate -> candidate.isAlive() && candidate.distanceToSqr(player) <= maxDistSqr && free.test(candidate)));
+            candidates.sort(Comparator.comparingDouble(candidate -> candidate.distanceToSqr(player)));
+            NpcParts.Part part = null;
+            for (Entity candidate : candidates) {
+                NpcParts.consider(candidate);
+                part = NpcParts.holding(player.server, npcId);
+                if (part != null) {
+                    NpcNames.apply(candidate);
+                    break;
                 }
             }
             Entity holder = part != null ? player.serverLevel().getEntity(part.holder()) : null;

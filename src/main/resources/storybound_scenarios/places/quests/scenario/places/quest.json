@@ -1,0 +1,42 @@
+{
+  "category": "side",
+  "title": "scenario.places.quest.title",
+  "text": {
+    "active": "scenario.places.quest.text",
+    "completed": "scenario.places.quest.done"
+  },
+  "stages": [
+    {
+      "id": "reach",
+      "waypoints": [
+        "scenario:places/village"
+      ],
+      "objectives": [
+        {
+          "id": "village",
+          "text": "scenario.places.quest.reach",
+          "trigger": {
+            "type": "structure_entered",
+            "structure": "#minecraft:village"
+          }
+        }
+      ]
+    },
+    {
+      "id": "diary",
+      "objectives": [
+        {
+          "id": "read",
+          "text": "scenario.places.quest.read",
+          "trigger": {
+            "type": "document_read",
+            "document": "scenario:places/diary"
+          },
+          "hints": [
+            { "text": "scenario.places.hint.chests", "after": 60 }
+          ]
+        }
+      ]
+    }
+  ]
+}

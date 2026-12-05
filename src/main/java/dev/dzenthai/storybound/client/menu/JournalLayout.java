@@ -45,7 +45,8 @@ public record JournalLayout(int x, int y, int width, int height) {
 
     public Rect content() {
         int left = atBookX(LEFT_FROM);
-        int top = y + Math.max(height * 26 / 100, height * 17 / 100 + 28);
+        int titleClearance = height * 17 / 100 + 32 + (int) Math.ceil(3.0 * bookPixel());
+        int top = y + Math.max(height * 26 / 100, titleClearance);
         return new Rect(left, top, atBookX(RIGHT_TO) - left, y + height * 79 / 100 - top);
     }
 

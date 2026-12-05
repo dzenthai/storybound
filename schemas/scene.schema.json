@@ -123,7 +123,7 @@
             "to": { "description": "Where the flight ends; without it the camera stays at from.", "$ref": "logic.schema.json#/definitions/vec3" },
             "look": {
               "description": "anchor: at the anchor (followed when it is an entity); path: the way the camera flies; player; free: per-point [yaw, pitch] rotations relative to the anchor; or another anchor.",
-              "oneOf": [ { "enum": ["anchor", "path", "player", "free"] }, { "$ref": "#/definitions/anchor" } ],
+              "oneOf": [ { "enum": ["anchor", "path", "free"] }, { "$ref": "#/definitions/anchor" } ],
               "default": "anchor"
             },
             "rotations": {

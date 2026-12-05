@@ -455,7 +455,7 @@ final class FormView extends FormScenes {
                     if (tooltip != null) {
                         button.setTooltip(tooltip);
                     }
-                    screen.add(button);
+                    screen.add(DevButton.value(button));
                 }
             }
         }
@@ -603,8 +603,8 @@ final class FormView extends FormScenes {
                 screen.add(box);
             } else {
                 Component summary = Component.literal(itemSummary(array.get(i), items, i) + " ▸");
-                screen.add(Button.builder(summary, b -> push(with(path, index), items, itemSummary(array.get(index), items, index), false))
-                        .bounds(x, rowY, w - buttonsW - 2, CONTROL_H).build());
+                screen.add(DevButton.value(Button.builder(summary, b -> push(with(path, index), items, itemSummary(array.get(index), items, index), false))
+                        .bounds(x, rowY, w - buttonsW - 2, CONTROL_H).build()));
             }
             if (i > 0) {
                 screen.add(Button.builder(Component.literal("↑"), b -> {
@@ -702,8 +702,8 @@ final class FormView extends FormScenes {
                 // A dialogue's participant says who it is: "narrator (no entity «Narrator»)".
                 String shown = path.size() == 1 && "participants".equals(path.getFirst()) && Schemas.properties(values).containsKey("portrait")
                         ? participantSummary(key, map.get(key)) : key;
-                screen.add(Button.builder(Component.literal(shown + " ▸"), b -> push(with(path, key), values, key, false))
-                        .bounds(x, rowY, w - 20, CONTROL_H).build());
+                screen.add(DevButton.value(Button.builder(Component.literal(shown + " ▸"), b -> push(with(path, key), values, key, false))
+                        .bounds(x, rowY, w - 20, CONTROL_H).build()));
                 screen.add(removeButton(rowY, DevUi.text("form.remove"), b -> {
                     ensureObject(path).remove(key);
                     host.changed();
@@ -743,10 +743,10 @@ final class FormView extends FormScenes {
         String type = object != null && object.has("type") && object.get("type").isJsonPrimitive() ? object.get("type").getAsString() : null;
         if (row(LABEL_H + CONTROL_H)) {
             labelRow(DevUi.text("form.type"));
-            screen.add(Button.builder(type != null ? Component.literal(typeName(logic, type)) : DevUi.text("form.pick_type"), b -> pickType(logic, element -> {
+            screen.add(DevButton.value(Button.builder(type != null ? Component.literal(typeName(logic, type)) : DevUi.text("form.pick_type"), b -> pickType(logic, element -> {
                 put(ensureParent(path), path, path.size() - 1, element);
                 host.changed();
-            })).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build());
+            })).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build()));
         }
         if (type == null || node == null) {
             return;
@@ -802,11 +802,11 @@ final class FormView extends FormScenes {
             labelRow(DevUi.text(target ? "waypoint.points_at" : "form.variant"));
             Node shown = variants.get(current);
             Component label = target && !Schemas.required(shown).isEmpty() ? DevUi.text("waypoint.kind." + Schemas.required(shown).iterator().next()) : variantLabel(shown);
-            screen.add(Button.builder(Component.empty().append(label).append(" ▸"), b -> {
+            screen.add(DevButton.value(Button.builder(Component.empty().append(label).append(" ▸"), b -> {
                 Node next = variants.get((current + 1) % variants.size());
                 put(ensureParent(path), path, path.size() - 1, Schemas.skeleton(next));
                 host.changed();
-            }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build());
+            }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build()));
         }
         if (target && Schemas.required(variants.get(current)).contains("nearest")) {
             // It finds only what is loaded near the player.

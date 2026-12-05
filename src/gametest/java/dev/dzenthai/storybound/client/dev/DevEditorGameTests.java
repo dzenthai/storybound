@@ -179,6 +179,14 @@ public final class DevEditorGameTests {
                 choices.get(0).getAsJsonObject().getAsJsonArray("required").forEach(field -> required.add(field.getAsString()));
             }
         }
+        // "if / then / else": a sample sets none of the fields an "if" asks about, so the last "else" holds.
+        JsonObject branch = resolved.json();
+        while (branch.has("if") && branch.get("else") instanceof JsonObject otherwise) {
+            branch = otherwise;
+        }
+        if (branch != resolved.json() && branch.get("required") instanceof JsonArray fields) {
+            fields.forEach(field -> required.add(field.getAsString()));
+        }
         if (required.isEmpty() && resolved.json().has("minProperties") && !properties.isEmpty()) {
             required.add(properties.keySet().iterator().next());
         }

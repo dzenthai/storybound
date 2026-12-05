@@ -1,0 +1,17 @@
+{
+  "category": "structures",
+  "place": {
+    "structure": "#minecraft:village"
+  },
+  "title": "scenario.places.codex.village",
+  "sections": [
+    {
+      "id": "base",
+      "unlock": {
+        "on": [
+          "visited"
+        ]
+      }
+    }
+  ]
+}

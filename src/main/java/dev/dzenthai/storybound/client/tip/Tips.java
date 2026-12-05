@@ -1,6 +1,8 @@
 package dev.dzenthai.storybound.client.tip;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.dzenthai.storybound.client.HudChrome;
+import dev.dzenthai.storybound.client.ScreenFadeOverlay;
 import dev.dzenthai.storybound.client.StoryboundClient;
 import dev.dzenthai.storybound.client.StoryboundClientConfig;
 import dev.dzenthai.storybound.client.UiPalette;
@@ -222,9 +224,10 @@ public final class Tips {
     /** A key pressed in the world: a story tip about that key goes, whether in sight or still waiting. */
     public static void onKey(InputEvent.Key event) {
         if (event.getAction() == GLFW.GLFW_PRESS && Minecraft.getInstance().screen == null) {
+            InputConstants.Key pressed = InputConstants.getKey(event.getKey(), event.getScanCode());
             QUEUE.removeIf(tip -> {
                 KeyMapping mapping = mapping(tip.keyName());
-                return mapping != null && mapping.matches(event.getKey(), event.getScanCode());
+                return mapping != null && mapping.isActiveAndMatches(pressed);
             });
         }
     }
@@ -232,9 +235,10 @@ public final class Tips {
     /** A mouse button pressed in the world: as {@link #onKey}. */
     public static void onMouse(InputEvent.MouseButton.Pre event) {
         if (event.getAction() == GLFW.GLFW_PRESS && Minecraft.getInstance().screen == null) {
+            InputConstants.Key pressed = InputConstants.Type.MOUSE.getOrCreate(event.getButton());
             QUEUE.removeIf(tip -> {
                 KeyMapping mapping = mapping(tip.keyName());
-                return mapping != null && mapping.matchesMouse(event.getButton());
+                return mapping != null && mapping.isActiveAndMatches(pressed);
             });
         }
     }
@@ -267,7 +271,8 @@ public final class Tips {
         Minecraft mc = Minecraft.getInstance();
         return mc.player != null && mc.level != null && mc.player.isAlive() && mc.screen == null && !mc.options.hideGui
                 && !(ClientDialogue.isActive() && ClientDialogue.presentation() == Presentation.SCREEN)
-                && !ClientScene.playing() && !CodexPhotoPrompt.isActive() && !DevFrameCapture.isActive();
+                && !ClientScene.playing() && !ScreenFadeOverlay.isActive()
+                && !CodexPhotoPrompt.isActive() && !DevFrameCapture.isActive();
     }
 
     /** How far above the screen's bottom the card's bottom stands: over the hotbar, or over a talk's subtitles. */

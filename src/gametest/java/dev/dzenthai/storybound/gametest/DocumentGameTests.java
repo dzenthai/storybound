@@ -138,7 +138,7 @@ public final class DocumentGameTests {
             Files.writeString(root.resolve("lang/en_us.json"), "{ \"mypack.quest.hunt.title\": \"Hunt\" }");
             Files.createDirectories(root.resolve("quests/mypack"));
             Files.writeString(root.resolve("quests/mypack/hunt.json"), "{}");
-            helper.assertTrue(StoryFolder.scenarios().containsAll(List.of("campfire", "dimensions", "duel", "raid", "reputation", "village")), "the scenarios are bundled: " + StoryFolder.scenarios());
+            helper.assertTrue(StoryFolder.scenarios().containsAll(List.of("campfire", "council", "dimensions", "duel", "places", "raid", "reputation", "rules", "tips", "village")), "the scenarios are bundled: " + StoryFolder.scenarios());
             int written = StoryFolder.installScenario(root, "campfire");
             helper.assertTrue(written == 8, "the scenario's eight files are written, got " + written);
             helper.assertTrue(Files.isRegularFile(root.resolve("dialogues/scenario/campfire/story.json")), "a dialogue under dialogues/scenario/");

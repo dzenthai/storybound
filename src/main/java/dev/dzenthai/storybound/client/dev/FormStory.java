@@ -180,7 +180,7 @@ abstract class FormStory extends FormDialogues {
                 host.changed();
             }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
             toggle.setTooltip(Tooltip.create(DevUi.text("boss.part_tooltip." + name)));
-            screen.add(toggle);
+            screen.add(DevButton.value(toggle));
         }
         if (on) {
             objectPage(with(path, name), node, Set.of(), null);
@@ -209,7 +209,7 @@ abstract class FormStory extends FormDialogues {
             return null;
         }
         ResourceLocation own = owner != null && owner.get("text") instanceof JsonPrimitive text ? ResourceLocation.tryParse(text.getAsString()) : null;
-        return own != null ? own : ResourceLocation.fromNamespaceAndPath(id.getNamespace(), named);
+        return own != null ? own : ResourceLocation.tryBuild(id.getNamespace(), named);
     }
 
     /**
@@ -238,7 +238,7 @@ abstract class FormStory extends FormDialogues {
                     }
                 }, null)).bounds(x, rowTop, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text("text.edit_tooltip", textId.toString())));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     private static String sectionName(@Nullable JsonObject section) {
@@ -287,7 +287,7 @@ abstract class FormStory extends FormDialogues {
             Button button = Button.builder(summary, b -> push(sectionsPath, node, fieldLabel("sections", false).getString(), false))
                     .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
             button.setTooltip(Tooltip.create(DevUi.text("codex.more_tooltip")));
-            screen.add(button);
+            screen.add(DevButton.value(button));
         }
     }
 
@@ -334,7 +334,7 @@ abstract class FormStory extends FormDialogues {
             push(with(path, name), node, fieldLabel(name, false).getString(), false);
         }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(tooltip != null ? tooltip : Tooltip.create(DevUi.text("unlock.tooltip")));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /** The sources a section opens on while it names none: a boss's lore on sight, the rest on a kill; a Codex section always names them. */
@@ -569,7 +569,7 @@ abstract class FormStory extends FormDialogues {
                 host.changed();
             }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
             switcher.setTooltip(Tooltip.create(DevUi.text("codex.about.tooltip")));
-            screen.add(switcher);
+            screen.add(DevButton.value(switcher));
         }
         Map<String, Node> props = Schemas.properties(schema);
         if (mode.equals("creature") && props.containsKey("entity")) {
@@ -585,7 +585,7 @@ abstract class FormStory extends FormDialogues {
                 Button button = Button.builder(shown, b -> push(with(path, "place"), placeNode, DevUi.str("codex.place_title"), false))
                         .tooltip(Tooltip.create(Component.literal(line)))
                         .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
-                screen.add(button);
+                screen.add(DevButton.value(button));
             }
         }
     }
@@ -662,7 +662,7 @@ abstract class FormStory extends FormDialogues {
                 }))
                 .tooltip(Tooltip.create(DevUi.text("codex.image_tooltip", dev.dzenthai.storybound.client.sound.StoryAssets.imageFolder().toString())))
                 .bounds(x, rowTop, w - 40, CONTROL_H).build();
-        screen.add(pick);
+        screen.add(DevButton.value(pick));
         screen.add(Button.builder(Component.literal("📷"), b -> {
             ResourceLocation shotId = defaultShotId();
             DevFrameCapture.start(screen, shotId, savedId -> {
@@ -760,7 +760,7 @@ abstract class FormStory extends FormDialogues {
         if (!node.description().isEmpty()) {
             toggle.setTooltip(Tooltip.create(Component.literal(described(node.description()))));
         }
-        screen.add(toggle);
+        screen.add(DevButton.value(toggle));
         if (on) {
             JsonObject settings = repeat instanceof JsonObject object ? object : new JsonObject();
             String cooldown = settings.get("cooldown") instanceof JsonPrimitive seconds && seconds.isNumber() && seconds.getAsDouble() > 0
@@ -768,7 +768,7 @@ abstract class FormStory extends FormDialogues {
             String times = settings.get("times") instanceof JsonPrimitive count && count.isNumber()
                     ? DevUi.str("quest.repeat_times", count.getAsInt()) : DevUi.str("quest.repeat_unlimited");
             Component summary = Component.literal(cooldown + ", " + times + " ▸");
-            screen.add(Button.builder(summary, b -> {
+            screen.add(DevButton.value(Button.builder(summary, b -> {
                 // "true" becomes the object its settings are written in.
                 if (!(ensureObject(path).get("repeatable") instanceof JsonObject)) {
                     ensureObject(path).add("repeatable", new JsonObject());
@@ -776,7 +776,7 @@ abstract class FormStory extends FormDialogues {
                 }
                 Node object = Schemas.variants(node).stream().filter(variant -> !Schemas.properties(variant).isEmpty()).findFirst().orElse(node);
                 push(with(path, "repeatable"), object, fieldLabel("repeatable", false).getString(), false);
-            }).bounds(x + toggleW + 2, rowTop, w - toggleW - 2, CONTROL_H).build());
+            }).bounds(x + toggleW + 2, rowTop, w - toggleW - 2, CONTROL_H).build()));
         }
     }
 
@@ -804,13 +804,13 @@ abstract class FormStory extends FormDialogues {
             host.changed();
         }).bounds(x, rowTop, toggleW, CONTROL_H).build();
         toggle.setTooltip(Tooltip.create(DevUi.text("node.timeout.tooltip")));
-        screen.add(toggle);
+        screen.add(DevButton.value(toggle));
         if (on) {
             String seconds = timeout.get("seconds") instanceof JsonPrimitive value && value.isNumber() ? format(value.getAsDouble()) : "?";
             String next = timeout.get("next") instanceof JsonPrimitive value ? choiceLabel(value.getAsString()) : "?";
             Component summary = Component.empty().append(DevUi.text("node.timeout.summary", seconds, next)).append(" ▸");
-            screen.add(Button.builder(summary, b -> push(with(path, "timeout"), node, DevUi.str("node.timeout"), false))
-                    .bounds(x + toggleW + 2, rowTop, w - toggleW - 2, CONTROL_H).build());
+            screen.add(DevButton.value(Button.builder(summary, b -> push(with(path, "timeout"), node, DevUi.str("node.timeout"), false))
+                    .bounds(x + toggleW + 2, rowTop, w - toggleW - 2, CONTROL_H).build()));
         }
     }
 
@@ -866,11 +866,11 @@ abstract class FormStory extends FormDialogues {
             String line = lootRuleSummary(rule);
             String clipped = screen.font().plainSubstrByWidth(line, w - 36);
             Component shown = Component.literal(clipped + (screen.font().width(line) > w - 36 ? "…" : "") + " ▸");
-            screen.add(Button.builder(shown, b -> {
+            screen.add(DevButton.value(Button.builder(shown, b -> {
                 if (items != null) {
                     push(with(lootPath, index), items, DevUi.str("document.loot.rule_title", index + 1), false);
                 }
-            }).tooltip(Tooltip.create(Component.literal(line))).bounds(x, rowTop, w - 20, CONTROL_H).build());
+            }).tooltip(Tooltip.create(Component.literal(line))).bounds(x, rowTop, w - 20, CONTROL_H).build()));
             screen.add(removeButton(rowTop, DevUi.text("form.remove"), b -> {
                 JsonArray list = ensureArray(lootPath);
                 if (index < list.size()) {
@@ -930,7 +930,7 @@ abstract class FormStory extends FormDialogues {
                 host.changed();
             }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
             switcher.setTooltip(Tooltip.create(DevUi.text("document.loot.mode.tooltip")));
-            screen.add(switcher);
+            screen.add(DevButton.value(switcher));
         }
         if (!tablesMode) {
             placeRows(path, true);
@@ -967,7 +967,7 @@ abstract class FormStory extends FormDialogues {
                 host.changed();
             }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
             toggle.setTooltip(Tooltip.create(DevUi.text("document.loot.limit_place.tooltip")));
-            screen.add(toggle);
+            screen.add(DevButton.value(toggle));
         }
         if (limitPlace) {
             placeRows(path, true);
@@ -1102,7 +1102,7 @@ abstract class FormStory extends FormDialogues {
                 host.changed();
             }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
             switcher.setTooltip(Tooltip.create(DevUi.text("world.loot.source.tooltip")));
-            screen.add(switcher);
+            screen.add(DevButton.value(switcher));
         }
         if (mode.equals("place")) {
             placeRows(path, true);
@@ -1149,7 +1149,7 @@ abstract class FormStory extends FormDialogues {
                 host.changed();
             }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
             toggle.setTooltip(Tooltip.create(DevUi.text("document.loot.limit_place.tooltip")));
-            screen.add(toggle);
+            screen.add(DevButton.value(toggle));
         }
         if (limitPlace) {
             placeRows(path, true);

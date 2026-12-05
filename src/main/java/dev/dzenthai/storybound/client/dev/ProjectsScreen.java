@@ -154,10 +154,10 @@ final class ProjectsScreen extends Screen {
         EditBox idBox = null;
         if (view == Page.MANAGE) {
             // In the game: a switch, its value in words.
-            button(DevUi.text(enabled ? "projects.enabled" : "projects.disabled"), left, formTop + ROW_STEP + LABEL_TO_CONTROL, contentWidth, () -> {
+            DevButton.value(button(DevUi.text(enabled ? "projects.enabled" : "projects.disabled"), left, formTop + ROW_STEP + LABEL_TO_CONTROL, contentWidth, () -> {
                 enabled = !enabled;
                 rebuildWidgets();
-            }).setTooltip(Tooltip.create(DevUi.text("projects.enabled.tooltip")));
+            })).setTooltip(Tooltip.create(DevUi.text("projects.enabled.tooltip")));
         } else {
             // The new story's namespace, made from its title until the author types one of their own.
             idBox = new EditBox(font, left, formTop + ROW_STEP + LABEL_TO_CONTROL, contentWidth, 20, DevUi.text("projects.id"));

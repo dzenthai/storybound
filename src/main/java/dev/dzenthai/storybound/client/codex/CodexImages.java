@@ -71,11 +71,16 @@ public final class CodexImages implements ResourceManagerReloadListener {
         // Fallback: an image dropped into config/storybound/images/ since the last F3+T can still load directly from disk.
         StoryImageFiles.Image disk = StoryAssets.images().byId(imageId.toString());
         if (disk != null) {
+            NativeImage image = null;
             try (InputStream stream = java.nio.file.Files.newInputStream(disk.file())) {
-                NativeImage image = NativeImage.read(stream);
+                image = NativeImage.read(stream);
                 registerLive(imageId, image);
+                image = null;
                 return LIVE.get(texture);
-            } catch (IOException ignored) {
+            } catch (IOException | RuntimeException ignored) {
+                if (image != null) {
+                    image.close();
+                }
                 // Unreadable image is treated as missing.
             }
         }

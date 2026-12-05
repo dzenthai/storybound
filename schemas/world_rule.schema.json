@@ -186,10 +186,19 @@
       "description": "Adds, replaces, or removes any items in chests, loot tables, or mob drops.",
       "type": "object",
       "required": ["type"],
-      "anyOf": [
-        { "required": ["item"] },
-        { "required": ["target"] }
-      ],
+      "if": {
+        "properties": { "operation": { "const": "remove" } },
+        "required": ["operation"]
+      },
+      "then": { "required": ["target"] },
+      "else": {
+        "if": {
+          "properties": { "operation": { "const": "replace" } },
+          "required": ["operation"]
+        },
+        "then": { "required": ["item", "target"] },
+        "else": { "required": ["item"] }
+      },
       "additionalProperties": false,
       "properties": {
         "type": { "const": "loot" },
@@ -209,7 +218,10 @@
         },
         "tables": {
           "description": "Specific loot tables (e.g. minecraft:chests/simple_dungeon). When both tables and entities are empty, matches any chest loot table.",
-          "$ref": "logic.schema.json#/definitions/id_list"
+          "oneOf": [
+            { "$ref": "logic.schema.json#/definitions/id" },
+            { "type": "array", "items": { "$ref": "logic.schema.json#/definitions/id" } }
+          ]
         },
         "entities": {
           "description": "Mob drops: an entity id, a #tag (#minecraft:undead), or a list of mobs whose loot is modified.",

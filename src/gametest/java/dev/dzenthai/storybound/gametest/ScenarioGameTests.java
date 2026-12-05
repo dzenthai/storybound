@@ -384,6 +384,41 @@ public final class ScenarioGameTests {
         NpcBindings.checkProximity(player, player.server.getTickCount());
     }
 
+    /**
+     * The rules scenario: the golden sword it gives is sealed (an item lock until its quest is done), another sword is
+     * not; a zombie killed without it completes the quest, and the seal is gone.
+     */
+    @GameTest(template = "open", batch = "scenario_rules", timeoutTicks = 100)
+    public static void rulesScenarioSealsTheSwordUntilAZombieDies(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        // A creative player passes every item lock.
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        net.minecraft.world.item.ItemStack golden = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_SWORD);
+        net.minecraft.world.item.ItemStack iron = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+        helper.startSequence()
+                .thenExecute(() -> {
+                    fire(player, "rules");
+                    expect(helper, status(player, "rules"), Optional.of(QuestStatus.ACTIVE), "rules: the quest");
+                    expect(helper, player.getInventory().countItem(net.minecraft.world.item.Items.GOLDEN_SWORD) > 0, true, "the golden sword is given");
+                    for (var action : dev.dzenthai.storybound.module.world.WorldRules.ItemAction.values()) {
+                        boolean sealed = dev.dzenthai.storybound.module.world.WorldRules.findItemLock(player, golden, action) != null;
+                        boolean blockedByDefault = action != dev.dzenthai.storybound.module.world.WorldRules.ItemAction.CRAFT
+                                && action != dev.dzenthai.storybound.module.world.WorldRules.ItemAction.PICKUP;
+                        expect(helper, sealed, blockedByDefault, "the golden sword's " + action + " while sealed");
+                    }
+                    expect(helper, dev.dzenthai.storybound.module.world.WorldRules.findItemLock(player, iron,
+                            dev.dzenthai.storybound.module.world.WorldRules.ItemAction.ATTACK), null, "another sword is free");
+                    net.minecraft.world.entity.monster.Zombie zombie = helper.spawn(EntityType.ZOMBIE, new net.minecraft.core.BlockPos(3, 1, 3));
+                    zombie.addTag("scenario_rules_zombie");
+                    zombie.hurt(player.damageSources().playerAttack(player), 1000f);
+                })
+                .thenWaitUntil(() -> expect(helper, status(player, "rules"), Optional.of(QuestStatus.COMPLETED), "a zombie down: the quest is done"))
+                .thenExecute(() -> expect(helper, dev.dzenthai.storybound.module.world.WorldRules.findItemLock(player, golden,
+                        dev.dzenthai.storybound.module.world.WorldRules.ItemAction.ATTACK), null, "the seal is gone"))
+                .thenExecute(() -> done(helper, player))
+                .thenSucceed();
+    }
+
     private static ServerPlayer player(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         player.moveTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));

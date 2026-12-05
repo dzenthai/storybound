@@ -317,7 +317,7 @@ final class QuestView extends GraphView {
 
     /** A text key as the active language has it, else the key. */
     private static String translated(String key) {
-        return key.isEmpty() ? "" : Language.getInstance().getOrDefault(key);
+        return ClientDevStore.resolveText(key);
     }
 
     private void renderStageList(DevModeScreen screen, GuiGraphics graphics, int mouseX, int mouseY) {

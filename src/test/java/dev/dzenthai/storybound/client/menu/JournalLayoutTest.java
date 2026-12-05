@@ -43,4 +43,14 @@ class JournalLayoutTest {
             }
         }
     }
+
+    @Test
+    void titleRuleAndDiamondNeverOverlapContentArea() {
+        for (int[] size : new int[][]{{320, 180}, {593, 336}, {698, 400}, {960, 540}, {1920, 1080}}) {
+            JournalLayout layout = JournalLayout.fit(size[0], size[1]);
+            double diamondBottom = layout.titleY() + 29 + 2.5 * layout.bookPixel();
+            assertTrue(layout.content().y() > diamondBottom,
+                    "content top " + layout.content().y() + " must clear title diamond bottom " + diamondBottom + " at " + size[0] + "x" + size[1]);
+        }
+    }
 }

@@ -70,6 +70,10 @@ public final class ReputationHud {
     public static void clear() {
         focus = null;
         flash = null;
+        clearTextureCache();
+    }
+
+    public static void clearTextureCache() {
         ownStar = null;
         ownSkull = null;
     }

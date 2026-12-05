@@ -49,6 +49,11 @@ public final class ScrollBar {
         return content > view + 0.5 && bottom - top > MIN_THUMB;
     }
 
+    /** Whether this specific scroll bar is currently being dragged. */
+    public boolean isHeld() {
+        return held == this;
+    }
+
     /** Draws it, noted for this frame's clicks: the track, the thumb lit while held or under the mouse. */
     public void render(GuiGraphics graphics, double mouseX, double mouseY, int track, int thumb, int lit) {
         if (!shown()) {

@@ -38,10 +38,11 @@ public record Migration(Map<StoryMigrations.Kind, Map<ResourceLocation, Resource
             field(StoryMigrations.Kind.CODEX),
             field(StoryMigrations.Kind.BOSSES),
             field(StoryMigrations.Kind.WAYPOINTS),
+            field(StoryMigrations.Kind.WORLD_RULES),
             INSIDE_QUESTS.optionalFieldOf("stages", Map.of()).forGetter(Migration::stages),
             INSIDE_QUESTS.optionalFieldOf("objectives", Map.of()).forGetter(Migration::objectives),
             INSIDE_QUESTS.optionalFieldOf("codex_sections", Map.of()).forGetter(Migration::codexSections)
-    ).apply(instance, (flags, quests, events, dialogues, npcBindings, documents, notes, codex, bosses, waypoints, stages, objectives, codexSections) -> {
+    ).apply(instance, (flags, quests, events, dialogues, npcBindings, documents, notes, codex, bosses, waypoints, worldRules, stages, objectives, codexSections) -> {
         Map<StoryMigrations.Kind, Map<ResourceLocation, ResourceLocation>> ids = new EnumMap<>(StoryMigrations.Kind.class);
         ids.put(StoryMigrations.Kind.FLAGS, flags);
         ids.put(StoryMigrations.Kind.QUESTS, quests);
@@ -53,6 +54,7 @@ public record Migration(Map<StoryMigrations.Kind, Map<ResourceLocation, Resource
         ids.put(StoryMigrations.Kind.CODEX, codex);
         ids.put(StoryMigrations.Kind.BOSSES, bosses);
         ids.put(StoryMigrations.Kind.WAYPOINTS, waypoints);
+        ids.put(StoryMigrations.Kind.WORLD_RULES, worldRules);
         return new Migration(ids, stages, objectives, codexSections);
     }));
 

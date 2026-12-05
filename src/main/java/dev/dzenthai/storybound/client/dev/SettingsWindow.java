@@ -97,9 +97,9 @@ final class SettingsWindow {
         int buttonY = top + h - 22;
         form.addWidgets(screen, left + 8, top + 58, w - 16, buttonY - 8);
         // The namespace under its grey label, its value on the button (the forms' rule).
-        screen.add(Button.builder(Component.literal(ClientDevStore.namespace() + " ▸"), b -> screen.openNamespace())
+        screen.add(DevButton.value(Button.builder(Component.literal(ClientDevStore.namespace() + " ▸"), b -> screen.openNamespace())
                 .tooltip(Tooltip.create(DevUi.text("projects.namespace.tooltip")))
-                .bounds(left + 8, top + 34, w - 16, 18).build());
+                .bounds(left + 8, top + 34, w - 16, 18).build()));
         int buttonW = 90;
         screen.add(Button.builder(Component.literal("💾 ").append(DevUi.text("settings.save")), b -> {
             DevRequests.send(new DevModePayloads.SaveProjectOptions(editing.toString()));

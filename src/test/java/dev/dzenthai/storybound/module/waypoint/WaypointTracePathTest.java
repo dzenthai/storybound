@@ -101,6 +101,31 @@ class WaypointTracePathTest {
         }
     }
 
+    @Test
+    void farBridgeIsCappedAtMaxPoints() {
+        WaypointTracks.SurfaceLookup flat = (x, refY, z) -> 64.0;
+        Vec3 start = new Vec3(0.5, 64.0, 0.5);
+        Vec3 farGoal = new Vec3(2000.5, 64.0, 0.5);
+
+        List<Vec3> path = WaypointTracks.buildPath(start, farGoal, flat);
+        assertTrue(path.size() >= 2, "far bridge must contain at least start and goal");
+        assertTrue(path.size() <= WaypointTrace.MAX_POINTS,
+                "far bridge must stay within WaypointTrace.MAX_POINTS, got " + path.size());
+        assertEquals(start, path.getFirst());
+        assertEquals(farGoal, path.getLast());
+    }
+
+    @Test
+    void sameColumnPointsStillReturnAtLeastTwoSteps() {
+        WaypointTracks.SurfaceLookup flat = (x, refY, z) -> 64.0;
+        // > 0.5 blocks apart in 3D (passes early < 0.25 sqr check), yet same (sx, sz) column and snapped to same Y.
+        Vec3 start = new Vec3(0.5, 64.0, 0.5);
+        Vec3 above = new Vec3(0.5, 64.8, 0.5);
+
+        List<Vec3> path = WaypointTracks.buildPath(start, above, flat);
+        assertTrue(path.size() >= 2, "same-column path must still return at least 2 points, got " + path.size());
+    }
+
     private static WaypointTrace parse(String json) {
         return WaypointTrace.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
     }

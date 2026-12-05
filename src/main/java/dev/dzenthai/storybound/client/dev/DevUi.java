@@ -53,6 +53,8 @@ final class DevUi {
     static final int ROW_HOVER = 0xFF3A2A1C;
     static final int CARD = 0xFF1A140F;
     static final int CARD_EDGE = 0xFF775025;
+    /** A scroll bar's recessed trough: clearly darker than its bronze thumb at rest. */
+    static final int SCROLL_TRACK = 0xAA2B2118;
     /** The canvas's grid: the edges' bronze, half opaque, the lines one screen pixel thin. */
     static final int GRID_LINE = 0x80775025;
     static final int DARK_TEXT = 0xFF1A140F;
@@ -106,7 +108,7 @@ final class DevUi {
 
     /** A list's scroll bar in the editor's colours: the track faint, the thumb bronze, gold while held or pointed at. */
     static void scrollBar(GuiGraphics graphics, ScrollBar bar) {
-        bar.render(graphics, mouseX(), mouseY(), PANEL_EDGE, CARD_EDGE, ACCENT);
+        bar.render(graphics, mouseX(), mouseY(), SCROLL_TRACK, CARD_EDGE, ACCENT);
     }
 
     static boolean inside(double x, double y, int left, int top, int width, int height) {

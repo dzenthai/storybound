@@ -82,34 +82,50 @@ public record BookViewport(double scale, double x, double y, int width, int heig
      * Stretched by any other factor, neighbouring texture pixels come out a window pixel wider or narrower than each
      * other, which bends the drawn grid. Text keeps the canvas: its size follows the book's, as before.
      */
+    private record Candidate(int canvasWidth, int canvasHeight, JournalLayout book, double physicalScale) {}
+
     public static BookViewport wholePixels(int framebufferWidth, int framebufferHeight, double guiScale, int textureWidth,
                                            int textureHeight, JournalLayout book) {
-        double perTexturePixel = 0;
-        for (int times = 8; times >= 1 && perTexturePixel == 0; times--) {
-            perTexturePixel = fits(framebufferWidth, framebufferHeight, times, textureWidth, book) ? times : 0;
+        Candidate chosen = null;
+        for (int times = 8; times >= 1 && chosen == null; times--) {
+            Candidate next = candidate(times, textureWidth, textureHeight, book);
+            if (fits(framebufferWidth, framebufferHeight, next)) {
+                chosen = next;
+            }
         }
-        for (int part = 2; part <= 16 && perTexturePixel == 0; part++) {
-            perTexturePixel = fits(framebufferWidth, framebufferHeight, 1.0 / part, textureWidth, book) ? 1.0 / part : 0;
+        for (int part = 2; part <= 16 && chosen == null; part++) {
+            Candidate next = candidate(1.0 / part, textureWidth, textureHeight, book);
+            if (fits(framebufferWidth, framebufferHeight, next)) {
+                chosen = next;
+            }
         }
-        if (perTexturePixel == 0) {
+        if (chosen == null) {
             return fit(framebufferWidth, framebufferHeight, guiScale, MENU_WIDTH, MENU_HEIGHT);
         }
+        double physicalScale = chosen.physicalScale();
+        JournalLayout layout = chosen.book();
+        double bookLeft = Math.floor((framebufferWidth - layout.width() * physicalScale) / 2);
+        double bookTop = Math.floor((framebufferHeight - layout.height() * physicalScale) / 2);
+        return new BookViewport(physicalScale / guiScale, (bookLeft - layout.x() * physicalScale) / guiScale,
+                (bookTop - layout.y() * physicalScale) / guiScale, chosen.canvasWidth(), chosen.canvasHeight());
+    }
+
+    private static Candidate candidate(double perTexturePixel, int textureWidth, int textureHeight, JournalLayout baseBook) {
         int canvasWidth = MENU_WIDTH;
         int canvasHeight = MENU_HEIGHT;
-        int perUnit = textUnit((int) perTexturePixel, textureWidth, textureHeight);
+        JournalLayout layout = baseBook;
+        int perUnit = perTexturePixel >= 2 && perTexturePixel == Math.floor(perTexturePixel)
+                ? textUnit((int) perTexturePixel, textureWidth, textureHeight) : 0;
         if (perUnit > 0) {
             // A canvas around a book of the texture's size × perTexturePixel / perUnit units, with the same margins.
             int bookWidth = textureWidth * (int) perTexturePixel / perUnit;
             int bookHeight = textureHeight * (int) perTexturePixel / perUnit;
-            canvasWidth = bookWidth + MENU_WIDTH - book.width();
-            canvasHeight = bookHeight + MENU_HEIGHT - book.height();
-            book = JournalLayout.fit(canvasWidth, canvasHeight);
+            canvasWidth = bookWidth + MENU_WIDTH - baseBook.width();
+            canvasHeight = bookHeight + MENU_HEIGHT - baseBook.height();
+            layout = JournalLayout.fit(canvasWidth, canvasHeight);
         }
-        double physicalScale = perTexturePixel * textureWidth / book.width();
-        double bookLeft = Math.floor((framebufferWidth - book.width() * physicalScale) / 2);
-        double bookTop = Math.floor((framebufferHeight - book.height() * physicalScale) / 2);
-        return new BookViewport(physicalScale / guiScale, (bookLeft - book.x() * physicalScale) / guiScale,
-                (bookTop - book.y() * physicalScale) / guiScale, canvasWidth, canvasHeight);
+        double physicalScale = perTexturePixel * textureWidth / layout.width();
+        return new Candidate(canvasWidth, canvasHeight, layout, physicalScale);
     }
 
     /**
@@ -134,10 +150,13 @@ public record BookViewport(double scale, double x, double y, int width, int heig
         return best;
     }
 
-    private static boolean fits(int framebufferWidth, int framebufferHeight, double perTexturePixel, int textureWidth, JournalLayout book) {
-        double physicalScale = perTexturePixel * textureWidth / book.width();
-        return MENU_WIDTH * physicalScale <= framebufferWidth && MENU_HEIGHT * physicalScale <= framebufferHeight
-                && book.width() * physicalScale <= FILL_WIDTH * framebufferWidth && book.height() * physicalScale <= FILL_HEIGHT * framebufferHeight;
+    private static boolean fits(int framebufferWidth, int framebufferHeight, Candidate candidate) {
+        double physicalScale = candidate.physicalScale();
+        JournalLayout book = candidate.book();
+        return candidate.canvasWidth() * physicalScale <= framebufferWidth
+                && candidate.canvasHeight() * physicalScale <= framebufferHeight
+                && book.width() * physicalScale <= FILL_WIDTH * framebufferWidth
+                && book.height() * physicalScale <= FILL_HEIGHT * framebufferHeight;
     }
 
     public double toGuiX(double value) { return x + value * scale; }

@@ -93,7 +93,7 @@ public final class DevModePreview {
         if (ticks == 434) capture(minecraft, "dev-quest-stage.png");
         if (ticks == 435) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openLibrary(screen, "CAST", "storybound:npc_binding", "vanilla:prologue/brann"));
         if (ticks == 450) capture(minecraft, "dev-library.png");
-        if (ticks == 455) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openLibrary(screen, "LOOSE", null, null));
+        if (ticks == 455) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.openLibrary(screen, "EVENTS", null, null));
         if (ticks == 470) capture(minecraft, "dev-library-loose.png");
         // A quest's port under the mouse: what a drag from it does.
         if (ticks == 472) camera(minecraft, screen -> dev.dzenthai.storybound.client.dev.DevPreviewCamera.hoverPort(screen, "vanilla:prologue/road_home"));

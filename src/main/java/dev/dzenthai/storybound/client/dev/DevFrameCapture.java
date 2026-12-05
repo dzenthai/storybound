@@ -122,18 +122,23 @@ public final class DevFrameCapture {
             clear();
             return;
         }
-        if (captureStage == 0 && mc.screen instanceof PauseScreen) {
-            Runnable reopen = returnAction;
-            clear();
-            mc.setScreen(null);
-            if (reopen != null) {
-                reopen.run();
+        if (captureStage == 0 && mc.screen != null) {
+            if (mc.screen instanceof PauseScreen) {
+                Runnable reopen = returnAction;
+                clear();
+                mc.setScreen(null);
+                if (reopen != null) {
+                    reopen.run();
+                }
+            } else {
+                // Another GUI (inventory, chat, dialogue, etc.) took over: exit viewfinder without clobbering it.
+                clear();
             }
         }
     }
 
     public static void onInteractionTriggered(InputEvent.InteractionKeyMappingTriggered event) {
-        if (!active) {
+        if (!active || Minecraft.getInstance().screen != null) {
             return;
         }
         event.setCanceled(true);
@@ -144,7 +149,8 @@ public final class DevFrameCapture {
     }
 
     public static void onKey(InputEvent.Key event) {
-        if (!active || captureStage != 0 || cooldown > 0 || event.getAction() != GLFW.GLFW_PRESS) {
+        if (!active || captureStage != 0 || cooldown > 0 || event.getAction() != GLFW.GLFW_PRESS
+                || Minecraft.getInstance().screen != null) {
             return;
         }
         int key = event.getKey();
@@ -186,6 +192,10 @@ public final class DevFrameCapture {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null) {
+            clear();
+            return;
+        }
         Runnable reopen = returnAction;
         Consumer<NativeImage> callback = onRawImage;
         clear();

@@ -1,0 +1,26 @@
+{
+  "category": "side",
+  "title": "scenario.rules.quest.title",
+  "text": {
+    "active": "scenario.rules.quest.text",
+    "completed": "scenario.rules.quest.done"
+  },
+  "stages": [
+    {
+      "id": "prove",
+      "objectives": [
+        {
+          "id": "zombie",
+          "text": "scenario.rules.quest.zombie",
+          "trigger": {
+            "type": "entity_killed",
+            "entity": { "type": "minecraft:zombie" }
+          },
+          "hints": [
+            { "text": "scenario.rules.hint.night", "conditions": { "type": "time", "period": "day" } }
+          ]
+        }
+      ]
+    }
+  ]
+}

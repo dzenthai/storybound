@@ -6,6 +6,7 @@ import dev.dzenthai.storybound.client.menu.BookButton;
 import dev.dzenthai.storybound.client.menu.BookGuiGraphics;
 import dev.dzenthai.storybound.client.menu.BookViewport;
 import dev.dzenthai.storybound.client.menu.JournalSkin;
+import dev.dzenthai.storybound.client.sound.StoryImageFiles;
 import dev.dzenthai.storybound.module.document.DocumentDefinition;
 import dev.dzenthai.storybound.module.document.DocumentKind;
 import dev.dzenthai.storybound.module.document.DocumentRegistries;
@@ -552,7 +553,8 @@ public class DocumentScreen extends Screen {
                             : text.text();
                     graphics.drawString(font, styled, x, lineY + (text.height() - font.lineHeight) / 2 + 1, style.color(), false);
                 }
-                case SbtLayout.ImageLine image -> graphics.blit(image.texture(), x, lineY, 0, 0, image.width(), image.height(), image.width(), image.height());
+                case SbtLayout.ImageLine image -> graphics.blit(StoryImageFiles.resolveTexture(image.texture()),
+                        x, lineY, 0, 0, image.width(), image.height(), image.width(), image.height());
             }
             lineY += line.height();
         }

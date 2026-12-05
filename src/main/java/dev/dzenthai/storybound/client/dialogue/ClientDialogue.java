@@ -79,6 +79,7 @@ public final class ClientDialogue {
     public static void onLine(DialogueLinePayload payload) {
         if (payload.session() != session) {
             choices = null;
+            DialogueHud.reset();
         }
         session = payload.session();
         presentation = payload.presentation();
@@ -106,6 +107,7 @@ public final class ClientDialogue {
         if (payload.session() != session) {
             line = null;
             presentation = Presentation.SCREEN;
+            DialogueHud.reset();
         }
         session = payload.session();
         closable = payload.closable();
@@ -245,6 +247,7 @@ public final class ClientDialogue {
         answered = -1;
         presentation = Presentation.SCREEN;
         choseAt = 0;
+        DialogueHud.reset();
         DialogueCamera.stop();
         // The NPC may have nothing more to say, or something new: ask again.
         TalkHint.clear();

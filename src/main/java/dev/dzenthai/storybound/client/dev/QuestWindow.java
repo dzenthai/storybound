@@ -273,6 +273,10 @@ final class QuestWindow {
             int tab = row.text().indexOf('\t');
             String number = row.text().substring(0, tab);
             List<FormattedCharSequence> lines = font.split(Component.literal(row.text().substring(tab + 1)), width);
+            if (lines.isEmpty()) {
+                out.add(new Row(Kind.STAGE, number + "\t", null, null, row.part(), row.focus(), row.stage(), true, "", false));
+                continue;
+            }
             for (int l = 0; l < Math.min(3, lines.size()); l++) {
                 String text = plain(lines.get(l));
                 if (l == 2 && lines.size() > 3) {
@@ -377,7 +381,7 @@ final class QuestWindow {
                 return text;
             }
         }
-        return StoryCards.readableId(ResourceLocation.fromNamespaceAndPath("x", stage.id()));
+        return stage.id().isBlank() ? "" : DevUi.humanize(stage.id());
     }
 
     static String triggerName(JsonObject trigger) {
@@ -396,7 +400,7 @@ final class QuestWindow {
     }
 
     private static String translated(String key) {
-        return key.isEmpty() ? "" : Language.getInstance().getOrDefault(key);
+        return ClientDevStore.resolveText(key);
     }
 
     // --- layout: in the middle of the map, as a quest book's window, as tall as its lines (the map's height at most)

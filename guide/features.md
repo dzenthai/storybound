@@ -3,6 +3,58 @@
 What Storybound can do, shown in the game. The newest features come first. Each one links to the part of the guide
 that explains how to use it.
 
+## New in 0.3.0
+
+### Tips over the hotbar
+
+A small card over the hotbar tells the player what they need right now, with the key they have bound for it, and goes
+as soon as they press it. The story shows its own with `show_tip`; Storybound's own say which key opens the journal,
+the Codex or the boss pages the first times there is something new; a tracked quest's hints come up as cards too. A
+card waits for a dialogue window or a scene to end, and stands above subtitles rather than waiting for them.
+
+![A tip card over the hotbar that goes when the player sneaks, then a quest hint with the quest's title](images/features/tips.webp){ loading=lazy }
+
+See [Tips](logic.md#tips).
+
+### Talks with several NPCs
+
+A dialogue can have more NPCs than the one the player talks to: others standing nearby join in. Each speaker turns to
+the one they speak to, the camera films the two, and a wide shot shows everyone. When one of them is not there, their
+lines are skipped.
+
+![A council of three NPCs: the speaker turns to another, then a wide shot of all of them](images/features/council.webp){ loading=lazy }
+
+See [Several NPCs](dialogues.md#several-npcs).
+
+### Places in the Codex
+
+The Codex has entries for places: villages, biomes, ruins, the Nether. When the player comes to one for the first
+time, they can take its photo, and their own shot stands in a frame at the top of the entry.
+
+![The player takes a photo of a village, and it appears at the top of the village's Codex entry](images/features/codex-photo.webp){ loading=lazy }
+
+See [Places and photos](documents-codex.md#places-and-photos).
+
+### World rules
+
+The world follows the story: a sword that can't be used before the smith's quest, creepers that don't come before the
+walls stand, a Nether that stays shut until the portal quest, a letter waiting in a shipwreck's chest.
+
+![A locked item that can't be used until the quest is done](images/features/locked-item.webp){ loading=lazy }
+
+See [World rules](world-rules.md).
+
+### The map as a quest book
+
+The editor's map shows quests the way a quest book does, and a quest's page tells it the way the player plays it: who
+gives it, what happens at each stage, and what comes after. New quests grow from the map: from a quest's page, by a
+double click on an empty place, or by dragging a quest's port. Everything else is in the library, a workspace of its
+own.
+
+![A new quest grows from the map by dragging a quest's port onto an empty place](images/features/quest-map.webp){ loading=lazy }
+
+See [The in-game editor](tools.md#the-in-game-editor).
+
 ## New in 0.2.0
 
 ### Cutscenes

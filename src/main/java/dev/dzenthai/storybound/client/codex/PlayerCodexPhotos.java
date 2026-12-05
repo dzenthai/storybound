@@ -5,6 +5,7 @@ import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.client.ClientCodex;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.zip.CRC32;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -48,12 +50,17 @@ public final class PlayerCodexPhotos {
             CACHE.put(entryId, Optional.empty());
             return null;
         }
+        NativeImage image = null;
         try (InputStream stream = Files.newInputStream(file)) {
-            NativeImage image = NativeImage.read(stream);
+            image = NativeImage.read(stream);
             CodexImages.Loaded loaded = registerTexture(entryId, image);
+            image = null;
             CACHE.put(entryId, Optional.of(loaded));
             return loaded;
         } catch (IOException | RuntimeException e) {
+            if (image != null) {
+                image.close();
+            }
             Storybound.LOGGER.warn("Storybound: could not read player Codex photo {}: {}", file, e.getMessage());
             CACHE.put(entryId, Optional.empty());
             return null;
@@ -145,12 +152,17 @@ public final class PlayerCodexPhotos {
             return null;
         }
         Minecraft mc = Minecraft.getInstance();
-        return mc.gameDirectory.toPath()
+        Path root = mc.gameDirectory.toPath()
                 .resolve("storybound")
                 .resolve("photos")
+                .toAbsolutePath()
+                .normalize();
+        Path resolved = root
                 .resolve(key)
                 .resolve(sanitizeSegment(entryId.getNamespace()))
-                .resolve(sanitizePath(entryId.getPath()) + ".png");
+                .resolve(sanitizePath(entryId.getPath()) + ".png")
+                .normalize();
+        return resolved.startsWith(root) ? resolved : null;
     }
 
     static @Nullable String currentWorldKey() {
@@ -159,18 +171,42 @@ public final class PlayerCodexPhotos {
         if (singleplayer != null) {
             Path folder = singleplayer.getWorldPath(LevelResource.ROOT).normalize().getFileName();
             String name = folder != null ? folder.toString() : "world";
-            return "local_" + sanitizeSegment(name);
+            return "local_" + sanitizeWorldSegment(name);
         }
         ServerData server = mc.getCurrentServer();
         if (server != null) {
-            return "server_" + sanitizeSegment(server.ip);
+            return "server_" + sanitizeWorldSegment(server.ip);
         }
         return mc.level != null ? "session" : null;
     }
 
+    /**
+     * Sanitizes a single path segment safely (never empty, never {@code "."} or {@code ".."}).
+     */
     static String sanitizeSegment(String raw) {
         String clean = raw.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_.-]+", "_").replaceAll("^_+|_+$", "");
-        return clean.isEmpty() ? "world" : clean;
+        if (clean.isEmpty() || clean.equals(".") || clean.equals("..")) {
+            return "world";
+        }
+        return clean;
+    }
+
+    /**
+     * Sanitizes a world or server identifier without collapsing distinct non-ASCII names (e.g. Cyrillic/CJK saves)
+     * into the same folder: appends a short deterministic hash whenever sanitization altered or dropped characters.
+     */
+    static String sanitizeWorldSegment(String raw) {
+        String clean = sanitizeSegment(raw);
+        if (!clean.equals(raw.toLowerCase(Locale.ROOT))) {
+            return clean + "_" + shortHash(raw);
+        }
+        return clean;
+    }
+
+    private static String shortHash(String raw) {
+        CRC32 crc = new CRC32();
+        crc.update(raw.getBytes(StandardCharsets.UTF_8));
+        return String.format(Locale.ROOT, "%08x", crc.getValue());
     }
 
     private static String sanitizePath(String path) {

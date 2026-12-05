@@ -8,11 +8,11 @@ class BookViewportTest {
     @Test
     void theJournalBookKeepsItsPixelsWhole() {
         JournalLayout book = JournalLayout.fit(BookViewport.MENU_WIDTH, BookViewport.MENU_HEIGHT);
-        int[][] windows = {{1920, 1080}, {2560, 1440}, {3840, 2160}, {3440, 1440}, {1366, 768}, {1280, 720}, {1600, 900},
+        int[][] windows = {{1920, 1080}, {2560, 1440}, {2350, 1600}, {2560, 1600}, {3840, 2160}, {3440, 1440}, {1366, 768}, {1280, 720}, {1600, 900},
                 {1024, 768}, {854, 480}, {640, 360}};
-        // Window pixels per pixel of the 420×256 book: the largest with which it takes at most 80% of the window's
-        // height and 90% of its width, as the documents.
-        double[][] expected = {{1920, 3}, {2560, 4}, {3840, 6}, {1366, 2}};
+        // Window → window pixels per pixel of the 420×256 book: the largest with which it takes at most 80% of the
+        // window's height and 90% of its width, as the documents.
+        double[][] expected = {{1920, 1080, 3}, {2560, 1440, 4}, {2560, 1600, 5}, {3840, 2160, 6}, {1366, 768, 2}};
         for (int[] window : windows) {
             var reference = BookViewport.wholePixels(window[0], window[1], 1, JournalSkin.BOOK_WIDTH, JournalSkin.BOOK_HEIGHT, book);
             for (int guiScale = 1; guiScale <= 6; guiScale++) {
@@ -40,8 +40,8 @@ class BookViewportTest {
                 }
                 assertEquals(reference.toGuiX(100), viewport.toGuiX(100) * guiScale, 1e-6, "the HUD scale changes nothing");
                 for (double[] known : expected) {
-                    if (known[0] == window[0]) {
-                        assertEquals(known[1], perTexturePixel, 1e-9, "at " + window[0] + "x" + window[1]);
+                    if (known[0] == window[0] && known[1] == window[1]) {
+                        assertEquals(known[2], perTexturePixel, 1e-9, "at " + window[0] + "x" + window[1]);
                     }
                 }
             }

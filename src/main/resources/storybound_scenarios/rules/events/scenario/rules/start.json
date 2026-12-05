@@ -1,0 +1,26 @@
+{
+  "trigger": {
+    "type": "custom",
+    "id": "scenario:rules"
+  },
+  "actions": [
+    {
+      "type": "set_quest_state",
+      "quest": "scenario:rules/quest",
+      "state": "unknown"
+    },
+    {
+      "type": "set_quest_state",
+      "quest": "scenario:rules/quest",
+      "state": "active"
+    },
+    {
+      "type": "track_quest",
+      "quest": "scenario:rules/quest"
+    },
+    {
+      "type": "give_item",
+      "item": "minecraft:golden_sword"
+    }
+  ]
+}

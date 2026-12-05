@@ -425,6 +425,11 @@ public final class SceneActions {
                 }
                 ServerLevel level = context.player().serverLevel();
                 if (offset.equals(Vec3.ZERO)) {
+                    for (int dx = -4; dx <= 4; dx += 8) {
+                        for (int dz = -4; dz <= 4; dz += 8) {
+                            level.getChunk(found.offset(dx, 0, dz));
+                        }
+                    }
                     Vec3 landing = PoiLookup.safeLanding(level, moved, found);
                     if (landing == null) {
                         throw new StoryException(Component.literal("No safe place to stand near the point of interest"));

@@ -179,9 +179,16 @@ final class StoryFinder {
         return true;
     }
 
-    /** The node a problem names: in the library while it is open (a quest on the map), else on the map. */
+    /** The node a problem names: World Setup for world rules, library while it is open (a quest on the map), else the map. */
     private void go(DevModeScreen screen, NodeKey key) {
         close();
+        if (key.type().equals(ClientDevStore.TYPE_WORLD_RULE)) {
+            screen.openWorld(key.id());
+            return;
+        }
+        if (screen.worldOpen()) {
+            screen.closeWorld();
+        }
         if (view.library.isOpen() && !key.type().equals(ClientDevStore.TYPE_QUEST)) {
             view.library.show(screen, key);
             return;

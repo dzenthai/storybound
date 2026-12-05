@@ -1,0 +1,13 @@
+{
+  "type": "item",
+  "title": "Golden sword sealed until the first zombie",
+  "items": "minecraft:golden_sword",
+  "unlock": [
+    {
+      "type": "quest",
+      "quest": "scenario:rules/quest",
+      "state": "completed"
+    }
+  ],
+  "message": "scenario.rules.locked"
+}

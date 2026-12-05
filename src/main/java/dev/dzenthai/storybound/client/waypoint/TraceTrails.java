@@ -70,6 +70,7 @@ public final class TraceTrails {
     private static final RandomSource RANDOM = RandomSource.create();
     private static @Nullable List<Vec3> preview;
     private static @Nullable ResourceLocation previewDimension;
+    private static @Nullable ResourceLocation lastDimension;
 
     private TraceTrails() {}
 
@@ -83,6 +84,7 @@ public final class TraceTrails {
     public static void clear() {
         preview = null;
         previewDimension = null;
+        lastDimension = null;
         ScentStrands.tick(false);
     }
 
@@ -96,9 +98,15 @@ public final class TraceTrails {
         ClientLevel level = minecraft.level;
         boolean running = level != null && minecraft.player != null && ClientModules.isEnabled("waypoints") && !(CutsceneClient.playing() || dev.dzenthai.storybound.client.scene.ClientScene.playing());
         if (!running) {
+            lastDimension = null;
             ScentStrands.tick(false);
             return;
         }
+        ResourceLocation dimension = level.dimension().location();
+        if (lastDimension != null && !lastDimension.equals(dimension)) {
+            ScentStrands.tick(false);
+        }
+        lastDimension = dimension;
         // Paused, the strands wait where they are.
         if (minecraft.isPaused()) {
             return;

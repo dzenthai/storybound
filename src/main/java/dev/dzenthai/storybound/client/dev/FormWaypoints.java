@@ -76,7 +76,7 @@ abstract class FormWaypoints extends FormNpc {
             host.changed();
         }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text("form.waypoint_kind.tooltip")));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /**
@@ -105,7 +105,7 @@ abstract class FormWaypoints extends FormNpc {
             host.changed();
         })).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text("form.trace.tooltip")));
-        screen.add(button);
+        screen.add(points.size() < 2 ? button : DevButton.value(button));
     }
 
     /** A point as a file writes it, to a tenth of a block. */
@@ -327,7 +327,7 @@ abstract class FormWaypoints extends FormNpc {
         Button button = Button.builder(Component.empty().append(value).append(" ▸"), b -> next.run())
                 .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(tooltip));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /** add_waypoint's fields saying where it points, drawn together by {@link #addWaypointTarget}. */

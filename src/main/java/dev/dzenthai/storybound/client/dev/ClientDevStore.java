@@ -456,6 +456,25 @@ public final class ClientDevStore {
         return null;
     }
 
+    /** Resolves a translation key or literal text against pending edits, story translations, and Minecraft's language. */
+    public static String resolveText(@Nullable String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        Map<String, String> pending = pendingTranslations.get(activeLanguage);
+        if (pending != null && pending.containsKey(raw)) {
+            return pending.get(raw);
+        }
+        String translated = translation(raw, activeLanguage);
+        if (translated != null) {
+            return translated;
+        }
+        if (Language.getInstance().has(raw)) {
+            return Language.getInstance().getOrDefault(raw);
+        }
+        return raw;
+    }
+
     public static String readStoryText(JsonObject obj, String field, String fallback) {
         return readStoryText(obj, field, fallback, activeLanguage);
     }

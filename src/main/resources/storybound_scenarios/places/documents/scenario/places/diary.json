@@ -1,0 +1,10 @@
+{
+  "kind": "note",
+  "title": "scenario.places.diary.title",
+  "loot": [
+    {
+      "structure": "#minecraft:village",
+      "once": "player"
+    }
+  ]
+}

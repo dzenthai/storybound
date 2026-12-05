@@ -31,7 +31,7 @@ public final class ClientJournal {
         ClientJournal.notes = List.copyOf(notes);
         ClientJournal.books = List.copyOf(books);
         version++;
-        dev.dzenthai.storybound.client.tip.Tips.journalChanged(documents.size() + notes.size());
+        dev.dzenthai.storybound.client.tip.Tips.journalChanged(documents.size() + notes.size() + books.size());
     }
 
     /** The signed books kept, the one read last at the end. */

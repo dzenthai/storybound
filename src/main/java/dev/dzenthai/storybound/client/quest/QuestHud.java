@@ -41,7 +41,7 @@ public final class QuestHud {
 
     private record CacheKey(int questsVersion, int defsVersion, int waypointsVersion, int themeRevision,
                             int textsRevision, @Nullable Language language, @Nullable ResourceLocation dimension,
-                            long timerSecond) {}
+                            long timerSecond, int inventoryChanges) {}
 
     private QuestHud() {}
 
@@ -62,7 +62,7 @@ public final class QuestHud {
         long timerSecond = timerSecond(minecraft, pinned);
         CacheKey key = new CacheKey(ClientQuests.version(), QuestRegistries.QUESTS.clientStore().version(),
                 ClientWaypoints.version(), MenuThemes.INSTANCE.revision(), ClientConfigTexts.revision(),
-                Language.getInstance(), dimension, timerSecond);
+                Language.getInstance(), dimension, timerSecond, minecraft.player.getInventory().getTimesChanged());
         if (!Objects.equals(key, cacheKey)) {
             rebuild(key, font, theme, pinned);
         }

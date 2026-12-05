@@ -69,20 +69,28 @@ and name are in the top bar.
 The top bar uses small icons, and hovering over one shows what it does:
 
 - ← goes back, and ↶ ↷ undo and redo;
-- 🌐 is the language you are writing in;
+- 🌐 is the language you are writing in. "Add a language…" in its menu lists the story's languages first, in green,
+  and the rest of Minecraft's under them, with a search; ✕ removes a language of the story that has no texts yet;
 - ⚙ opens the story's settings, languages and namespace;
 - in the middle, one button switches between the quest map and the library: it says **📚 Library** on the map and
   **📜 Story** in the library (Ctrl+F opens the library at its search);
 - on the map, 👤 shows a player's progress (quests they don't know yet are dimmed, the others are marked as done,
   at a stage or failed);
-- on the right, ⚠ lists the problems.
+- on the right, 🔒 opens the restrictions and 📦 the loot rules (see [World rules](world-rules.md)), and ⚠ lists the
+  problems.
 
 Until you open your first quest, a line at the bottom of the map says how it works.
 
-### Linking quests
+### Moving around and keys
 
-To make one quest follow another, drag the ● port on the right of the first onto the second. What a quest holds (its
-events, dialogues, scenes and markers) is put on a stage with the **+** on the quest's page.
+- Drag an empty place of the map (or hold the middle button) to move it, and turn the wheel to zoom.
+- When the map has moved far away, an arrow at its edge points back to the start; click it or press Home.
+- Shift+click adds a quest to the selection, and Shift+drag on an empty place selects every quest in a box. Drag
+  one of them to move them all.
+- Delete or Backspace deletes what is selected. Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes.
+- Enter in a text field saves it. Esc takes off one thing at a time: the text field, then the selection or the open
+  page, and last closes the editor.
+- Ctrl+F opens the library at its search.
 
 ### Stories
 
@@ -126,8 +134,6 @@ document, teleport to a waypoint, or run a script.
 
 ### Other parts of the editor
 
-![A dialogue as a graph of lines, choices and actions](images/dialogues.png)
-
 - Long texts, such as documents, Codex sections and boss lore and tactics, open in a text window with the markup at
   hand. A document can be previewed on its real reading screen before you save it.
 - Relationships and schedules: "❤ Relationship scale" on an NPC creates a number for each player
@@ -136,7 +142,7 @@ document, teleport to a waypoint, or run a script.
 - Double-click a quest to look inside it: what starts it, a column for each stage with its objectives and everything
   the stage touches (dialogues, documents, waypoints, scripts, NPC lines, story events), and what follows. Click
   anything to go to it.
-- Dialogues open as graphs of their own.
+- Dialogues open as graphs of their own: see [Dialogues in the editor](dialogues.md#in-the-editor).
 - A quest that an NPC gives shows the NPC's dialogues before, during and after the quest, with "+ New" to write a
   missing one.
 - Scripts of vanilla commands are nodes of their own (see [Scripts in the editor](logic.md#scripts-in-the-editor)).

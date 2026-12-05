@@ -691,6 +691,7 @@ abstract class StoryEditing extends StoryChapters {
         if (from.equals(to)) {
             return false;
         }
+        saveEdits(screen);
         NodeKey owner = from;
         NodeKey other = to;
         String raw = ClientDevStore.getJson(owner.type(), owner.id());

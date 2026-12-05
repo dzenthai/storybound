@@ -95,7 +95,7 @@ abstract class FormDialogues extends FormWaypoints {
         if (!description.isEmpty()) {
             button.setTooltip(Tooltip.create(Component.literal(described(description))));
         }
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /**
@@ -129,7 +129,7 @@ abstract class FormDialogues extends FormWaypoints {
                 host.changed();
             }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
             switcher.setTooltip(Tooltip.create(DevUi.text("dialogue.participant.source.tooltip")));
-            screen.add(switcher);
+            screen.add(DevButton.value(switcher));
         }
         Map<String, Node> props = Schemas.properties(schema);
         if (byEntity && props.containsKey("entity")) {
@@ -298,10 +298,6 @@ abstract class FormDialogues extends FormWaypoints {
             // Kills are counted of the entry's entity.
             return object != null && (object.has("entity") || object.has("show_kills"));
         }
-        if (form.equals("codex") && name.equals("photo")) {
-            // Automatic for place entries; only reveal in the form if explicitly set in JSON.
-            return object != null && object.has("photo");
-        }
         if (form.equals("codex.place") && name.equals("radius")) {
             // Radius only applies to points of interest.
             return object != null && (object.has("poi") || object.has("radius"));
@@ -455,7 +451,7 @@ abstract class FormDialogues extends FormWaypoints {
             host.changed();
         }).bounds(x, rowTop, modeW, CONTROL_H).build();
         switcher.setTooltip(Tooltip.create(DevUi.text(orDialogue ? "phrases.mode.tooltip_dialogue" : "phrases.mode.tooltip")));
-        screen.add(switcher);
+        screen.add(DevButton.value(switcher));
         int right = x + modeW + 4;
         int rightW = w - modeW - 4;
         if (mode.equals("dialogue")) {
@@ -474,7 +470,7 @@ abstract class FormDialogues extends FormWaypoints {
                 }
             }).bounds(right, rowTop, rightW, CONTROL_H).build();
             choose.setTooltip(Tooltip.create(DevUi.text("phrases.pick_dialogue")));
-            screen.add(choose);
+            screen.add(id != null ? DevButton.value(choose) : choose);
             return;
         }
         if (mode.equals("node")) {
@@ -495,7 +491,7 @@ abstract class FormDialogues extends FormWaypoints {
                 }
             }).bounds(right, rowTop, rightW - 20, CONTROL_H).build();
             choose.setTooltip(Tooltip.create(DevUi.text("phrases.choose_tooltip")));
-            screen.add(choose);
+            screen.add(id != null ? DevButton.value(choose) : choose);
             if (id != null) {
                 net.minecraft.resources.ResourceLocation parsed = net.minecraft.resources.ResourceLocation.tryParse(id);
                 Button open = Button.builder(Component.literal("↗"), b -> {
@@ -589,7 +585,7 @@ abstract class FormDialogues extends FormWaypoints {
                 host.changed();
             }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
             switcher.setTooltip(Tooltip.create(DevUi.text("jump.mode.tooltip")));
-            screen.add(switcher);
+            screen.add(DevButton.value(switcher));
         }
         return elsewhere;
     }

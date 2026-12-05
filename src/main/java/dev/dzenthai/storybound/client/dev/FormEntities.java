@@ -58,11 +58,11 @@ abstract class FormEntities extends FormInputs {
             int rowTop = rowY(CONTROL_H);
             String line = variantSummary(variants.get(i));
             Component shown = Component.literal(screen.font().plainSubstrByWidth(line, w - 36) + (screen.font().width(line) > w - 36 ? "…" : "") + " ▸");
-            screen.add(Button.builder(shown, b -> {
+            screen.add(DevButton.value(Button.builder(shown, b -> {
                 if (selectorNode != null) {
                     push(at, selectorNode, DevUi.str("npc.variant"), false);
                 }
-            }).tooltip(Tooltip.create(Component.literal(line))).bounds(x, rowTop, w - 20, CONTROL_H).build());
+            }).tooltip(Tooltip.create(Component.literal(line))).bounds(x, rowTop, w - 20, CONTROL_H).build()));
             screen.add(removeButton(rowTop, DevUi.text("form.remove"), b -> {
                 JsonElement next = SelectorEdits.withoutVariant(host.root().get("entity"), index);
                 if (next == null) {
@@ -210,7 +210,7 @@ abstract class FormEntities extends FormInputs {
         Button button = Button.builder(Component.literal(shown + " ▸"), b -> pick(kinds, entry -> writeIds(path, "type", List.of(entry.id()))))
                 .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text(npc ? "npc.variant.kind.tooltip" : "entity.kind.tooltip")));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /**
@@ -241,7 +241,7 @@ abstract class FormEntities extends FormInputs {
                         host.changed();
                     })).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
             button.setTooltip(Tooltip.create(unknown ? DevUi.text("place.unknown_dimension", dimension) : DevUi.text("place.dimension.tooltip")));
-            screen.add(button);
+            screen.add(DevButton.value(button));
         }
         String in = dimension == null ? null : dimensionName(dimension);
         idListRows(path, "biome", Picker.rows(Catalog.biomesFitting(dimension, structures), DevUi.text("form.pick_title.biome"), DevUi.text("place.no_biomes")),
@@ -285,9 +285,9 @@ abstract class FormEntities extends FormInputs {
             labelRow(DevUi.text("mobdata.more"));
             String names = String.join(" · ", more.stream().map(MobFields.Field::label).toList());
             Component summary = Component.literal(screen.font().plainSubstrByWidth(names, w - 16) + (screen.font().width(names) > w - 16 ? "…" : "") + " ▸");
-            screen.add(Button.builder(summary, b -> push(with(path, MORE_DATA), Schemas.logic("condition"), DevUi.str("mobdata.more"), false))
+            screen.add(DevButton.value(Button.builder(summary, b -> push(with(path, MORE_DATA), Schemas.logic("condition"), DevUi.str("mobdata.more"), false))
                     .tooltip(Tooltip.create(Component.literal(names).append("\n").append(DevUi.text("mobdata.more.tooltip"))))
-                    .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build());
+                    .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build()));
         }
         if (selector != null && selector.get("data") instanceof JsonObject data) {
             for (String written : new ArrayList<>(data.keySet())) {
@@ -358,7 +358,7 @@ abstract class FormEntities extends FormInputs {
                 choices.add(new Entry(OTHER_VALUE, DevUi.str("mobdata.other"), ItemStack.EMPTY));
             }
             String value = chosen.isEmpty() ? DevUi.str("mobdata.any") : String.join(", ", names);
-            screen.add(Button.builder(Component.literal(screen.font().plainSubstrByWidth(value, w - 16) + " ▸"),
+            screen.add(DevButton.value(Button.builder(Component.literal(screen.font().plainSubstrByWidth(value, w - 16) + " ▸"),
                             b -> pick(Picker.rows(choices, Component.literal(field.label()), DevUi.text("npc.pick_empty")), entry -> {
                                 if (entry.id().equals(OTHER_VALUE)) {
                                     typingOther.add(typingKey);
@@ -380,7 +380,7 @@ abstract class FormEntities extends FormInputs {
                                 host.changed();
                             }))
                     .tooltip(Tooltip.create(Component.literal(field.path()).append("\n").append(DevUi.text("mobdata.tooltip"))))
-                    .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build());
+                    .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build()));
         }
         if (typingOther.contains(typingKey) && row(CONTROL_H)) {
             // A value not met yet: typed, of the type of the values met (a text, a whole number), added with ✓; ✕ closes
@@ -481,7 +481,7 @@ abstract class FormEntities extends FormInputs {
             host.changed();
         }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text(key + ".tooltip")));
-        screen.add(button);
+        screen.add(DevButton.value(button));
     }
 
     /**
@@ -509,8 +509,8 @@ abstract class FormEntities extends FormInputs {
             names.add(entitySummary(entity.isJsonObject() ? entity.getAsJsonObject() : null));
         }
         Component summary = Component.literal((names.isEmpty() ? "—" : String.join("; ", names)) + " ▸");
-        screen.add(Button.builder(summary, b -> push(with(path, name), node, DevUi.str("entity.list"), false))
-                .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build());
+        screen.add(DevButton.value(Button.builder(summary, b -> push(with(path, name), node, DevUi.str("entity.list"), false))
+                .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build()));
     }
 
     /**
@@ -528,8 +528,8 @@ abstract class FormEntities extends FormInputs {
         List<Object> at = with(path, name);
         String title = fieldLabel(name, false).getString();
         // Empty or set, straight to its page: how it is known is chosen there.
-        screen.add(Button.builder(summary, b -> push(at, node, title, !required))
-                .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build());
+        screen.add(DevButton.value(Button.builder(summary, b -> push(at, node, title, !required))
+                .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build()));
     }
 
     /**

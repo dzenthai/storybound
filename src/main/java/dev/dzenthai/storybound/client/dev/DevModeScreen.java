@@ -408,6 +408,10 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         rebuild();
     }
 
+    boolean worldOpen() {
+        return WORLD.isOpen();
+    }
+
     void closeWorld() {
         WORLD.close(this);
         STORY.reload();
@@ -899,8 +903,9 @@ public class DevModeScreen extends Screen implements Catalog.Host {
 
         boolean modal = catalog.isOpen() || languageOpen || textEditor.isOpen() || settings.isOpen() || finder.isOpen();
         if (modal) {
-            // A window over the editor: the bars under it cannot be taken through it.
+            // A window over the editor: the bars and cut-text hover tips under it cannot be taken through it.
             ScrollBar.newFrame();
+            cuts.clear();
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 250);
             if (catalog.isOpen()) {
@@ -924,11 +929,20 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         if (!menu.isEmpty()) {
             renderMenu(graphics, mouseX, mouseY);
         }
-        if (!modal && menu.isEmpty()) {
-            renderIssuesTooltip(graphics, mouseX, mouseY);
+        if (menu.isEmpty()) {
+            if (!modal) {
+                renderIssuesTooltip(graphics, mouseX, mouseY);
+            }
             for (Cut cut : cuts) {
                 if (mouseX >= cut.x() && mouseX < cut.x() + cut.width() && mouseY >= cut.y() && mouseY < cut.y() + 9) {
-                    graphics.renderTooltip(font, font.split(Component.literal(cut.text()), 300), mouseX, mouseY);
+                    if (modal) {
+                        graphics.pose().pushPose();
+                        graphics.pose().translate(0, 0, 260);
+                        graphics.renderTooltip(font, font.split(Component.literal(cut.text()), 300), mouseX, mouseY);
+                        graphics.pose().popPose();
+                    } else {
+                        graphics.renderTooltip(font, font.split(Component.literal(cut.text()), 300), mouseX, mouseY);
+                    }
                     break;
                 }
             }
@@ -1175,6 +1189,15 @@ public class DevModeScreen extends Screen implements Catalog.Host {
             menu = List.of();
             return true;
         }
+        if (textFocused()) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                view().saveEdits(this);
+                return true;
+            }
+            if (keyCode != GLFW.GLFW_KEY_ESCAPE) {
+                return super.keyPressed(keyCode, scanCode, modifiers);
+            }
+        }
         if (hasControlDown() && keyCode == GLFW.GLFW_KEY_Z) {
             if (hasShiftDown()) {
                 redo();
@@ -1186,15 +1209,6 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         if (hasControlDown() && keyCode == GLFW.GLFW_KEY_Y) {
             redo();
             return true;
-        }
-        if (textFocused()) {
-            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-                view().saveEdits(this);
-                return true;
-            }
-            if (keyCode != GLFW.GLFW_KEY_ESCAPE) {
-                return super.keyPressed(keyCode, scanCode, modifiers);
-            }
         }
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             // One layer a press: a text box lets go of the keyboard (its words stay), then the view's selection and the

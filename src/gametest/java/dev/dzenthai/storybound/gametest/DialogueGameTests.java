@@ -275,8 +275,8 @@ public final class DialogueGameTests {
         pig.addTag("gametest_look");
         ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 0.5, 2, 1.5);
         ResourceLocation scene = key("look_scene");
-        // A tick or two later: in a batch of many tests the pig's chunk may still be loading, and a search does not see it yet.
-        helper.runAfterDelay(2, () -> lookAround(helper, npc, pig, player, scene));
+        // A few ticks later: in a batch of many tests the pig's chunk may still be loading, and a search does not see it yet.
+        helper.runAfterDelay(5, () -> lookAround(helper, npc, pig, player, scene));
     }
 
     private static void lookAround(GameTestHelper helper, Villager npc, net.minecraft.world.entity.LivingEntity pig, ServerPlayer player, ResourceLocation scene) {

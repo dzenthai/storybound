@@ -31,6 +31,30 @@ Players talk with the Talk key, H by default. When an NPC has something to say, 
 The elder greets the player and offers three answers. Asking about the wolves starts the wolf hunt quest. The bribe
 answer is greyed out until the player has five emeralds, and can only be picked once.
 
+## In the editor
+
+![A dialogue as a graph of lines, choices and actions](images/dialogues.png)
+
+A double click on a dialogue, on a quest's page or in the library, opens its graph: each node is a card, and an arrow
+goes from a node to the one after it. "Start" points at the first node.
+
+- **Add a node**: the buttons at the bottom left (**+ NPC line**, **+ Player line**, **+ Choice**, **+ End**), or a right
+  click on an empty place for every kind: also a condition, an action, a random answer, a jump, a call of another
+  dialogue and a scene in the talk.
+- **Add the next node**: right-click a node and pick **+ Linked NPC line**, **+ Linked choice** and so on. The new node
+  comes after it, with the arrow already drawn.
+- **Draw an arrow**: drag from a node's port, on its right, onto another node. From a choice, every arrow is one more
+  answer; from a condition, the first arrow is "yes" and the second "no"; from a random answer, one more branch. Drag
+  from "Start" to make another node the first.
+- **Take arrows away**: right-click the node, **Unlink the arrows**. The node then ends the dialogue.
+- **Edit a node**: click it. Its form on the right holds the speaker, the words (✎ opens the text window), the answers
+  and the camera.
+- **Delete**: right-click, **Delete the node**, or Delete with the node selected.
+- **Tidy up**: right-click an empty place, **Arrange automatically**.
+- **Try it**: **▶ Test** on the top bar starts the dialogue with you at once.
+
+Where the cards stand is kept in `dialogue_layouts/`, which the game never reads.
+
 ## Dialogue fields
 
 | Field | Default | What it does |

@@ -35,6 +35,11 @@ public final class ScreenFadeOverlay {
         from = 0;
     }
 
+    /** True while a story screen fade or scene transition fade is obscuring the viewport. */
+    public static boolean isActive() {
+        return alpha(Util.getMillis()) > 0.01f || ClientScene.transitionFadeAlpha(1.0f) > 0.01f;
+    }
+
     /** How opaque the fade is at that moment, 0 to 1. */
     static float alpha(long now) {
         if (start < 0) {

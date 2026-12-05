@@ -1,0 +1,26 @@
+{
+  "trigger": {
+    "type": "custom",
+    "id": "scenario:places"
+  },
+  "actions": [
+    {
+      "type": "run_command",
+      "command": "storybound codex lock @s scenario:places/village"
+    },
+    {
+      "type": "set_quest_state",
+      "quest": "scenario:places/quest",
+      "state": "unknown"
+    },
+    {
+      "type": "set_quest_state",
+      "quest": "scenario:places/quest",
+      "state": "active"
+    },
+    {
+      "type": "track_quest",
+      "quest": "scenario:places/quest"
+    }
+  ]
+}

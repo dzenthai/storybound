@@ -79,8 +79,8 @@ final class StoryPanel {
 
     /** Slides the names out while the mouse is on the strip or the slid-out panel; never while something is dragged. */
     void hover(DevModeScreen screen, double mouseX, double mouseY, boolean busy) {
-        if (menuFor != null && screen.menuOpen()) {
-            // A chapter's menu is open: the panel stays out under it, with its row lit.
+        if ((menuFor != null && screen.menuOpen()) || bar.isHeld()) {
+            // A chapter's menu is open or its scrollbar is dragged: the panel stays out.
             return;
         }
         menuFor = null;
@@ -102,8 +102,8 @@ final class StoryPanel {
         glide.tick();
         graphics.pose().pushPose();
         if (expanded) {
-            // Over the canvas and its cards.
-            graphics.pose().translate(0, 0, 200);
+            // Over the canvas, its cards, and QuestWindow (whose 3D item stacks sit above Z=200).
+            graphics.pose().translate(0, 0, 230);
         }
         DevUi.sidePanel(graphics, 0, width, screen.height, true);
         // The chapters move by the glide, a screen pixel at a time; cut under the top bar, inside the panel's edge.

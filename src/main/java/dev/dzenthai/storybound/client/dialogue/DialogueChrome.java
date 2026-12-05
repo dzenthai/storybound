@@ -62,14 +62,12 @@ final class DialogueChrome {
         int goldLight = (alpha << 24) | UiPalette.GOLD_LIGHT;
         int ochre = (alpha << 24) | UiPalette.OCHRE;
         int shadow = (alpha << 24) | UiPalette.SHADOW;
-        graphics.drawManaged(() -> {
-            graphics.fill(x + 1, y, x + 2, y + 1, gold);
-            graphics.fill(x, y + 1, x + 1, y + 2, gold);
-            graphics.fill(x + 1, y + 1, x + 2, y + 2, goldLight);
-            graphics.fill(x + 2, y + 1, x + 3, y + 2, ochre);
-            graphics.fill(x + 1, y + 2, x + 2, y + 3, ochre);
-            graphics.fill(x + 2, y + 2, x + 3, y + 3, shadow);
-        });
+        graphics.fill(x + 1, y, x + 2, y + 1, gold);
+        graphics.fill(x, y + 1, x + 1, y + 2, gold);
+        graphics.fill(x + 1, y + 1, x + 2, y + 2, goldLight);
+        graphics.fill(x + 2, y + 1, x + 3, y + 2, ochre);
+        graphics.fill(x + 1, y + 2, x + 2, y + 3, ochre);
+        graphics.fill(x + 2, y + 2, x + 3, y + 3, shadow);
     }
 
     static void renderChosen(GuiGraphics graphics, Font font, ClientDialogue.Chosen chosen, long now, int fallbackX, int fallbackY) {

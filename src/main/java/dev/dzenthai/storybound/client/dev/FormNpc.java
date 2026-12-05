@@ -374,14 +374,14 @@ abstract class FormNpc extends FormEntities {
         if (!node.description().isEmpty()) {
             toggle.setTooltip(Tooltip.create(Component.literal(described(node.description()))));
         }
-        screen.add(toggle);
+        screen.add(DevButton.value(toggle));
         if (on) {
             NpcProximity shown = NpcProximity.of(settings);
             Component summary = Component.empty()
                     .append(DevUi.text(shown.once() ? "npc.proximity.once" : "npc.proximity.summary", format(shown.radius()), shown.cooldown()))
                     .append(" ▸");
-            screen.add(Button.builder(summary, b -> push(with(path, "proximity"), node, fieldLabel("proximity", false).getString(), false))
-                    .bounds(x + toggleW + 2, rowTop, w - toggleW - 2, CONTROL_H).build());
+            screen.add(DevButton.value(Button.builder(summary, b -> push(with(path, "proximity"), node, fieldLabel("proximity", false).getString(), false))
+                    .bounds(x + toggleW + 2, rowTop, w - toggleW - 2, CONTROL_H).build()));
         }
     }
 
@@ -421,7 +421,7 @@ abstract class FormNpc extends FormEntities {
         if (!node.description().isEmpty()) {
             toggle.setTooltip(Tooltip.create(Component.literal(described(node.description()))));
         }
-        screen.add(toggle);
+        screen.add(DevButton.value(toggle));
         if (on) {
             NpcFollow shown = NpcFollow.of(settings);
             Component summary = Component.empty()
@@ -429,8 +429,8 @@ abstract class FormNpc extends FormEntities {
                             ? DevUi.text("npc.follow.no_tp", format(shown.distance()))
                             : DevUi.text("npc.follow.summary", format(shown.distance()), format(shown.teleportDistance())))
                     .append(" ▸");
-            screen.add(Button.builder(summary, b -> push(with(path, "follow"), node, label.getString(), false))
-                    .bounds(x + toggleW + 2, rowTop, w - toggleW - 2, CONTROL_H).build());
+            screen.add(DevButton.value(Button.builder(summary, b -> push(with(path, "follow"), node, label.getString(), false))
+                    .bounds(x + toggleW + 2, rowTop, w - toggleW - 2, CONTROL_H).build()));
         }
     }
 

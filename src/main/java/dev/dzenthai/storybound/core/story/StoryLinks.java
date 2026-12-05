@@ -182,12 +182,14 @@ public final class StoryLinks {
                     if (shot.get("dialogue") instanceof JsonPrimitive dialogue) {
                         parseId(dialogue.getAsString()).ifPresent(target -> edges.add(new Edge(from, new NodeKey(DIALOGUE, target), "talk")));
                     }
-                    if (shot.get("anchor") instanceof JsonObject anchor) {
-                        if (anchor.get("npc") instanceof JsonPrimitive npc) {
-                            parseId(npc.getAsString()).ifPresent(target -> edges.add(new Edge(from, new NodeKey(NPC, target), "anchor")));
-                        }
-                        if (anchor.get("waypoint") instanceof JsonPrimitive waypoint) {
-                            parseId(waypoint.getAsString()).ifPresent(target -> edges.add(new Edge(from, new NodeKey(WAYPOINT, target), "anchor")));
+                    for (String anchorField : List.of("anchor", "fallback")) {
+                        if (shot.get(anchorField) instanceof JsonObject anchor) {
+                            if (anchor.get("npc") instanceof JsonPrimitive npc) {
+                                parseId(npc.getAsString()).ifPresent(target -> edges.add(new Edge(from, new NodeKey(NPC, target), "anchor")));
+                            }
+                            if (anchor.get("waypoint") instanceof JsonPrimitive waypoint) {
+                                parseId(waypoint.getAsString()).ifPresent(target -> edges.add(new Edge(from, new NodeKey(WAYPOINT, target), "anchor")));
+                            }
                         }
                     }
                     if (shot.get("camera") instanceof JsonObject camera && camera.get("look") instanceof JsonObject look) {

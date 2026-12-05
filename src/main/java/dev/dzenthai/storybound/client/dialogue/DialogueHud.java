@@ -30,6 +30,7 @@ public final class DialogueHud {
      * grows during a talk, so what stands over the subtitles does not jump with every line, and is 0 again once it ends.
      */
     private static int talkRise;
+    private static int cachedGuiHeight = -1;
 
     private static ClientDialogue.@Nullable Line cachedLine;
     private static int cachedMaxWidth = -1;
@@ -40,10 +41,22 @@ public final class DialogueHud {
 
     private DialogueHud() {}
 
+    public static void reset() {
+        talkRise = 0;
+        cachedGuiHeight = -1;
+        cachedLine = null;
+        cachedMaxWidth = -1;
+        cachedLanguage = null;
+        cachedWrapped = List.of();
+        cachedNamed = false;
+        cachedTextWidth = 0;
+    }
+
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!ClientDialogue.isActive()) {
+        if (!ClientDialogue.isActive() || cachedGuiHeight != graphics.guiHeight()) {
             talkRise = 0;
+            cachedGuiHeight = graphics.guiHeight();
         }
         if (minecraft.options.hideGui || minecraft.screen instanceof DialogueScreen) {
             return;

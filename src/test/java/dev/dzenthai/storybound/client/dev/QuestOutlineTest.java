@@ -74,4 +74,39 @@ class QuestOutlineTest {
             ClientDevStore.setSnapshot(Map.of(), List.of(), "en_us", List.of("en_us"));
         }
     }
+
+    @Test
+    void readsObjectFormStoryTextRunScriptSceneFinishedAndArbitraryStageId() {
+        Map<ResourceLocation, Map<ResourceLocation, String>> data = Map.of(
+                StoryLinks.QUEST, Map.of(
+                        id("intro"), """
+                                { "title": "t", "stages": [
+                                    { "id": "Stage 1 / Начало",
+                                      "log": { "literal": "Watch the campfire" },
+                                      "on_enter": { "type": "run_script", "script": "mypack:stage_setup" },
+                                      "objectives": [
+                                        { "id": "cutscene",
+                                          "text": { "key": "mypack.obj.watch" },
+                                          "trigger": { "type": "scene_finished", "scene": "mypack:campfire" } }
+                                      ] }
+                                ] }
+                                """),
+                StoryLinks.VANILLA_SCRIPT, Map.of(id("stage_setup"), "{ \"commands\": [\"say hi\"] }"),
+                StoryLinks.SCENE, Map.of(id("campfire"), "{ \"shots\": [] }"));
+        ClientDevStore.setSnapshot(data, List.of(), "en_us", List.of("en_us"));
+        try {
+            NodeKey intro = new NodeKey(StoryLinks.QUEST, id("intro"));
+            QuestOutline.Outline outline = QuestOutline.of(intro, type -> data.getOrDefault(type, Map.of()), ClientDevStore.collectEdges());
+            QuestOutline.Stage stage = outline.stages().getFirst();
+            assertEquals("Watch the campfire", stage.log());
+            assertEquals("mypack.obj.watch", stage.objectives().getFirst().text());
+            assertEquals(new NodeKey(StoryLinks.SCENE, id("campfire")), stage.objectives().getFirst().target());
+            assertTrue(stage.attached().contains(new QuestOutline.Attached(new NodeKey(StoryLinks.VANILLA_SCRIPT, id("stage_setup")), "on_enter")));
+            // Stage with non-ResourceLocation id must format cleanly without throwing ResourceLocationException.
+            QuestOutline.Stage unnamed = new QuestOutline.Stage("Stage 1 / Начало", "", List.of(), List.of(), "@complete");
+            assertEquals("Stage 1   Начало", QuestWindow.stageText(unnamed));
+        } finally {
+            ClientDevStore.setSnapshot(Map.of(), List.of(), "en_us", List.of("en_us"));
+        }
+    }
 }

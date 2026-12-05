@@ -121,7 +121,7 @@ public final class StoryRenames {
     public static @Nullable String migrationField(ResourceLocation type) {
         return Map.of(StoryLinks.QUEST, "quests", StoryLinks.EVENT, "events", StoryLinks.DIALOGUE, "dialogues", StoryLinks.NPC, "npc_bindings",
                 StoryLinks.DOCUMENT, "documents", StoryLinks.CODEX, "codex", StoryLinks.BOSS, "bosses", StoryLinks.WAYPOINT, "waypoints",
-                FLAG, "flags").get(type);
+                FLAG, "flags", StoryLinks.WORLD_RULE, "world_rules").get(type);
     }
 
     /**

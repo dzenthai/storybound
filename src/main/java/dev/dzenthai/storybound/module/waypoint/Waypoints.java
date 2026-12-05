@@ -321,7 +321,13 @@ public final class Waypoints {
             pos = new Vec3(middle.x, middle.y, middle.z);
             y = standY(level, BlockPos.containing(middle));
         } else if (waypoint.target() instanceof WaypointTarget.Poi) {
-            Vec3 landing = PoiLookup.safeLanding(level, player, BlockPos.containing(pos));
+            BlockPos bp = BlockPos.containing(pos);
+            for (int dx = -4; dx <= 4; dx += 8) {
+                for (int dz = -4; dz <= 4; dz += 8) {
+                    level.getChunk(bp.offset(dx, 0, dz));
+                }
+            }
+            Vec3 landing = PoiLookup.safeLanding(level, player, bp);
             if (landing == null) {
                 return Teleport.NO_SAFE_PLACE;
             }

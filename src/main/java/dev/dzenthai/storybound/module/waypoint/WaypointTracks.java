@@ -145,6 +145,9 @@ public final class WaypointTracks {
         long now = server.getTickCount();
         Anchor anchor = anchor(player, key, from);
         if (entity != null) {
+            if (!entity.level().dimension().location().equals(anchor.dimension)) {
+                return Steps.NONE;
+            }
             Track track = touchTrack(entity, now);
             boolean needLead = anchor.entityId == null || !anchor.entityId.equals(entity.getUUID()) || anchor.lead.size() < 2;
             if (needLead && entity.level() instanceof ServerLevel level) {
@@ -193,7 +196,7 @@ public final class WaypointTracks {
 
     private static List<Vec3> combine(List<Vec3> lead, @Nullable Track track, long afterTick) {
         if (track == null || track.steps.isEmpty()) {
-            return lead;
+            return capPoints(lead, lead.size());
         }
         List<Vec3> combined = new ArrayList<>(Math.min(WaypointTrace.MAX_POINTS, lead.size() + track.steps.size()));
         combined.addAll(lead);
@@ -206,16 +209,20 @@ public final class WaypointTracks {
             }
             combined.add(step.pos());
         }
-        if (combined.size() > WaypointTrace.MAX_POINTS) {
-            // Keep the anchored start of the trail and the freshest tail near the creature.
-            int keepLead = Math.min(lead.size(), WaypointTrace.MAX_POINTS / 2);
-            int keepTail = WaypointTrace.MAX_POINTS - keepLead;
-            List<Vec3> trimmed = new ArrayList<>(WaypointTrace.MAX_POINTS);
-            trimmed.addAll(combined.subList(0, keepLead));
-            trimmed.addAll(combined.subList(combined.size() - keepTail, combined.size()));
-            return List.copyOf(trimmed);
+        return capPoints(combined, lead.size());
+    }
+
+    private static List<Vec3> capPoints(List<Vec3> points, int leadSize) {
+        if (points.size() <= WaypointTrace.MAX_POINTS) {
+            return List.copyOf(points);
         }
-        return List.copyOf(combined);
+        // Keep the anchored start of the trail and the freshest tail near the creature.
+        int keepLead = Math.min(leadSize, WaypointTrace.MAX_POINTS / 2);
+        int keepTail = WaypointTrace.MAX_POINTS - keepLead;
+        List<Vec3> trimmed = new ArrayList<>(WaypointTrace.MAX_POINTS);
+        trimmed.addAll(points.subList(0, keepLead));
+        trimmed.addAll(points.subList(points.size() - keepTail, points.size()));
+        return List.copyOf(trimmed);
     }
 
     /** Drops anchored trails whose waypoints are no longer active for this player. */
@@ -307,6 +314,9 @@ public final class WaypointTracks {
             List<Vec3> direct = new ArrayList<>();
             direct.add(startPos);
             appendBridge(direct, startPos, goalPos, surface);
+            if (direct.size() < 2) {
+                direct.add(goalPos);
+            }
             return List.copyOf(direct);
         }
 
@@ -437,7 +447,8 @@ public final class WaypointTracks {
     /** Connects two points in short terrain-snapped increments so client trails never break on {@code GAP}. */
     private static void appendBridge(List<Vec3> out, Vec3 a, Vec3 b, SurfaceLookup surface) {
         double distance = a.distanceTo(b);
-        int pieces = Math.max(1, (int) Math.ceil(distance / BRIDGE_STEP));
+        int budget = Math.max(1, WaypointTrace.MAX_POINTS - out.size());
+        int pieces = Math.min(budget, Math.max(1, (int) Math.ceil(distance / BRIDGE_STEP)));
         for (int k = 1; k <= pieces; k++) {
             Vec3 p = a.lerp(b, k / (double) pieces);
             if (k < pieces) {

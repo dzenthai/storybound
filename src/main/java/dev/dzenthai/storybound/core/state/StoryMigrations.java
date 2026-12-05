@@ -53,7 +53,8 @@ public final class StoryMigrations {
         NOTES("notes", null),
         CODEX("codex", "codex"),
         BOSSES("bosses", "boss"),
-        WAYPOINTS("waypoints", null);
+        WAYPOINTS("waypoints", null),
+        WORLD_RULES("world_rules", "world_rule");
 
         private final String field;
         private final @Nullable String type;

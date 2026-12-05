@@ -33,6 +33,7 @@ in a resource pack. How to format it is described in [Long texts](languages.md#l
 | `on_read` | none | Actions that run the first time the player reads it. |
 | `contract` | none | `{ "quest"?, "conditions"?, "reward"?, "hint"? }` turns the document into a notice from a notice board. Reading it starts the quest, and the reward and hint are printed under the text. |
 | `custom_model_data` | none | Lets a resource pack give the document a model of its own. |
+| `loot` | none | Where the document turns up in chests or mob drops. See [Documents in chests](#documents-in-chests). |
 
 ### Giving documents to players
 
@@ -40,10 +41,34 @@ in a resource pack. How to format it is described in [Long texts](languages.md#l
 
 - the `give_document` action;
 - the command `/storybound document give|open|mark_read <players> <document>`;
+- the document's own `loot`, which puts it in chests and mob drops (see below);
 - loot tables, with `set_components` and `storybound:document`;
 - KubeJS: `Item.of('storybound:document', '[storybound:document={id:"mypack:x"}]')`.
 
 The Storybound creative tab lists every document.
+
+### Documents in chests
+
+A document's `loot` lists the places where it can turn up, so a player finds a diary in a ruin rather than being
+handed it:
+
+```json
+"loot": [
+  { "structure": "#minecraft:village", "chance": 0.3, "once": "player" },
+  { "tables": "minecraft:entities/pillager", "chance": 0.05,
+    "conditions": [ { "type": "quest", "quest": "mypack:raiders", "state": "active" } ] }
+]
+```
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| `tables` | any chest | Loot tables to put it in: chests (`minecraft:chests/abandoned_mineshaft`) or mob drops (`minecraft:entities/pillager`). Without it, any chest. |
+| `dimension`, `biome`, `structure` | anywhere | Only where the chest or the mob is. Each takes an id or a `#tag`, and `biome` and `structure` a list. |
+| `chance` | `1` | From 0 to 1: `0.3` is 30%. |
+| `once` | `none` | `player`: each player finds it once at most. `world`: only one player ever finds it. |
+| `conditions` | none | Checked for the player who opens the chest or kills the mob. |
+
+A chest rolls its loot once, when it is first opened, so the document is in it or not from then on.
 
 ### Books on a lectern
 
@@ -89,8 +114,11 @@ description, kill it and you learn its weaknesses, read a treatise about it and 
 
 | Field | Default | What it does |
 | --- | --- | --- |
-| `category` | `monsters` | `monsters`, `animals`, `characters`, `companions`, `places`, `lore` or one of your own. A category of your own takes its name from the key `<namespace>.codex.category.<name>`. |
-| `entity` | none | Which creatures `seen` and `killed` refer to: an id, a `#tag` or a list. A single id also gives the entry its portrait. |
+| `category` | `monsters` | `monsters`, `animals`, `characters`, `companions`, `structures`, `biomes`, `pois`, `places`, `lore` or one of your own. A category of your own takes its name from the key `<namespace>.codex.category.<name>`. |
+| `entity` | none | Which creatures `seen`, `killed` and `observed` refer to: an id, a `#tag` or a list. A single id also gives the entry its portrait. |
+| `place` | none | Which place `visited` refers to. See [Places and photos](#places-and-photos). |
+| `image` | none | A picture in a frame at the top of the entry: a story image, `config/storybound/images/<namespace>/<name>.png`, or a texture path. A player's own photo takes its place. |
+| `photo` | on with `place` | Whether the player can take their own photo for the entry. |
 | `title` | required | The entry's title. |
 | `sections` | required | The sections, in order. Each has an `id`, an optional `title`, an optional `text` and an `unlock` rule. Without `text`, the section's text is `<namespace>:codex/<entry>/<section>`. |
 | `notify` | `true` | Shows a toast when the entry or a section opens. |
@@ -98,12 +126,44 @@ description, kill it and you learn its weaknesses, read a treatise about it and 
 
 ### Unlock rules
 
-`on` lists what opens a section: `seen`, `killed`, `read:<document>`, or `manual`, which means only actions, commands
-and scripts can open it. As soon as any of them reaches `count`, the section opens, provided its `conditions` hold at
+`on` lists what opens a section: `seen`, `killed`, `observed:<seconds>` (the player has looked straight at the creature
+that long, for a section about its habits), `visited` (the player has been in the entry's place), `read:<document>`,
+or `manual`, which means only actions, commands and scripts can open it. As soon as any of them reaches `count`, the section opens, provided its `conditions` hold at
 that moment. Kills by party members nearby count too. A section that is still closed shows "??? Not yet discovered".
 
 A player has "seen" a creature after looking at it for a second, from within 24 blocks, with nothing in between. You
 can change this in the common config with `detection.seenRadius`, `seenAngle` and `seenTicks`.
+
+### Places and photos
+
+![A Codex entry about a village with the player's own photo at the top](images/features/codex-photo.webp)
+
+An entry can be about a place instead of a creature. `place` says where it is, and every part you give has to match
+at once:
+
+```json
+// config/storybound/my_story/codex/mypack/old_village.json
+{
+  "category": "structures",
+  "place": { "structure": "#minecraft:village", "dimension": "minecraft:overworld" },
+  "title": "mypack.codex.old_village.title",
+  "sections": [ { "id": "base", "unlock": { "on": ["visited"] } } ]
+}
+```
+
+| `place` field | What it matches |
+| --- | --- |
+| `structure`, `biome` | Inside any of them: an id, a `#tag` or a list. |
+| `poi`, `radius` | Within `radius` blocks (12 by default, at most 128) of a point of interest, such as a village bell (`minecraft:meeting`). |
+| `dimension` | In this dimension. |
+| `area` | Inside an area of the world. |
+
+When a place opens for the first time, a small card at the bottom of the screen offers a photo for 15 seconds. H opens
+a viewfinder: click or press Enter to take the shot, Esc to skip. Backspace, or just playing on, lets the card go. The
+photo stands in a frame at the top of the entry, and "Retake photo" in the entry takes a new one. Photos stay on the
+player's own computer, in `storybound/photos/` of the game folder, so on a server each player sees their own.
+Until there is a photo, the frame shows `image`, or nothing. `"photo": false` turns photos off for an entry, and
+`"photo": true` turns them on for one without a place.
 
 ## Bosses
 

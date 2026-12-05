@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,6 +53,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -69,6 +71,8 @@ import org.joml.Vector3f;
 public final class WorldRules {
     public static final double MOB_UNLOCK_RADIUS = 128.0;
     public static final String EXEMPT_TAG = SceneActions.SpawnEntity.STORY_SPAWN_TAG;
+    /** Transient marker added during off-thread worldgen when structure/unlock mob locks must be checked on join. */
+    public static final String DEFERRED_WORLDGEN_CHECK_TAG = "storybound.deferred_mob_lock";
     private static final double MOB_UNLOCK_RADIUS_SQR = MOB_UNLOCK_RADIUS * MOB_UNLOCK_RADIUS;
     private static final long NOTIFY_COOLDOWN_MS = 1500;
     private static final long HAZARD_NOTIFY_COOLDOWN_MS = 3000;
@@ -198,7 +202,7 @@ public final class WorldRules {
                     Entry<LootModifierRule> entry = new Entry<>(id, lootRule);
                     nextLoot.add(entry);
                     if (!lootRule.tables().isEmpty()) {
-                        for (ResourceLocation table : lootRule.tables()) {
+                        for (ResourceLocation table : new LinkedHashSet<>(lootRule.tables())) {
                             nextLootByTable.computeIfAbsent(table, k -> new ArrayList<>()).add(entry);
                         }
                     } else if (!lootRule.entities().isEmpty()) {
@@ -428,8 +432,11 @@ public final class WorldRules {
 
     /**
      * Checks whether a mob spawn should be blocked. Returns the blocking {@link Entry} if blocked, or null if allowed.
+     * Safe to call from both the main server thread ({@link ServerLevel}) and worldgen worker threads
+     * ({@code WorldGenRegion}): rules needing structures or player unlock checks defer to {@code EntityJoinLevelEvent}
+     * via {@link #DEFERRED_WORLDGEN_CHECK_TAG} rather than touching {@code ServerLevel} off-thread.
      */
-    public static @Nullable Entry<MobLock> checkMobSpawn(ServerLevel level, Entity entity, MobSpawnType spawnType, double x, double y, double z) {
+    public static @Nullable Entry<MobLock> checkMobSpawn(ServerLevelAccessor levelAccessor, Entity entity, MobSpawnType spawnType, double x, double y, double z) {
         if (mobLocksByType.isEmpty() || entity.getTags().contains(EXEMPT_TAG)) {
             return null;
         }
@@ -442,7 +449,41 @@ public final class WorldRules {
         if (!natural && !spawner) {
             return null;
         }
-        return matchMobCandidates(level, candidates, spawner, false, x, y, z);
+        if (levelAccessor instanceof ServerLevel level) {
+            return matchMobCandidates(level, candidates, spawner, false, x, y, z);
+        }
+        return matchWorldGenMobCandidates(levelAccessor, entity, candidates, spawner, x, y, z);
+    }
+
+    private static @Nullable Entry<MobLock> matchWorldGenMobCandidates(ServerLevelAccessor region, Entity entity,
+                                                                       List<Entry<MobLock>> candidates, boolean spawner,
+                                                                       double x, double y, double z) {
+        ResourceKey<Level> dimension = region.getLevel().dimension();
+        BlockPos pos = BlockPos.containing(x, y, z);
+        Holder<Biome> biome = null;
+        for (Entry<MobLock> entry : candidates) {
+            MobLock rule = entry.rule();
+            if (spawner && !rule.blockSpawners()) {
+                continue;
+            }
+            if (rule.dimension().isPresent() && !dimension.equals(rule.dimension().get())) {
+                continue;
+            }
+            if (rule.biome().isPresent()) {
+                if (biome == null) {
+                    biome = region.getBiome(pos);
+                }
+                if (!rule.biome().get().contains(biome)) {
+                    continue;
+                }
+            }
+            if (rule.structure().isPresent() || rule.unlock().isPresent()) {
+                entity.addTag(DEFERRED_WORLDGEN_CHECK_TAG);
+                continue;
+            }
+            return entry;
+        }
+        return null;
     }
 
     /**
@@ -634,6 +675,9 @@ public final class WorldRules {
                 || type == MobSpawnType.BREEDING
                 || type == MobSpawnType.BUCKET
                 || type == MobSpawnType.CONVERSION
+                || type == MobSpawnType.SPAWN_EGG
+                || type == MobSpawnType.DISPENSER
+                || type == MobSpawnType.MOB_SUMMONED
                 || isSpawnerSpawn(type);
     }
 
@@ -868,6 +912,9 @@ public final class WorldRules {
                 BlockPos spawn = overworld.getSharedSpawnPos();
                 if (findActiveBarrier(overworld, player, spawn) == null) {
                     Vec3 target = findSafeStandingPos(overworld, spawn.getX(), spawn.getY(), spawn.getZ());
+                    if (target == null) {
+                        target = Vec3.atBottomCenterOf(spawn);
+                    }
                     player.stopRiding();
                     player.teleportTo(overworld, target.x, target.y, target.z, player.getYRot(), player.getXRot());
                     player.resetFallDistance();
@@ -1030,7 +1077,7 @@ public final class WorldRules {
                     continue;
                 }
                 Vec3 standing = findSafeStandingPos(level, cx, preferredY, cz);
-                if (findActiveBarrier(level, player, BlockPos.containing(standing)) == null) {
+                if (standing != null && findActiveBarrier(level, player, BlockPos.containing(standing)) == null) {
                     return standing;
                 }
             }
@@ -1050,22 +1097,25 @@ public final class WorldRules {
                     continue;
                 }
                 Vec3 standing = findSafeStandingPos(level, cx, preferredY, cz);
-                if (findActiveBarrier(level, player, BlockPos.containing(standing)) == null) {
+                if (standing != null && findActiveBarrier(level, player, BlockPos.containing(standing)) == null) {
                     return standing;
                 }
             }
         }
 
-        // 3. World spawn if unlocked
+        // 3. World spawn if loaded and unlocked
         BlockPos spawn = level.getSharedSpawnPos();
-        if (findActiveBarrier(level, player, spawn) == null) {
-            return findSafeStandingPos(level, spawn.getX(), spawn.getY(), spawn.getZ());
+        if (level.isLoaded(spawn) && findActiveBarrier(level, player, spawn) == null) {
+            Vec3 standing = findSafeStandingPos(level, spawn.getX(), spawn.getY(), spawn.getZ());
+            if (standing != null && findActiveBarrier(level, player, BlockPos.containing(standing)) == null) {
+                return standing;
+            }
         }
         return null;
     }
 
     /** Finds safe standing coordinates at (x, z), preferring near {@code preferredY} before falling back to surface. */
-    private static Vec3 findSafeStandingPos(ServerLevel level, int x, int preferredY, int z) {
+    private static @Nullable Vec3 findSafeStandingPos(ServerLevel level, int x, int preferredY, int z) {
         int minY = level.getMinBuildHeight() + 1;
         int maxY = level.getMaxBuildHeight() - 2;
         int base = Math.max(minY, Math.min(maxY, preferredY));
@@ -1102,10 +1152,9 @@ public final class WorldRules {
                     }
                 }
             }
-            return new Vec3(x + 0.5, surfaceY, z + 0.5);
         }
 
-        return new Vec3(x + 0.5, base, z + 0.5);
+        return null;
     }
 
     private static boolean isSafeGround(ServerLevel level, BlockPos feet) {
@@ -1161,6 +1210,11 @@ public final class WorldRules {
     private static Vec3 horizontalNormalize(Vec3 v) {
         Vec3 flat = new Vec3(v.x, 0.0, v.z);
         return flat.lengthSqr() > 1.0e-4 ? flat.normalize() : Vec3.ZERO;
+    }
+
+    /** Drops a player's cached place-lock check so unlock/lock state changes re-evaluate immediately. */
+    public static void invalidatePlaceCheck(UUID uuid) {
+        LAST_CHECK.remove(uuid);
     }
 
     public static void forgetPlayer(UUID uuid) {

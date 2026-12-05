@@ -533,8 +533,11 @@ final class StoryInspector {
                 for (JsonElement element : sections) {
                     if (element instanceof JsonObject section && section.get("id") instanceof JsonPrimitive id) {
                         String title = ClientDevStore.readStoryText(section, "title", "");
-                        texts.put(title.isBlank() ? id.getAsString() : title, ownText(section).orElse(ResourceLocation.fromNamespaceAndPath(key.id().getNamespace(),
-                                "codex/" + key.id().getPath() + "/" + id.getAsString())));
+                        ResourceLocation textId = ownText(section).orElseGet(() ->
+                                ResourceLocation.tryBuild(key.id().getNamespace(), "codex/" + key.id().getPath() + "/" + id.getAsString()));
+                        if (textId != null) {
+                            texts.put(title.isBlank() ? id.getAsString() : title, textId);
+                        }
                     }
                 }
             }

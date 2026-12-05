@@ -76,6 +76,17 @@ class ConfigTextsTest {
         assertFalse(texts.hasContent("es_es"), "language with no files has no content");
     }
 
+    @Test
+    void normalizesMixedCaseLanguageFilesAndFolders() throws IOException {
+        write("lang/Ru_Ru.json", "{ \"k\": \"Привет\" }");
+        write("texts/FR_FR/mypack/note.sbt", "Bonjour");
+        ConfigTexts.Texts texts = ConfigTexts.load(root, new ArrayList<>());
+
+        assertTrue(texts.hasContent("ru_ru"), "mixed-case lang file must normalize to lowercase key");
+        assertTrue(texts.hasContent("fr_fr"), "mixed-case texts folder must normalize to lowercase key");
+        assertEquals("Привет", texts.translations().get("ru_ru").get("k"));
+    }
+
     private void write(String relative, String content) throws IOException {
         Path file = root.resolve(relative);
         Files.createDirectories(file.getParent());
