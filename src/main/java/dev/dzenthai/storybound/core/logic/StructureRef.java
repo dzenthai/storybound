@@ -15,16 +15,24 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -155,9 +163,11 @@ public record StructureRef(ResourceLocation id, boolean tag) {
     }
 
     /**
-     * The nearest such structure to {@code origin} within {@code radius} chunks, as vanilla's {@code /locate} finds
-     * it, and as costly: called by the waypoints' background search, off the server thread. Empty when there is
-     * none or the structure is unknown.
+     * The nearest such structure to {@code origin}, searched as vanilla's {@code /locate} does, {@code radius} rings of
+     * placement cells out, and as costly: called by the waypoints' background search, off the server thread. Empty when
+     * there is none or the structure is unknown. {@code /locate} takes the first one in the nearest ring of cells that has
+     * any, which may be across its cell while the next cell's is near: those nearer are looked for too
+     * ({@link #nearerSpread}).
      */
     public Optional<BlockPos> locate(ServerLevel level, BlockPos origin, int radius) {
         Optional<? extends HolderSet<Structure>> set = known(level);
@@ -168,7 +178,79 @@ public record StructureRef(ResourceLocation id, boolean tag) {
         Pair<BlockPos, Holder<Structure>> found = level.getChunkSource().getGenerator().findNearestMapStructure(level, set.get(), origin, radius, false);
         Storybound.LOGGER.debug("Storybound: searched {} ({} structures) within {} chunks of {} in {} ms: {}", this, set.get().size(), radius, origin,
                 (System.nanoTime() - start) / 1_000_000, found == null ? "none" : found.getFirst());
-        return found == null ? Optional.empty() : Optional.of(found.getFirst());
+        return found == null ? Optional.empty() : Optional.of(nearerSpread(level, set.get(), origin, found.getFirst(), radius));
+    }
+
+    /**
+     * {@code found}, or a structure of a random-spread placement (villages, temples, most modded ones) nearer to
+     * {@code origin}: the cells of each ring are checked as {@code /locate} checks them, out to the ring whose cells
+     * cannot hold one nearer than the nearest so far. A cell's place is computed first and checked only when nearer.
+     */
+    private static BlockPos nearerSpread(ServerLevel level, HolderSet<Structure> structures, BlockPos origin, BlockPos found, int radius) {
+        ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
+        Map<RandomSpreadStructurePlacement, List<Holder<Structure>>> placements = new java.util.LinkedHashMap<>();
+        for (Holder<Structure> structure : structures) {
+            for (StructurePlacement placement : state.getPlacementsForStructure(structure)) {
+                if (placement instanceof RandomSpreadStructurePlacement spread) {
+                    placements.computeIfAbsent(spread, key -> new java.util.ArrayList<>()).add(structure);
+                }
+            }
+        }
+        BlockPos best = found;
+        double bestSq = horizontalSqr(origin, found);
+        int chunkX = SectionPos.blockToSectionCoord(origin.getX());
+        int chunkZ = SectionPos.blockToSectionCoord(origin.getZ());
+        for (Map.Entry<RandomSpreadStructurePlacement, List<Holder<Structure>>> entry : placements.entrySet()) {
+            RandomSpreadStructurePlacement placement = entry.getKey();
+            int spacing = placement.spacing();
+            for (int ring = 0; ring <= radius; ring++) {
+                // A cell of this ring starts at most one spacing nearer than the ring's offset.
+                double nearestPossible = Math.max(0, ring - 1) * spacing * 16.0;
+                if (nearestPossible * nearestPossible > bestSq) {
+                    break;
+                }
+                for (int dx = -ring; dx <= ring; dx++) {
+                    for (int dz = -ring; dz <= ring; dz++) {
+                        if (Math.abs(dx) != ring && Math.abs(dz) != ring) {
+                            continue;
+                        }
+                        ChunkPos chunk = placement.getPotentialStructureChunk(state.getLevelSeed(), chunkX + spacing * dx, chunkZ + spacing * dz);
+                        BlockPos at = placement.getLocatePos(chunk);
+                        double sq = horizontalSqr(origin, at);
+                        if (sq < bestSq && startsAt(level, chunk, placement, entry.getValue())) {
+                            best = at;
+                            bestSq = sq;
+                        }
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Whether one of the structures starts in this chunk, checked as {@code /locate} checks it. */
+    private static boolean startsAt(ServerLevel level, ChunkPos chunk, StructurePlacement placement, List<Holder<Structure>> structures) {
+        StructureManager manager = level.structureManager();
+        for (Holder<Structure> structure : structures) {
+            StructureCheckResult result = manager.checkStructurePresence(chunk, structure.value(), placement, false);
+            if (result == StructureCheckResult.START_PRESENT) {
+                return true;
+            }
+            if (result == StructureCheckResult.CHUNK_LOAD_NEEDED) {
+                ChunkAccess access = level.getChunk(chunk.x, chunk.z, ChunkStatus.STRUCTURE_STARTS);
+                StructureStart start = manager.getStartForStructure(SectionPos.bottomOf(access), structure.value(), access);
+                if (start != null && start.isValid()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static double horizontalSqr(BlockPos from, BlockPos to) {
+        double dx = to.getX() - from.getX();
+        double dz = to.getZ() - from.getZ();
+        return dx * dx + dz * dz;
     }
 
     /** The structures, or empty for an unknown id or tag, which is logged once. */

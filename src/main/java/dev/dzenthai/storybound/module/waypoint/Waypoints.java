@@ -68,10 +68,10 @@ public final class Waypoints {
     /** Players whose last visible() pass had at least one active moving waypoint target. */
     private static final Set<UUID> FOLLOWING_PLAYERS = new HashSet<>();
     /**
-     * Structure searches from a player start from the middle of the 256-block cell they stand in, so players near
+     * Structure searches from a player start from the middle of the 64-block cell they stand in, so players near
      * each other share one background search, and walking within a cell starts none.
      */
-    private static final int SEARCH_CELL_SHIFT = 8;
+    private static final int SEARCH_CELL_SHIFT = 6;
     /** Player → waypoint key with a structure target and no origin → the search their waypoint shows now. */
     private static final Map<UUID, Map<String, BlockPos>> SEARCH_ORIGINS = new HashMap<>();
     /** Player → waypoint key → a search started since they moved to another cell, not yet answered. */
@@ -447,7 +447,7 @@ public final class Waypoints {
     }
 
     /**
-     * Where a structure search for this player starts: the middle of the 256-block cell they stand in, or the
+     * Where a structure search for this player starts: the middle of the 64-block cell they stand in, or the
      * dimension's spawn when they are in another dimension. Public for tests.
      */
     public static BlockPos structureSearchOrigin(ServerPlayer player, ResourceKey<Level> dimension) {

@@ -9,6 +9,8 @@
   with **⬇ Install** in the stories list or `/storybound story install vanilla [replace]`.
 - `spawn` in `project.json` keeps the start within a seventh of `distance` (it could land up to 64 blocks off), so a
   village at 175 means 150 to 200 blocks.
+- A structure waypoint points at the nearest structure: the search, like `/locate`, could take one across the map
+  while another was close by, and it searched from a point up to 180 blocks from the player (now 45).
 - Tips over the hotbar, one card at a time, waiting for a dialogue window, a scene or an open screen to end; over a talk in subtitles it stands above them rather than waiting. Storybound's own
   say which key opens the Adventure Menu, the journal, the Codex and the boss pages the first times there is something
   new, until the player has opened them; while one is on the screen, the menu's key opens that tab. The `show_tip`

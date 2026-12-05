@@ -666,7 +666,7 @@ public final class Scenes {
     }
 
     /**
-     * The question a waypoint asks for the same structure from where the player stands: from the middle of their 256-block
+     * The question a waypoint asks for the same structure from where the player stands: from the middle of their 64-block
      * cell and within the default radius, so the scene reads the waypoints' cached answer (and they read the scene's)
      * instead of searching again from every block the player may stand on.
      */
