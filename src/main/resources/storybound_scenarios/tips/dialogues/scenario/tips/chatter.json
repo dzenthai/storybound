@@ -1,0 +1,29 @@
+{
+  "participants": {
+    "voice": {
+      "type": "virtual",
+      "name": "scenario.tips.voice"
+    }
+  },
+  "presentation": "hud",
+  "start": "a",
+  "nodes": {
+    "a": {
+      "type": "line",
+      "speaker": "voice",
+      "text": "scenario.tips.chatter.a",
+      "next": "b"
+    },
+    "b": {
+      "type": "line",
+      "speaker": "voice",
+      "text": "scenario.tips.chatter.b",
+      "next": "c"
+    },
+    "c": {
+      "type": "line",
+      "speaker": "voice",
+      "text": "scenario.tips.chatter.c"
+    }
+  }
+}

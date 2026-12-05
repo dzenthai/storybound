@@ -123,7 +123,7 @@
 - A new look for the editor. Nodes are drawn as in FTB Quests, a soft light inside a thin ring. Windows have a thin
   bronze edge, a dark header and a shadow; the top bar is dark, with one line under it. Buttons get a step
   lighter under the mouse. The library's shelves are grouped under "Story", "Texts and scenes" and "Logic".
-- Tips over the hotbar, one card at a time, waiting for a dialogue, a scene or an open screen to end. Storybound's own
+- Tips over the hotbar, one card at a time, waiting for a dialogue window, a scene or an open screen to end; over a talk in subtitles it stands above them rather than waiting. Storybound's own
   say which key opens the Adventure Menu, the journal, the Codex and the boss pages the first times there is something
   new, until the player has opened them; while one is on the screen, the menu's key opens that tab. The `show_tip`
   action shows a story's own tip, with the player's key for `keybind`; it goes when they press it. Quest hints of a

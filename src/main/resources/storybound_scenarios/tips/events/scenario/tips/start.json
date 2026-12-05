@@ -22,6 +22,16 @@
       "type": "show_tip",
       "text": "scenario.tips.sneak",
       "keybind": "key.sneak"
+    },
+    {
+      "type": "schedule",
+      "seconds": 3,
+      "actions": [
+        {
+          "type": "start_dialogue",
+          "dialogue": "scenario:tips/chatter"
+        }
+      ]
     }
   ]
 }

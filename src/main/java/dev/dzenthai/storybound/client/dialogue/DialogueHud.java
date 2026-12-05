@@ -25,6 +25,11 @@ public final class DialogueHud {
     private static final int BOTTOM_OFFSET = 72;
     private static final int PROMPT_HEIGHT = 11;
     private static final Component ANSWER_PROMPT = Component.translatable("storybound.dialogue.answer_prompt");
+    /**
+     * How far above the screen's bottom the subtitles of the talk going on have reached, in GUI pixels, or 0: it only
+     * grows during a talk, so what stands over the subtitles does not jump with every line, and is 0 again once it ends.
+     */
+    private static int talkRise;
 
     private static ClientDialogue.@Nullable Line cachedLine;
     private static int cachedMaxWidth = -1;
@@ -37,23 +42,36 @@ public final class DialogueHud {
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft minecraft = Minecraft.getInstance();
+        if (!ClientDialogue.isActive()) {
+            talkRise = 0;
+        }
         if (minecraft.options.hideGui || minecraft.screen instanceof DialogueScreen) {
             return;
         }
         int top = renderLine(graphics, minecraft);
         if (ClientDialogue.waitsForAnswer()) {
-            renderPrompt(graphics, minecraft, top >= 0 ? top : graphics.guiHeight() - BOTTOM_OFFSET);
+            int promptTop = renderPrompt(graphics, minecraft, top >= 0 ? top : graphics.guiHeight() - BOTTOM_OFFSET);
+            top = promptTop >= 0 ? promptTop : top;
         }
+        if (top >= 0) {
+            talkRise = Math.max(talkRise, graphics.guiHeight() - top);
+        }
+    }
+
+    /** How far above the screen's bottom the subtitles of the talk going on reach, or 0 when there are none. */
+    public static int talkRise() {
+        return ClientDialogue.isActive() ? talkRise : 0;
     }
 
     /**
      * "[H] Answer" over the subtitles while a choice waits for the talk key, in the talk hint's look, with its timer
-     * under it as a shrinking bar, as in the window. Drawn by the code; a texture can replace it later.
+     * under it as a shrinking bar, as in the window. Drawn by the code; a texture can replace it later. Returns its
+     * top, or -1 when no choice waits.
      */
-    private static void renderPrompt(GuiGraphics graphics, Minecraft minecraft, int above) {
+    private static int renderPrompt(GuiGraphics graphics, Minecraft minecraft, int above) {
         ClientDialogue.Choices choices = ClientDialogue.choices();
         if (choices == null) {
-            return;
+            return -1;
         }
         MenuTheme theme = MenuThemes.INSTANCE.theme();
         Font font = minecraft.font;
@@ -69,6 +87,7 @@ public final class DialogueHud {
             int barY = y + PROMPT_HEIGHT + 3;
             HudChrome.goldBar(graphics, x, barY, width, 2, choices.timeLeft(), 1f);
         }
+        return y;
     }
 
     /** The subtitle box of the line, if it has one; returns its top, or -1. */

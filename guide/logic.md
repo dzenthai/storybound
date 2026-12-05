@@ -267,8 +267,9 @@ press it. The name is a key's name from Minecraft's `options.txt` without the `k
 `key.inventory`, or a mod's, like `key.storybound.journal`. A key nobody bound shows "Bind a key to … in Controls"
 instead. A name no installed mod knows shows the words alone.
 
-The player sees one card at a time, each for 8 seconds. A card waits while a dialogue, a scene or a screen such as the
-inventory is open, and comes after it. Up to three wait, and the same tip is never in line twice. To show a tip only
+The player sees one card at a time, each for 8 seconds. A card waits while a dialogue window, a scene or a screen such as the
+inventory is open, and comes after it. A talk in subtitles does not hold it: the player plays on, and the card stands
+over the subtitles until the talk ends. Up to three wait, and the same tip is never in line twice. To show a tip only
 once, give its story event `"once": "player"`. Players can turn tips off with `hud.tips` in their client settings.
 
 Storybound shows a few tips of its own. The first times a player gets a quest, a journal entry, a Codex entry or a page

@@ -7,11 +7,13 @@ import dev.dzenthai.storybound.client.UiPalette;
 import dev.dzenthai.storybound.client.codex.CodexPhotoPrompt;
 import dev.dzenthai.storybound.client.dev.DevFrameCapture;
 import dev.dzenthai.storybound.client.dialogue.ClientDialogue;
+import dev.dzenthai.storybound.client.dialogue.DialogueHud;
 import dev.dzenthai.storybound.client.menu.AdventureMenu;
 import dev.dzenthai.storybound.client.menu.AdventureMenuScreen;
 import dev.dzenthai.storybound.client.menu.MenuTheme;
 import dev.dzenthai.storybound.client.menu.MenuThemes;
 import dev.dzenthai.storybound.client.scene.ClientScene;
+import dev.dzenthai.storybound.module.dialogue.DialogueDefinition.Presentation;
 import dev.dzenthai.storybound.module.quest.QuestDefinition;
 import dev.dzenthai.storybound.module.quest.QuestHints;
 import dev.dzenthai.storybound.module.quest.QuestRegistries;
@@ -35,8 +37,9 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Tip cards over the hotbar, one at a time ({@link TipQueue}): the mod's own, which teach the keys of the Adventure
- * Menu ({@link Own}), the story's ({@code show_tip}), and quest hints as they come up. A card waits while a dialogue,
- * a scene, the Codex photo prompt or a screen is up, and goes once the player does what it says: presses its key, or
+ * Menu ({@link Own}), the story's ({@code show_tip}), and quest hints as they come up. A card waits while a dialogue
+ * in its window, a scene, the Codex photo prompt or a screen is up, and stands over a talk's subtitles rather than
+ * waiting for it to end. It goes once the player does what it says: presses its key, or
  * opens the tab it is about. While a card about a tab is in sight, the Adventure Menu's key opens that tab.
  */
 public final class Tips {
@@ -73,6 +76,10 @@ public final class Tips {
     private static final int LINE = 10;
     /** The card's bottom over the hotbar, the hearts, the armour and the line above them (the action bar). */
     private static final int BOTTOM = 76;
+    /** Room between a talk's subtitles and the card over them. */
+    private static final int GAP = 6;
+    /** The highest the card goes, on a small screen with tall subtitles. */
+    private static final int TOP = 4;
 
     /**
      * A card: an optional heading (a hint's quest), the words, the key it is about ({@code keyName}, a key mapping's
@@ -252,12 +259,21 @@ public final class Tips {
         return current != null && free() ? current.tip().tab() : null;
     }
 
-    /** Whether a card may be in sight: nothing else holds the screen. */
+    /**
+     * Whether a card may be in sight: nothing else holds the screen. A talk in subtitles does not: the player plays on
+     * through it, and the card stands over the subtitles ({@link #bottom}).
+     */
     private static boolean free() {
         Minecraft mc = Minecraft.getInstance();
         return mc.player != null && mc.level != null && mc.player.isAlive() && mc.screen == null && !mc.options.hideGui
-                && !ClientDialogue.isActive() && !ClientScene.playing() && !CodexPhotoPrompt.isActive()
-                && !DevFrameCapture.isActive();
+                && !(ClientDialogue.isActive() && ClientDialogue.presentation() == Presentation.SCREEN)
+                && !ClientScene.playing() && !CodexPhotoPrompt.isActive() && !DevFrameCapture.isActive();
+    }
+
+    /** How far above the screen's bottom the card's bottom stands: over the hotbar, or over a talk's subtitles. */
+    private static int bottom() {
+        int rise = DialogueHud.talkRise();
+        return rise > 0 ? Math.max(BOTTOM, rise + GAP) : BOTTOM;
     }
 
     public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -294,7 +310,7 @@ public final class Tips {
         int bodyH = Math.max(lines.size() * LINE, key == null ? 0 : 11) + notes.size() * LINE;
         int boxH = PAD + headingH + bodyH + PAD - 1;
         int x = (graphics.guiWidth() - boxW) / 2;
-        int y = graphics.guiHeight() - BOTTOM - boxH;
+        int y = Math.max(TOP, graphics.guiHeight() - bottom() - boxH);
 
         int title = HudChrome.faded(theme.hudTitle(), alpha);
         int text = HudChrome.faded(theme.hudText(), alpha);
