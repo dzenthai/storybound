@@ -1,0 +1,176 @@
+{
+  "nodes": {
+    "check_home": {
+      "x": 48,
+      "y": 48
+    },
+    "check_home_peace": {
+      "x": 264,
+      "y": 48
+    },
+    "after_home_peace": {
+      "x": 480,
+      "y": 48
+    },
+    "after_home_cautious": {
+      "x": 480,
+      "y": 144
+    },
+    "check_free": {
+      "x": 264,
+      "y": 144
+    },
+    "check_alone_to_village": {
+      "x": 480,
+      "y": 336
+    },
+    "refused_greet": {
+      "x": 696,
+      "y": 240
+    },
+    "refused_choice": {
+      "x": 912,
+      "y": 240
+    },
+    "refused_secret_reply": {
+      "x": 1128,
+      "y": 336
+    },
+    "refused_truth_reply": {
+      "x": 1128,
+      "y": 432
+    },
+    "finish_alone_village": {
+      "x": 1344,
+      "y": 240
+    },
+    "check_refused_post": {
+      "x": 696,
+      "y": 336
+    },
+    "after_refused": {
+      "x": 912,
+      "y": 336
+    },
+    "after_free": {
+      "x": 480,
+      "y": 240
+    },
+    "check_free_note": {
+      "x": 696,
+      "y": 144
+    },
+    "after_free_note": {
+      "x": 912,
+      "y": 144
+    },
+    "give_free_note": {
+      "x": 1128,
+      "y": 240
+    },
+    "post_hub": {
+      "x": 912,
+      "y": 48
+    },
+    "expedition_late": {
+      "x": 1128,
+      "y": 144
+    },
+    "check_investigate": {
+      "x": 912,
+      "y": 432
+    },
+    "check_already_spoke": {
+      "x": 1128,
+      "y": 528
+    },
+    "remind_demyan": {
+      "x": 1344,
+      "y": 336
+    },
+    "greet_investigate": {
+      "x": 1344,
+      "y": 432
+    },
+    "investigate_open": {
+      "x": 1560,
+      "y": 144
+    },
+    "miron_state": {
+      "x": 1776,
+      "y": 144
+    },
+    "miron_truth_1": {
+      "x": 1776,
+      "y": 48
+    },
+    "miron_truth_2": {
+      "x": 1992,
+      "y": 48
+    },
+    "miron_hub": {
+      "x": 2208,
+      "y": 48
+    },
+    "about_demyan": {
+      "x": 2424,
+      "y": 48
+    },
+    "expedition_story": {
+      "x": 2424,
+      "y": 144
+    },
+    "miron_part": {
+      "x": 2424,
+      "y": 240
+    },
+    "mark_elder": {
+      "x": 2640,
+      "y": 48
+    },
+    "check_return_stage": {
+      "x": 1128,
+      "y": 624
+    },
+    "wait_brann_return": {
+      "x": 1344,
+      "y": 528
+    },
+    "early_greet": {
+      "x": 1344,
+      "y": 624
+    },
+    "early_hub": {
+      "x": 1560,
+      "y": 240
+    },
+    "early_guardian": {
+      "x": 1776,
+      "y": 240
+    },
+    "lead_check": {
+      "x": 1128,
+      "y": 48
+    },
+    "ensure_bertram": {
+      "x": 1344,
+      "y": 144
+    },
+    "lead_bertram": {
+      "x": 1344,
+      "y": 48
+    },
+    "lead_mark": {
+      "x": 1560,
+      "y": 48
+    },
+    "village_codex": {
+      "x": 696,
+      "y": 48
+    },
+    "@start": {
+      "x": -48,
+      "y": 48
+    }
+  }
+}

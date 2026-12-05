@@ -1,0 +1,13 @@
+{
+  "trigger": {
+    "type": "advancement_earned",
+    "advancement": "minecraft:story/mine_stone"
+  },
+  "actions": [
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/whisper_stone"
+    }
+  ],
+  "once": "player"
+}

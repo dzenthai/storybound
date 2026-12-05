@@ -1,0 +1,122 @@
+{
+  "letterbox": true,
+  "skippable": true,
+  "music": "minecraft:music_disc.chirp",
+  "invulnerable": true,
+  "world": "calm",
+  "shots": [
+    {
+      "anchor": {
+        "structure": "#minecraft:village"
+      },
+      "fallback": "player",
+      "camera": {
+        "from": [
+          -68.44,
+          26.36,
+          -46.18
+        ],
+        "to": [
+          30.0,
+          21.9,
+          32.0
+        ],
+        "look": "anchor",
+        "look_offset": [
+          0.0,
+          0.4,
+          0.0
+        ],
+        "duration": 8.5,
+        "ease": "in_out",
+        "fov": 75,
+        "fov_to": 65,
+        "roll": -1.0,
+        "roll_to": 0.0,
+        "shake": 0.018
+      },
+      "during": [
+        {
+          "at": 0.3,
+          "sound": {
+            "sound": "minecraft:block.bell.use",
+            "source": "ambient",
+            "volume": 0.85,
+            "pitch": 0.88
+          }
+        },
+        {
+          "at": 1.0,
+          "title": {
+            "text": "vanilla.scene.prologue.village_arrival.shot0.cue1.title.text",
+            "subtitle": "vanilla.scene.prologue.village_arrival.shot0.cue1.title.subtitle"
+          }
+        },
+        {
+          "at": 0.0,
+          "fade": {
+            "in": 0.0,
+            "stay": 1,
+            "out": 0.5
+          }
+        }
+      ],
+      "transition": "fade"
+    },
+    {
+      "anchor": {
+        "npc": "vanilla:prologue/elder"
+      },
+      "fallback": "player",
+      "camera": {
+        "from": [
+          2.4,
+          2.52,
+          4.0
+        ],
+        "to": [
+          0.6,
+          1.78,
+          2.7
+        ],
+        "look": "anchor",
+        "look_offset": [
+          -0.35,
+          -0.15,
+          0.0
+        ],
+        "duration": 5.0,
+        "ease": "out",
+        "fov": 65,
+        "fov_to": 38,
+        "shake": 0.02
+      },
+      "during": [
+        {
+          "at": 0.3,
+          "sound": {
+            "sound": "minecraft:entity.villager.ambient",
+            "source": "neutral",
+            "volume": 0.75,
+            "pitch": 0.88
+          }
+        },
+        {
+          "at": 0.75,
+          "line": {
+            "speaker": "vanilla.npc_binding.prologue.elder.display_name",
+            "text": "vanilla.scene.prologue.village_arrival.miron_line",
+            "duration": 3.2
+          }
+        }
+      ],
+      "transition": "cut"
+    }
+  ],
+  "on_end": [
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/whisper_village"
+    }
+  ]
+}

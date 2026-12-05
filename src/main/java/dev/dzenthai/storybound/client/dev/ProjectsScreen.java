@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.client.dev;
 
+import dev.dzenthai.storybound.core.data.StoryFolder;
 import dev.dzenthai.storybound.core.data.StoryProjects;
 import dev.dzenthai.storybound.network.DevProjectPayloads;
 import java.util.List;
@@ -87,6 +88,17 @@ final class ProjectsScreen extends Screen {
 
     /** "Delete «title»?": what happens to its files, and the two answers. */
     private void buildDelete() {
+        // The stories bundled in the mod not yet in the story folder: one click puts each in as a story of its own.
+        int installY = height - 54;
+        for (String bundled : StoryFolder.bundledStories()) {
+            if (takenIds().contains(bundled)) {
+                continue;
+            }
+            Button install = button(DevUi.text("projects.install", StoryFolder.bundledTitleText(bundled)), left, installY, contentWidth,
+                    () -> request("install", bundled, "", false, AfterRequest.LIST));
+            install.setTooltip(Tooltip.create(DevUi.text("projects.install_tooltip")));
+            installY -= 24;
+        }
         int half = (contentWidth - 8) / 2;
         button(DevUi.text("text.cancel"), left, height - 30, half, () -> {
             view = Page.MANAGE;

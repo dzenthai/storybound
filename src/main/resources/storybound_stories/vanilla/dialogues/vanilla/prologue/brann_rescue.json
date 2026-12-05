@@ -1,0 +1,242 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "music": "storybound:music_brann",
+  "start": "check_stage",
+  "participants": {
+    "npc": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "check_stage": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:prologue/iron_heart",
+        "stage": "talk_brann"
+      },
+      "then": "greet",
+      "else": "@end"
+    },
+    "greet": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_rescue.node.greet.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "first_reply"
+    },
+    "first_reply": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "ask_alone",
+          "text": "vanilla.dialogue.prologue.brann_rescue.node.first_reply.options.ask_alone.text",
+          "think": 0.3,
+          "next": "confess_start"
+        },
+        {
+          "id": "ask_raiders",
+          "text": "vanilla.dialogue.prologue.brann_rescue.node.first_reply.options.ask_raiders.text",
+          "think": 0.3,
+          "next": "raiders_note"
+        }
+      ]
+    },
+    "raiders_note": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_rescue.node.raiders_note.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "confess_start"
+    },
+    "confess_start": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_rescue.node.confess_start.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "first_hub"
+    },
+    "first_hub": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "repair",
+          "text": "vanilla.dialogue.prologue.brann_rescue.node.first_hub.options.repair.text",
+          "conditions": {
+            "type": "has_item",
+            "item": "minecraft:iron_ingot"
+          },
+          "locked": "show",
+          "locked_text": "vanilla.dialogue.prologue.brann_rescue.node.first_hub.options.repair.locked",
+          "once": true,
+          "think": 0.2,
+          "actions": [
+            {
+              "type": "take_item",
+              "item": "minecraft:iron_ingot",
+              "count": 1
+            },
+            {
+              "type": "set_flag",
+              "key": "vanilla:prologue/brann_repaired"
+            },
+            {
+              "type": "add_var",
+              "key": "vanilla:rep/prologue/brann",
+              "amount": 20
+            },
+            {
+              "type": "run_script",
+              "script": "vanilla:prologue/repair_brann"
+            }
+          ],
+          "next": "repaired"
+        },
+        {
+          "id": "ask_why_left",
+          "text": "vanilla.dialogue.prologue.brann_rescue.node.first_hub.options.ask_why_left.text",
+          "once": true,
+          "think": 0.3,
+          "next": "why_reply"
+        },
+        {
+          "id": "ask_miss",
+          "text": "vanilla.dialogue.prologue.brann_rescue.node.first_hub.options.ask_miss.text",
+          "once": true,
+          "think": 0.3,
+          "next": "miss_reply"
+        },
+        {
+          "id": "ask_why_not_go",
+          "text": "vanilla.dialogue.prologue.brann_rescue.node.first_hub.options.ask_why_not_go.text",
+          "once": true,
+          "think": 0.3,
+          "next": "fear_reply"
+        },
+        {
+          "id": "offer_check",
+          "text": "vanilla.dialogue.prologue.brann_rescue.node.first_hub.options.offer_check.text",
+          "think": 0.25,
+          "next": "send_village"
+        },
+        {
+          "id": "refuse_help",
+          "text": "vanilla.dialogue.prologue.brann_rescue.node.first_hub.options.refuse_help.text",
+          "think": 0.4,
+          "next": "refuse_reply"
+        }
+      ]
+    },
+    "repaired": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_rescue.node.repaired.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "first_hub"
+    },
+    "miss_reply": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_rescue.node.miss_reply.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "first_hub"
+    },
+    "fear_reply": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_rescue.node.fear_reply.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "first_hub"
+    },
+    "send_village": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_rescue.node.send_village.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "accept_search"
+    },
+    "accept_search": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "give_item",
+          "item": "minecraft:poppy",
+          "count": 1
+        },
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/brann",
+          "amount": 10
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/brann_asked"
+        },
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:prologue/iron_heart",
+          "state": "completed"
+        },
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:prologue/village_voices",
+          "state": "active"
+        }
+      ]
+    },
+    "refuse_reply": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_rescue.node.refuse_reply.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "refuse_finish"
+    },
+    "refuse_finish": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/brann",
+          "amount": -10
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/brann_refused"
+        },
+        {
+          "type": "run_script",
+          "script": "vanilla:prologue/brann_departs"
+        },
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:prologue/iron_heart",
+          "state": "completed"
+        },
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:prologue/alone_to_village",
+          "state": "active"
+        }
+      ]
+    },
+    "why_reply": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_rescue.node.why_reply.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "first_hub"
+    }
+  }
+}

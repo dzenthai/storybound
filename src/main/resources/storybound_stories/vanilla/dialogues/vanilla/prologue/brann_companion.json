@@ -1,0 +1,169 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "music": "storybound:music_brann",
+  "start": "check_home",
+  "participants": {
+    "npc": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "check_home": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_home",
+        "value": true
+      },
+      "then": "check_peace",
+      "else": "check_at_square"
+    },
+    "check_peace": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/demyan_convinced",
+        "value": true
+      },
+      "then": "home_warm",
+      "else": "home_quiet"
+    },
+    "home_warm": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_companion.node.home_warm.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "check_repaired"
+    },
+    "home_quiet": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_companion.node.home_quiet.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "check_repaired"
+    },
+    "check_at_square": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_at_square",
+        "value": true
+      },
+      "then": "square_wait",
+      "else": "check_following"
+    },
+    "square_wait": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_companion.node.square_wait.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "check_repaired"
+    },
+    "check_following": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_home_choice",
+        "value": true
+      },
+      "then": "lead_village",
+      "else": "wait_village"
+    },
+    "lead_village": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_companion.node.lead_village.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "look_at": {
+        "waypoint": "vanilla:prologue/elder"
+      },
+      "next": "@end"
+    },
+    "wait_village": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_companion.node.wait_village.text",
+      "shot": "two_shot",
+      "next": "@end"
+    },
+    "check_repaired": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_repaired",
+        "value": true
+      },
+      "then": "home_hub_repaired",
+      "else": "home_hub"
+    },
+    "home_hub": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "repair_late",
+          "text": "vanilla.dialogue.prologue.brann_companion.node.home_hub.options.repair_late.text",
+          "conditions": {
+            "type": "has_item",
+            "item": "minecraft:iron_ingot"
+          },
+          "locked": "show",
+          "locked_text": "vanilla.dialogue.prologue.brann_companion.node.home_hub.options.repair_late.locked",
+          "once": true,
+          "think": 0.2,
+          "actions": [
+            {
+              "type": "take_item",
+              "item": "minecraft:iron_ingot",
+              "count": 1
+            },
+            {
+              "type": "set_flag",
+              "key": "vanilla:prologue/brann_repaired"
+            },
+            {
+              "type": "add_var",
+              "key": "vanilla:rep/prologue/brann",
+              "amount": 20
+            },
+            {
+              "type": "run_script",
+              "script": "vanilla:prologue/repair_brann"
+            }
+          ],
+          "next": "repaired_home"
+        },
+        {
+          "id": "leave",
+          "text": "vanilla.dialogue.prologue.brann_companion.node.home_hub.options.leave.text",
+          "next": "@end"
+        }
+      ]
+    },
+    "home_hub_repaired": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "leave",
+          "text": "vanilla.dialogue.prologue.brann_companion.node.home_hub.options.leave.text",
+          "next": "@end"
+        }
+      ]
+    },
+    "repaired_home": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_companion.node.repaired_home.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "@end"
+    }
+  }
+}

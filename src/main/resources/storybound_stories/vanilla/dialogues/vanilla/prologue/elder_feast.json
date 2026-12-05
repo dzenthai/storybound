@@ -1,0 +1,179 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "music": "storybound:music_village",
+  "start": "check_talk_elder_feast",
+  "participants": {
+    "npc": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "check_talk_elder_feast": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:prologue/road_home",
+        "stage": "talk_elder_feast"
+      },
+      "then": "feast_joy_1",
+      "else": "check_wait_evening"
+    },
+    "feast_joy_1": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder_feast.node.feast_joy_1.text",
+      "sound": "minecraft:entity.villager.celebrate",
+      "shot": "two_shot",
+      "transition": "ease",
+      "look_at": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "next": "feast_joy_2"
+    },
+    "feast_joy_2": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder_feast.node.feast_joy_2.text",
+      "sound": "minecraft:entity.villager.yes",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "feast_timing_choice"
+    },
+    "feast_timing_choice": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "feast_now",
+          "text": "vanilla.dialogue.prologue.elder_feast.node.feast_timing_choice.options.feast_now.text",
+          "think": 0.3,
+          "next": "feast_skip_reply"
+        },
+        {
+          "id": "feast_later",
+          "text": "vanilla.dialogue.prologue.elder_feast.node.feast_timing_choice.options.feast_later.text",
+          "think": 0.3,
+          "next": "feast_wait_reply"
+        }
+      ]
+    },
+    "feast_skip_reply": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder_feast.node.feast_skip_reply.text",
+      "sound": "minecraft:entity.villager.celebrate",
+      "shot": "two_shot",
+      "transition": "ease",
+      "look_at": {
+        "poi": "minecraft:meeting",
+        "radius": 64
+      },
+      "next": "feast_go_now"
+    },
+    "feast_go_now": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/elder",
+          "amount": 20
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/feast_planned"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/feast_started"
+        }
+      ]
+    },
+    "feast_wait_reply": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder_feast.node.feast_wait_reply.text",
+      "sound": "minecraft:entity.villager.yes",
+      "shot": "two_shot",
+      "transition": "ease",
+      "look_at": {
+        "poi": "minecraft:meeting",
+        "radius": 64
+      },
+      "next": "feast_go_wait"
+    },
+    "feast_go_wait": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/elder",
+          "amount": 20
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/feast_planned"
+        }
+      ]
+    },
+    "check_wait_evening": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:prologue/road_home",
+        "stage": "wait_evening"
+      },
+      "then": "wait_evening_ask",
+      "else": "@end"
+    },
+    "wait_evening_ask": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder_feast.node.wait_evening_ask.text",
+      "sound": "minecraft:entity.villager.ambient",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "wait_evening_choice"
+    },
+    "wait_evening_choice": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "skip_to_feast",
+          "text": "vanilla.dialogue.prologue.elder_feast.node.wait_evening_choice.options.skip_to_feast.text",
+          "think": 0.25,
+          "next": "feast_skip_now_reply"
+        },
+        {
+          "id": "keep_waiting",
+          "text": "vanilla.dialogue.prologue.elder_feast.node.wait_evening_choice.options.keep_waiting.text",
+          "next": "@end"
+        }
+      ]
+    },
+    "feast_skip_now_reply": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder_feast.node.feast_skip_reply.text",
+      "sound": "minecraft:entity.villager.celebrate",
+      "shot": "two_shot",
+      "transition": "ease",
+      "look_at": {
+        "poi": "minecraft:meeting",
+        "radius": 64
+      },
+      "next": "feast_trigger_now"
+    },
+    "feast_trigger_now": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/feast_started"
+        }
+      ]
+    }
+  }
+}

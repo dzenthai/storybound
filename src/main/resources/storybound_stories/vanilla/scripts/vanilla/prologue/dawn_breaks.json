@@ -1,0 +1,11 @@
+{
+  "title": "vanilla.script.prologue.dawn_breaks.title",
+  "description": "Breaks golden sunrise over the saved village and brings Brann up to the square for the celebration",
+  "lines": [
+    "time set 23000",
+    "effect clear @e[tag=prologue_brann,limit=1]",
+    "execute at @e[tag=prologue_brann,limit=1] run particle minecraft:happy_villager ~ ~1.8 ~ 1.5 1.0 1.5 0.06 28",
+    "execute as @e[tag=prologue_brann,limit=1] at @s run tp @s ~ ~ ~ facing entity @p eyes"
+  ]
+}
+

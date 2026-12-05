@@ -140,5 +140,59 @@
         "volume": 0.4
       }
     ]
+  },
+  "music_arrival": {
+    "sounds": [
+      {
+        "name": "minecraft:music/game/stand_tall",
+        "stream": true,
+        "volume": 0.9
+      }
+    ]
+  },
+  "music_ambush": {
+    "sounds": [
+      {
+        "name": "minecraft:music/game/end/boss",
+        "stream": true,
+        "volume": 0.75
+      }
+    ]
+  },
+  "music_brann": {
+    "sounds": [
+      {
+        "name": "minecraft:music/game/swamp/aerie",
+        "stream": true,
+        "volume": 0.9
+      }
+    ]
+  },
+  "music_village": {
+    "sounds": [
+      {
+        "name": "minecraft:music/game/echo_in_the_wind",
+        "stream": true,
+        "volume": 0.85
+      }
+    ]
+  },
+  "music_mystery": {
+    "sounds": [
+      {
+        "name": "minecraft:music/game/ancestry",
+        "stream": true,
+        "volume": 0.85
+      }
+    ]
+  },
+  "music_finale": {
+    "sounds": [
+      {
+        "name": "minecraft:music/game/end/alpha",
+        "stream": true,
+        "volume": 0.9
+      }
+    ]
   }
 }

@@ -1,0 +1,92 @@
+{
+  "presentation": "hud",
+  "camera": "off",
+  "closable": true,
+  "start": "n1",
+  "participants": {
+    "hagen": {
+      "type": "entity",
+      "entity": {
+        "type": "minecraft:vindicator",
+        "tag": "prologue_raider_hagen"
+      },
+      "radius": 64,
+      "name": "vanilla.name.prologue.raider.hagen"
+    },
+    "rolf": {
+      "type": "entity",
+      "entity": {
+        "type": "minecraft:pillager",
+        "tag": "prologue_raider_rolf"
+      },
+      "radius": 64,
+      "name": "vanilla.name.prologue.raider.rolf"
+    },
+    "gisbert": {
+      "type": "entity",
+      "entity": {
+        "type": "minecraft:pillager",
+        "tag": "prologue_raider_gisbert"
+      },
+      "radius": 64,
+      "name": "vanilla.name.prologue.raider.gisbert"
+    },
+    "brann": {
+      "type": "entity",
+      "entity": {
+        "type": "minecraft:iron_golem",
+        "tag": "prologue_brann"
+      },
+      "radius": 64
+    }
+  },
+  "nodes": {
+    "n1": {
+      "type": "line",
+      "speaker": "hagen",
+      "text": "vanilla.dialogue.prologue.raiders_night.node.n1.text",
+      "duration": 3.5,
+      "next": "n2"
+    },
+    "n2": {
+      "type": "line",
+      "speaker": "rolf",
+      "text": "vanilla.dialogue.prologue.raiders_night.node.n2.text",
+      "duration": 3.5,
+      "to": "hagen",
+      "next": "n3"
+    },
+    "n3": {
+      "type": "line",
+      "speaker": "hagen",
+      "text": "vanilla.dialogue.prologue.raiders_night.node.n3.text",
+      "duration": 3.5,
+      "to": "rolf",
+      "next": "n4"
+    },
+    "n4": {
+      "type": "line",
+      "speaker": "gisbert",
+      "text": "vanilla.dialogue.prologue.raiders_night.node.n4.text",
+      "duration": 3.5,
+      "to": "hagen",
+      "next": "n5"
+    },
+    "n5": {
+      "type": "line",
+      "speaker": "hagen",
+      "text": "vanilla.dialogue.prologue.raiders_night.node.n5.text",
+      "duration": 3.5,
+      "to": "gisbert",
+      "next": "n6"
+    },
+    "n6": {
+      "type": "line",
+      "speaker": "brann",
+      "text": "vanilla.dialogue.prologue.raiders_night.node.n6.text",
+      "duration": 3.5,
+      "to": "hagen",
+      "next": "@end"
+    }
+  }
+}

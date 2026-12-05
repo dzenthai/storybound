@@ -1,0 +1,31 @@
+{
+  "trigger": {
+    "type": "entity_seen",
+    "entity": {
+      "tag": "prologue_night_raider"
+    }
+  },
+  "conditions": [
+    {
+      "type": "quest",
+      "quest": "vanilla:prologue/feast_and_raid",
+      "stage": "night_defense"
+    },
+    {
+      "type": "flag",
+      "key": "vanilla:prologue/raiders_night_talked",
+      "value": false
+    }
+  ],
+  "actions": [
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/raiders_night"
+    },
+    {
+      "type": "set_flag",
+      "key": "vanilla:prologue/raiders_night_talked"
+    }
+  ],
+  "once": "player"
+}

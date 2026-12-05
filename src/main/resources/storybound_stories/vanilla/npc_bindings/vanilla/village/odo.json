@@ -1,0 +1,27 @@
+{
+  "one": true,
+  "display_name": "vanilla.npc_binding.village.odo.display_name",
+  "show_name": true,
+  "entity": {
+    "type": "minecraft:villager",
+    "baby": false,
+    "in_village": true,
+    "profession": [
+      "minecraft:nitwit",
+      "minecraft:none"
+    ]
+  },
+  "invulnerable": true,
+  "interact": true,
+  "override_interact": true,
+  "when_attacked": {
+    "reaction": "ignore",
+    "phrases": "vanilla:village/odo_hit"
+  },
+  "dialogues": [
+    {
+      "dialogue": "vanilla:village/odo",
+      "priority": 10
+    }
+  ]
+}

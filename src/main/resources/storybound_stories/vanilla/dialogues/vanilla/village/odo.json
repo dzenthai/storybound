@@ -1,0 +1,139 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "start": "meet",
+  "participants": {
+    "odo": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "meet": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:village/odo",
+          "section": "base"
+        }
+      ],
+      "next": "route_gift"
+    },
+    "route_gift": {
+      "type": "condition",
+      "conditions": [
+        {
+          "type": "flag",
+          "key": "vanilla:village/odo_cleared",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:village/odo_gift",
+          "value": false
+        }
+      ],
+      "then": "tell_cleared",
+      "else": "route_happy"
+    },
+    "tell_cleared": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "tell",
+          "text": "vanilla.dialogue.village.odo.node.tell_cleared.options.tell.text",
+          "think": 0.3,
+          "next": "gift"
+        }
+      ]
+    },
+    "gift": {
+      "type": "line",
+      "speaker": "odo",
+      "text": "vanilla.dialogue.village.odo.node.gift.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "gift_mark"
+    },
+    "gift_mark": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "give_item",
+          "item": "minecraft:archer_pottery_sherd"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:village/odo_gift"
+        },
+        {
+          "type": "remove_waypoint",
+          "id": "vanilla:village/odo_gift"
+        },
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/village/odo",
+          "amount": 5
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:village/odo",
+          "section": "story"
+        }
+      ]
+    },
+    "route_happy": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:village/odo_cleared",
+        "value": true
+      },
+      "then": "happy",
+      "else": "route_sad"
+    },
+    "happy": {
+      "type": "line",
+      "speaker": "odo",
+      "text": "vanilla.dialogue.village.odo.node.happy.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "@end"
+    },
+    "route_sad": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:village/carrots",
+        "state": "active"
+      },
+      "then": "sad",
+      "else": "idle"
+    },
+    "sad": {
+      "type": "line",
+      "speaker": "odo",
+      "text": "vanilla.dialogue.village.odo.node.sad.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "sad_mark"
+    },
+    "sad_mark": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:village/odo_asked"
+        }
+      ]
+    },
+    "idle": {
+      "type": "line",
+      "speaker": "odo",
+      "text": "vanilla.dialogue.village.odo.node.idle.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "@end"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "icon": "minecraft:bell",
+  "name": "vanilla.waypoint.prologue.bell.name",
+  "marker": "event",
+  "color": "#E8B959",
+  "target": {
+    "poi": "minecraft:meeting",
+    "range": 128
+  }
+}

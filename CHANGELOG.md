@@ -2,6 +2,13 @@
 
 ## 0.3.0
 
+- The story that comes with the mod: the prologue "Iron Heart" for vanilla Minecraft. A new world's Game tab has
+  **Story: Yes / No** (Yes by default; game rule `storyboundStory`, off in older worlds and on dedicated servers). With
+  Yes, the player starts 150–200 blocks from a village, and the story is copied into the story folder
+  (`config/storybound/vanilla/`) to open and change in the editor; a copy already there is kept. Elsewhere it installs
+  with **⬇ Install** in the stories list or `/storybound story install vanilla [replace]`.
+- `spawn` in `project.json` keeps the start within a seventh of `distance` (it could land up to 64 blocks off), so a
+  village at 175 means 150 to 200 blocks.
 - Tips over the hotbar, one card at a time, waiting for a dialogue window, a scene or an open screen to end; over a talk in subtitles it stands above them rather than waiting. Storybound's own
   say which key opens the Adventure Menu, the journal, the Codex and the boss pages the first times there is something
   new, until the player has opened them; while one is on the screen, the menu's key opens that tab. The `show_tip`

@@ -1,0 +1,62 @@
+{
+  "one": true,
+  "display_name": "vanilla.npc_binding.prologue.elder.display_name",
+  "show_name": true,
+  "entity": {
+    "type": "minecraft:villager",
+    "baby": false,
+    "in_village": true
+  },
+  "invulnerable": true,
+  "interact": true,
+  "override_interact": true,
+  "when_attacked": {
+    "reaction": "ignore",
+    "dialogue": "vanilla:prologue/elder_hurt"
+  },
+  "dialogues": [
+    {
+      "dialogue": "vanilla:prologue/elder_dawn",
+      "priority": 25,
+      "conditions": [
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_home",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/expedition_note_given",
+          "value": false
+        }
+      ]
+    },
+    {
+      "dialogue": "vanilla:prologue/elder_feast",
+      "priority": 20,
+      "conditions": [
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_at_square",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/feast_started",
+          "value": false
+        }
+      ]
+    },
+    {
+      "dialogue": "vanilla:prologue/elder",
+      "priority": 10
+    }
+  ],
+  "chatter": {
+    "phrases": "vanilla:prologue/villager_peace",
+    "conditions": {
+      "type": "chance",
+      "value": 0
+    }
+  }
+}

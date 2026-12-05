@@ -1,0 +1,221 @@
+{
+  "letterbox": true,
+  "skippable": true,
+  "music": "minecraft:music_disc.mellohi",
+  "invulnerable": true,
+  "world": "calm",
+  "shots": [
+    {
+      "anchor": {
+        "entity": {
+          "type": "minecraft:pillager",
+          "tag": "prologue_night_raider"
+        }
+      },
+      "fallback": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "camera": {
+        "from": [
+          -3.6,
+          1.1,
+          5.0
+        ],
+        "via": [
+          [
+            -1.7,
+            1.35,
+            4.0
+          ]
+        ],
+        "to": [
+          -0.3,
+          1.55,
+          2.8
+        ],
+        "look": "anchor",
+        "look_offset": [
+          0.25,
+          -0.15,
+          0.0
+        ],
+        "duration": 5.0,
+        "ease": "out",
+        "fov": 52,
+        "fov_to": 35,
+        "roll": -3.0,
+        "roll_to": -1.8,
+        "shake": 0.05
+      },
+      "during": [
+        {
+          "at": 0.0,
+          "fade": {
+            "in": 0.0,
+            "stay": 0.6,
+            "out": 0.5,
+            "color": "#04050B"
+          }
+        },
+        {
+          "at": 0.35,
+          "sound": {
+            "sound": "minecraft:event.raid.horn",
+            "source": "hostile",
+            "volume": 2.0,
+            "pitch": 0.82
+          }
+        },
+        {
+          "at": 0.4,
+          "shake": {
+            "intensity": 0.25,
+            "duration": 0.7
+          }
+        },
+        {
+          "at": 0.7,
+          "caption": {
+            "text": "vanilla.scene.prologue.raid_ambush.night_caption",
+            "position": "bottom_left",
+            "duration": 4.0
+          }
+        },
+        {
+          "at": 2.1,
+          "sound": {
+            "sound": "minecraft:entity.pillager.celebrate",
+            "source": "hostile",
+            "volume": 1.0,
+            "pitch": 0.88
+          }
+        },
+        {
+          "at": 3.4,
+          "sound": {
+            "sound": "minecraft:item.crossbow.loading_end",
+            "source": "hostile",
+            "volume": 0.9,
+            "pitch": 0.92
+          }
+        }
+      ],
+      "transition": "cut"
+    },
+    {
+      "anchor": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "camera": {
+        "from": [
+          2.6,
+          0.9,
+          4.0
+        ],
+        "via": [
+          [
+            1.5,
+            1.25,
+            3.4
+          ]
+        ],
+        "to": [
+          0.5,
+          1.7,
+          2.6
+        ],
+        "look": "anchor",
+        "look_offset": [
+          -0.25,
+          -0.15,
+          0.0
+        ],
+        "duration": 4.4,
+        "ease": "out",
+        "fov": 46,
+        "fov_to": 35,
+        "roll": -2.0,
+        "roll_to": 0.0,
+        "shake": 0.035
+      },
+      "during": [
+        {
+          "at": 0.2,
+          "sound": {
+            "sound": "minecraft:entity.iron_golem.step",
+            "source": "neutral",
+            "volume": 1.0,
+            "pitch": 0.78
+          }
+        },
+        {
+          "at": 0.22,
+          "shake": {
+            "intensity": 0.24,
+            "duration": 0.5
+          }
+        },
+        {
+          "at": 0.5,
+          "line": {
+            "speaker": "vanilla.npc_binding.prologue.brann.display_name",
+            "text": "vanilla.scene.prologue.raid_ambush.rally_line",
+            "duration": 3.5
+          }
+        }
+      ],
+      "transition": "cut"
+    },
+    {
+      "anchor": "player",
+      "camera": {
+        "from": [
+          -1.1,
+          2.1,
+          -2.8
+        ],
+        "to": [
+          -0.15,
+          1.72,
+          -0.6
+        ],
+        "look": {
+          "entity": {
+            "tag": "prologue_night_raider"
+          }
+        },
+        "look_offset": [
+          0.0,
+          -0.15,
+          0.0
+        ],
+        "duration": 2.0,
+        "ease": "in_out",
+        "fov": 48,
+        "fov_to": 70,
+        "shake": 0.04
+      },
+      "transition": "cut"
+    }
+  ],
+  "on_end": [
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/raiders_night"
+    },
+    {
+      "type": "set_flag",
+      "key": "vanilla:prologue/raiders_night_talked"
+    },
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/combat_start"
+    }
+  ]
+}

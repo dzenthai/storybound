@@ -1,0 +1,56 @@
+{
+  "category": "main",
+  "icon": "minecraft:compass",
+  "title": "vanilla.quest.prologue.open_road.title",
+  "text": {
+    "active": "vanilla.quest.prologue.open_road.text.active",
+    "completed": "vanilla.quest.prologue.open_road.text.completed"
+  },
+  "screen_text": {
+    "completed": "vanilla.quest.prologue.open_road.screen_text.completed"
+  },
+  "difficulty": 1,
+  "stages": [
+    {
+      "id": "tell_miron",
+      "log": "vanilla.quest.prologue.open_road.stages.tell_miron.log",
+      "waypoints": [
+        "vanilla:prologue/village",
+        "vanilla:prologue/elder"
+      ],
+      "objectives": [
+        {
+          "id": "tell_miron_free",
+          "text": "vanilla.quest.prologue.open_road.stages.tell_miron.objectives.tell_miron_free.text",
+          "hint": "vanilla.quest.prologue.open_road.stages.tell_miron.objectives.tell_miron_free.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/expedition_note_given",
+            "value": true
+          }
+        }
+      ]
+    }
+  ],
+  "on_complete": [
+    {
+      "type": "add_var",
+      "key": "vanilla:rep/prologue/elder",
+      "amount": 10
+    },
+    {
+      "type": "schedule",
+      "seconds": 2,
+      "actions": [
+        {
+          "type": "play_scene",
+          "scene": "vanilla:prologue/epilogue"
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "xp": 40,
+    "claim": false
+  }
+}

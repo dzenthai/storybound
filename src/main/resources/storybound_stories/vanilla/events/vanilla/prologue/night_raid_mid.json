@@ -1,0 +1,34 @@
+{
+  "trigger": {
+    "type": "entity_killed",
+    "entity": {
+      "tag": "prologue_night_raider"
+    },
+    "by_anyone": true
+  },
+  "conditions": [
+    {
+      "type": "quest",
+      "quest": "vanilla:prologue/feast_and_raid",
+      "stage": "night_defense"
+    },
+    {
+      "type": "entities",
+      "entity": {
+        "tag": "prologue_night_raider"
+      },
+      "radius": 96,
+      "at": "entity",
+      "min": 2,
+      "max": 3
+    }
+  ],
+  "actions": [
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/combat_mid"
+    }
+  ],
+  "once": "player"
+}
+

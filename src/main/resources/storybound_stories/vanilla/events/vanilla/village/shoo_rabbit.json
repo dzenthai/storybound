@@ -1,0 +1,35 @@
+{
+  "trigger": {
+    "type": "entity_interacted",
+    "entity": {
+      "type": "minecraft:rabbit",
+      "tag": "bertram_rabbit"
+    }
+  },
+  "conditions": [
+    {
+      "type": "quest",
+      "quest": "vanilla:village/carrots",
+      "stage": "cull"
+    }
+  ],
+  "actions": [
+    {
+      "type": "run_script",
+      "script": "vanilla:village/shoo_rabbit",
+      "at": "entity"
+    },
+    {
+      "type": "sound_at",
+      "sound": "minecraft:entity.rabbit.jump",
+      "source": "neutral",
+      "at": "entity",
+      "volume": 1.0,
+      "pitch": 1.2
+    },
+    {
+      "type": "title",
+      "actionbar": "vanilla.event.village.shoo_rabbit.actionbar"
+    }
+  ]
+}

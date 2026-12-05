@@ -1,0 +1,25 @@
+{
+  "category": "characters",
+  "entity": "minecraft:villager",
+  "title": "vanilla.codex.prologue.demyan.title",
+  "show_kills": false,
+  "sections": [
+    {
+      "id": "base",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    },
+    {
+      "id": "story",
+      "title": "vanilla.codex.prologue.demyan.story",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    }
+  ]
+}

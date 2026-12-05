@@ -1,0 +1,21 @@
+{
+  "presentation": "hud",
+  "camera": "off",
+  "broadcast": false,
+  "start": "line",
+  "participants": {
+    "voice": {
+      "type": "virtual"
+    }
+  },
+  "nodes": {
+    "line": {
+      "type": "line",
+      "speaker": "voice",
+      "text": "vanilla.dialogue.prologue.whisper_home_village.node.line.text",
+      "duration": 5.5,
+      "next": "@end"
+    }
+  }
+}
+

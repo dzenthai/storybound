@@ -5,6 +5,14 @@ that explains how to use it.
 
 ## New in 0.3.0
 
+### The story that comes with the mod
+
+Storybound now comes with a story of its own for vanilla Minecraft, the prologue "Iron Heart". A new world asks
+"Story: Yes / No"; with Yes, the player starts 150–200 blocks from a village, and the story begins. It is made with the
+editor like any other story: open it in Dev Mode to see how it is built, or change it.
+
+See [The story that comes with the mod](README.md#the-story-that-comes-with-the-mod).
+
 ### Tips over the hotbar
 
 A small card over the hotbar tells the player what they need right now, with the key they have bound for it, and goes

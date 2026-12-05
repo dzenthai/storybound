@@ -1,0 +1,10 @@
+{
+  "title": "vanilla.script.prologue.repair_brann.title",
+  "description": "Mends Brann's cracks with an iron ingot and plays iron golem repair sound and particles",
+  "lines": [
+    "data modify entity @e[tag=prologue_brann,limit=1] Health set value 100.0f",
+    "execute at @e[tag=prologue_brann,limit=1] run particle minecraft:happy_villager ~ ~1.8 ~ 0.6 0.6 0.6 0.05 16",
+    "execute at @e[tag=prologue_brann,limit=1] run playsound minecraft:entity.iron_golem.repair neutral @a ~ ~ ~ 1 1"
+  ]
+}
+

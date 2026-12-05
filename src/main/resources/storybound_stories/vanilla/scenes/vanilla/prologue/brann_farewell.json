@@ -1,0 +1,139 @@
+{
+  "letterbox": true,
+  "skippable": false,
+  "music": "minecraft:music_disc.creator",
+  "invulnerable": true,
+  "world": "calm",
+  "shots": [
+    {
+      "anchor": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "camera": {
+        "from": [
+          -1.0,
+          3.8,
+          4.0
+        ],
+        "via": [
+          [
+            -1.5,
+            1.75,
+            3.5
+          ]
+        ],
+        "to": [
+          -0.6,
+          1.95,
+          2.9
+        ],
+        "look": "anchor",
+        "look_offset": [
+          0.3,
+          -0.2,
+          0.0
+        ],
+        "duration": 4.8,
+        "ease": "in_out",
+        "fov": 82,
+        "fov_to": 34,
+        "shake": 0.015,
+        "rotations": [
+          [
+            170.12,
+            22.41
+          ],
+          [
+            161.3,
+            -5.16
+          ],
+          [
+            174.09,
+            -2.79
+          ]
+        ]
+      },
+      "during": [
+        {
+          "at": 0.35,
+          "sound": {
+            "sound": "minecraft:entity.iron_golem.step",
+            "source": "neutral",
+            "volume": 0.85,
+            "pitch": 0.82
+          }
+        },
+        {
+          "at": 0.8,
+          "line": {
+            "speaker": "vanilla.npc_binding.prologue.brann.display_name",
+            "text": "vanilla.scene.prologue.brann_farewell.brann_line",
+            "duration": 3.3
+          }
+        }
+      ],
+      "transition": "fade"
+    },
+    {
+      "anchor": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "camera": {
+        "from": [
+          15.6,
+          8.32,
+          4.5
+        ],
+        "to": [
+          5.5,
+          14.0,
+          26.6
+        ],
+        "look": "anchor",
+        "look_offset": [
+          0.0,
+          0.5,
+          0.0
+        ],
+        "duration": 6.0,
+        "ease": "out",
+        "fov": 48,
+        "fov_to": 70,
+        "shake": 0.012,
+        "above_ground": 5.5
+      },
+      "during": [
+        {
+          "at": 0.7,
+          "caption": {
+            "text": "vanilla.scene.prologue.brann_farewell.caption",
+            "position": "bottom_left",
+            "duration": 4.6
+          }
+        },
+        {
+          "at": 4.7,
+          "fade": {
+            "in": 1.0,
+            "stay": 0.5,
+            "out": 1.0,
+            "color": "#080706"
+          }
+        }
+      ],
+      "transition": "fade"
+    }
+  ],
+  "on_end": [
+    {
+      "type": "run_script",
+      "script": "vanilla:prologue/brann_departs"
+    }
+  ]
+}

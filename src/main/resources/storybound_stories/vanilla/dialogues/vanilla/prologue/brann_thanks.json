@@ -1,0 +1,190 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "music": "storybound:music_brann",
+  "closable": false,
+  "start": "check_warmth",
+  "participants": {
+    "npc": {
+      "type": "bound",
+      "name": "vanilla.npc_binding.prologue.brann.display_name"
+    },
+    "elder": {
+      "type": "entity",
+      "npc": "vanilla:prologue/elder",
+      "radius": 48
+    },
+    "demyan": {
+      "type": "entity",
+      "npc": "vanilla:prologue/demyan",
+      "radius": 48
+    }
+  },
+  "nodes": {
+    "check_warmth": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/demyan_convinced",
+        "value": true
+      },
+      "then": "thanks_open_warm",
+      "else": "check_lied_open"
+    },
+    "thanks_open_warm": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_thanks.node.thanks_open_warm.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "shot": "group_shot",
+      "transition": "ease",
+      "next": "elder_toast"
+    },
+    "thanks_open_honest": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_thanks.node.thanks_open_honest.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "shot": "group_shot",
+      "transition": "ease",
+      "next": "elder_toast"
+    },
+    "elder_toast": {
+      "type": "line",
+      "speaker": "elder",
+      "to": "npc",
+      "text": "vanilla.dialogue.prologue.brann_thanks.node.elder_toast.text",
+      "sound": "minecraft:entity.villager.celebrate",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "check_demyan_toast"
+    },
+    "check_demyan_toast": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/demyan_convinced",
+        "value": true
+      },
+      "then": "demyan_toast",
+      "else": "check_lied_heart"
+    },
+    "demyan_toast": {
+      "type": "line",
+      "speaker": "demyan",
+      "to": "npc",
+      "text": "vanilla.dialogue.prologue.brann_thanks.node.demyan_toast.text",
+      "sound": "minecraft:entity.villager.yes",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "thanks_heart"
+    },
+    "thanks_heart": {
+      "type": "line",
+      "speaker": "npc",
+      "to": "player",
+      "text": "vanilla.dialogue.prologue.brann_thanks.node.thanks_heart.text",
+      "sound": "minecraft:entity.iron_golem.repair",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "thanks_reply"
+    },
+    "thanks_reply": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "earned_it",
+          "text": "vanilla.dialogue.prologue.brann_thanks.node.thanks_reply.options.earned_it.text",
+          "think": 0.3,
+          "next": "thanks_promise"
+        },
+        {
+          "id": "couldnt_leave",
+          "text": "vanilla.dialogue.prologue.brann_thanks.node.thanks_reply.options.couldnt_leave.text",
+          "think": 0.3,
+          "next": "thanks_promise"
+        },
+        {
+          "id": "guard_them",
+          "text": "vanilla.dialogue.prologue.brann_thanks.node.thanks_reply.options.guard_them.text",
+          "think": 0.3,
+          "next": "thanks_promise"
+        }
+      ]
+    },
+    "thanks_promise": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_thanks.node.thanks_promise.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "shot": "group_shot",
+      "transition": "ease",
+      "next": "finish_thanks"
+    },
+    "finish_thanks": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "run_script",
+          "script": "vanilla:prologue/release_feast"
+        },
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/brann",
+          "amount": 10
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/brann_thanked"
+        }
+      ]
+    },
+    "check_lied_open": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_lied",
+        "value": true
+      },
+      "then": "thanks_open_lied",
+      "else": "thanks_open_honest"
+    },
+    "thanks_open_lied": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_thanks.node.thanks_open_lied.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "elder_toast"
+    },
+    "check_lied_heart": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_lied",
+        "value": true
+      },
+      "then": "thanks_heart_lied",
+      "else": "thanks_heart"
+    },
+    "thanks_heart_lied": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_thanks.node.thanks_heart_lied.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "lied_mark"
+    },
+    "lied_mark": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/brann",
+          "amount": -10
+        }
+      ],
+      "next": "thanks_reply"
+    }
+  }
+}

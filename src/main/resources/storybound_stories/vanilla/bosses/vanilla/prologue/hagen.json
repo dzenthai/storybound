@@ -1,0 +1,39 @@
+{
+  "icon": "minecraft:iron_axe",
+  "entity": {
+    "type": "minecraft:vindicator",
+    "tag": "prologue_raider_hagen"
+  },
+  "title": "vanilla.boss.prologue.hagen.title",
+  "lore": {},
+  "tactics": {
+    "unlock": {
+      "on": [
+        "killed",
+        "observed:2"
+      ]
+    }
+  },
+  "rewards": {
+    "items": [
+      "minecraft:golden_apple",
+      {
+        "id": "minecraft:emerald",
+        "count": 2
+      }
+    ]
+  },
+  "on_first_kill": [
+    {
+      "type": "give_item",
+      "item": "minecraft:golden_apple",
+      "count": 1
+    },
+    {
+      "type": "give_item",
+      "item": "minecraft:emerald",
+      "count": 2
+    }
+  ],
+  "participation": 0.01
+}

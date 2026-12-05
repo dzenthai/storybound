@@ -1,0 +1,7 @@
+{
+  "name": "vanilla.waypoint.prologue.elder.name",
+  "marker": "point",
+  "target": {
+    "npc": "vanilla:prologue/elder"
+  }
+}

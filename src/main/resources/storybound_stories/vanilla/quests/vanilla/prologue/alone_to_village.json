@@ -1,0 +1,56 @@
+{
+  "category": "main",
+  "icon": "minecraft:compass",
+  "title": "vanilla.quest.prologue.alone_to_village.title",
+  "text": {
+    "active": "vanilla.quest.prologue.alone_to_village.text.active",
+    "completed": "vanilla.quest.prologue.alone_to_village.text.completed"
+  },
+  "screen_text": {
+    "completed": "vanilla.quest.prologue.alone_to_village.screen_text.completed"
+  },
+  "difficulty": 1,
+  "stages": [
+    {
+      "id": "meet_elder",
+      "log": "vanilla.quest.prologue.alone_to_village.stages.meet_elder.log",
+      "waypoints": [
+        "vanilla:prologue/village",
+        "vanilla:prologue/elder"
+      ],
+      "objectives": [
+        {
+          "id": "meet_elder_alone",
+          "text": "vanilla.quest.prologue.alone_to_village.stages.meet_elder.objectives.meet_elder_alone.text",
+          "hint": "vanilla.quest.prologue.alone_to_village.stages.meet_elder.objectives.meet_elder_alone.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/spoke_elder",
+            "value": true
+          }
+        }
+      ]
+    }
+  ],
+  "on_complete": [
+    {
+      "type": "schedule",
+      "seconds": 2,
+      "actions": [
+        {
+          "type": "play_scene",
+          "scene": "vanilla:prologue/epilogue"
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "minecraft:emerald",
+        "count": 2
+      }
+    ],
+    "xp": 40
+  }
+}

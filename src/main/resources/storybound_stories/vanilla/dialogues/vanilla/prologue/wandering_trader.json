@@ -1,0 +1,150 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "start": "check_home",
+  "participants": {
+    "npc": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "check_home": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_home",
+        "value": true
+      },
+      "then": "greet_brann_home",
+      "else": "check_free"
+    },
+    "check_free": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_free",
+        "value": true
+      },
+      "then": "greet_brann_free",
+      "else": "check_refused"
+    },
+    "check_refused": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_refused",
+        "value": true
+      },
+      "then": "greet_brann_refused",
+      "else": "check_asked"
+    },
+    "greet_brann_refused": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.wandering_trader.node.greet_brann_refused.text",
+      "sound": "minecraft:entity.wandering_trader.ambient",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "menu"
+    },
+    "check_asked": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_asked",
+        "value": true
+      },
+      "then": "greet_mid",
+      "else": "greet_early"
+    },
+    "greet_early": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.wandering_trader.node.greet_early.text",
+      "sound": "minecraft:entity.wandering_trader.ambient",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "menu"
+    },
+    "greet_mid": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.wandering_trader.node.greet_mid.text",
+      "sound": "minecraft:entity.wandering_trader.ambient",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "menu"
+    },
+    "greet_brann_home": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.wandering_trader.node.greet_brann_home.text",
+      "sound": "minecraft:entity.wandering_trader.yes",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "menu"
+    },
+    "greet_brann_free": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.wandering_trader.node.greet_brann_free.text",
+      "sound": "minecraft:entity.wandering_trader.ambient",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "menu"
+    },
+    "menu": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "trade",
+          "text": "vanilla.dialogue.prologue.wandering_trader.node.menu.options.trade.text",
+          "actions": [
+            {
+              "type": "open_trade"
+            }
+          ],
+          "next": "@end"
+        },
+        {
+          "id": "rumours",
+          "text": "vanilla.dialogue.prologue.wandering_trader.node.menu.options.rumours.text",
+          "once": true,
+          "think": 0.3,
+          "next": "check_deep"
+        },
+        {
+          "id": "leave",
+          "text": "vanilla.dialogue.prologue.wandering_trader.node.menu.options.leave.text",
+          "next": "@end"
+        }
+      ]
+    },
+    "check_deep": {
+      "type": "condition",
+      "conditions": {
+        "type": "advancement",
+        "advancement": "minecraft:story/smelt_iron"
+      },
+      "then": "rumour_deep",
+      "else": "rumour_early"
+    },
+    "rumour_early": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.wandering_trader.node.rumour_early.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "menu"
+    },
+    "rumour_deep": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.wandering_trader.node.rumour_deep.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "menu"
+    }
+  }
+}
+

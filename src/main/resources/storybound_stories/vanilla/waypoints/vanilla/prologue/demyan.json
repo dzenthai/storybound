@@ -1,0 +1,7 @@
+{
+  "name": "vanilla.waypoint.prologue.demyan.name",
+  "marker": "point",
+  "target": {
+    "npc": "vanilla:prologue/demyan"
+  }
+}

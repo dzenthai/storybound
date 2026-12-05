@@ -1,0 +1,73 @@
+{
+  "one": true,
+  "display_name": "vanilla.npc_binding.village.bertram.display_name",
+  "show_name": true,
+  "entity": {
+    "type": "minecraft:villager",
+    "baby": false,
+    "in_village": true,
+    "profession": "minecraft:farmer"
+  },
+  "invulnerable": true,
+  "interact": true,
+  "override_interact": true,
+  "when_attacked": {
+    "reaction": "ignore",
+    "phrases": "vanilla:village/bertram_hit"
+  },
+  "chatter": {
+    "min_interval": 20,
+    "max_interval": 40,
+    "radius": 10,
+    "variants": [
+      {
+        "phrases": "vanilla:village/bertram_fenced",
+        "priority": 20,
+        "conditions": {
+          "type": "flag",
+          "key": "vanilla:village/beds_fenced",
+          "value": true
+        }
+      },
+      {
+        "phrases": "vanilla:village/bertram_culled",
+        "priority": 20,
+        "conditions": {
+          "type": "quest",
+          "quest": "vanilla:village/carrots",
+          "state": "completed"
+        }
+      },
+      {
+        "phrases": "vanilla:village/bertram_grumble",
+        "priority": 10,
+        "conditions": {
+          "type": "any",
+          "conditions": [
+            {
+              "type": "quest",
+              "quest": "vanilla:prologue/feast_and_raid",
+              "state": "completed"
+            },
+            {
+              "type": "quest",
+              "quest": "vanilla:prologue/alone_to_village",
+              "state": "completed"
+            },
+            {
+              "type": "flag",
+              "key": "vanilla:prologue/brann_free",
+              "value": true
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "dialogues": [
+    {
+      "dialogue": "vanilla:village/bertram",
+      "priority": 10
+    }
+  ]
+}

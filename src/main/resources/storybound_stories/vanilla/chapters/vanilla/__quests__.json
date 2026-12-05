@@ -1,0 +1,103 @@
+{
+  "title": {
+    "literal": "Overview"
+  },
+  "nodes": [
+    {
+      "type": "event",
+      "id": "vanilla:prologue/milestone_iron",
+      "x": 456,
+      "y": -120
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/milestone_diamond",
+      "x": 456,
+      "y": -312
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/milestone_sunset",
+      "x": 456,
+      "y": 72
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/milestone_enderman",
+      "x": 456,
+      "y": -216
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/observe_elder",
+      "x": 456,
+      "y": 360
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/observe_demyan",
+      "x": 456,
+      "y": 264
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/milestone_stone",
+      "x": 456,
+      "y": -24
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/observe_brann",
+      "x": 456,
+      "y": 168
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:village/carrots",
+      "x": 120,
+      "y": 96
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/open_road",
+      "x": -24,
+      "y": -132
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/road_home",
+      "x": 120,
+      "y": -24
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/iron_heart",
+      "x": -168,
+      "y": -24
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/village_voices",
+      "x": -24,
+      "y": -24
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/alone_to_village",
+      "x": -24,
+      "y": 96
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/feast_and_raid",
+      "x": 264,
+      "y": -24
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/first_steps",
+      "x": -336,
+      "y": -24
+    }
+  ]
+}

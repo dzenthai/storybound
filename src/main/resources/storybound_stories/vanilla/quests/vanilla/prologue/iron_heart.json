@@ -1,0 +1,199 @@
+{
+  "category": "main",
+  "icon": "minecraft:poppy",
+  "title": "vanilla.quest.prologue.iron_heart.title",
+  "text": {
+    "active": "vanilla.quest.prologue.iron_heart.text.active",
+    "completed": "vanilla.quest.prologue.iron_heart.text.completed"
+  },
+  "difficulty": 1,
+  "stages": [
+    {
+      "id": "rescue",
+      "log": "vanilla.quest.prologue.iron_heart.stages.rescue.log",
+      "on_enter": [
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:iron_golem",
+          "offset": [
+            0,
+            2,
+            -30
+          ],
+          "tag": "prologue_brann",
+          "unique": true,
+          "persistent": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:pillager",
+          "offset": [
+            0,
+            2,
+            -28
+          ],
+          "tag": [
+            "prologue_ambush_raider",
+            "prologue_raider_ulrich"
+          ],
+          "name": "vanilla.name.prologue.raider.ulrich",
+          "persistent": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:pillager",
+          "offset": [
+            1,
+            2,
+            -28
+          ],
+          "tag": [
+            "prologue_ambush_raider",
+            "prologue_raider_bodo"
+          ],
+          "name": "vanilla.name.prologue.raider.bodo",
+          "persistent": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:pillager",
+          "offset": [
+            -1,
+            2,
+            -28
+          ],
+          "tag": [
+            "prologue_ambush_raider",
+            "prologue_raider_kunz"
+          ],
+          "name": "vanilla.name.prologue.raider.kunz",
+          "persistent": true
+        },
+        {
+          "type": "run_script",
+          "script": "vanilla:prologue/stage_brann_ambush"
+        },
+        {
+          "type": "sound_at",
+          "sound": "minecraft:event.raid.horn",
+          "source": "hostile",
+          "at": {
+            "type": "minecraft:iron_golem",
+            "tag": "prologue_brann"
+          },
+          "volume": 2.0,
+          "pitch": 0.88
+        },
+        {
+          "type": "sound_at",
+          "sound": "minecraft:entity.iron_golem.damage",
+          "source": "neutral",
+          "at": {
+            "type": "minecraft:iron_golem",
+            "tag": "prologue_brann"
+          },
+          "volume": 1.6,
+          "pitch": 0.9
+        },
+        {
+          "type": "wait",
+          "seconds": 0.8
+        },
+        {
+          "type": "play_scene",
+          "scene": "vanilla:prologue/brann_ambush"
+        }
+      ],
+      "waypoints": [
+        "vanilla:prologue/brann",
+        "vanilla:prologue/ambush_raiders"
+      ],
+      "objectives": [
+        {
+          "id": "save_brann",
+          "text": "vanilla.quest.prologue.iron_heart.stages.rescue.objectives.save_brann.text",
+          "hint": "vanilla.quest.prologue.iron_heart.stages.rescue.objectives.save_brann.hint",
+          "trigger": {
+            "type": "entity_killed",
+            "entity": {
+              "type": "minecraft:pillager",
+              "tag": "prologue_ambush_raider"
+            },
+            "by_anyone": true
+          },
+          "conditions": [
+            {
+              "type": "entities",
+              "entity": {
+                "type": "minecraft:pillager",
+                "tag": "prologue_ambush_raider"
+              },
+              "radius": 96,
+              "at": "entity",
+              "max": 0
+            }
+          ]
+        }
+      ],
+      "music": "minecraft:music_disc.mellohi"
+    },
+    {
+      "id": "talk_brann",
+      "log": "vanilla.quest.prologue.iron_heart.stages.talk_brann.log",
+      "on_enter": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/ambush_cleared"
+        },
+        {
+          "type": "run_script",
+          "script": "vanilla:prologue/free_brann"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/pillager",
+          "section": "base"
+        },
+        {
+          "type": "play_scene",
+          "scene": "vanilla:prologue/brann_saved"
+        },
+        {
+          "type": "show_tip",
+          "text": "vanilla.tip.prologue.talk_brann",
+          "keybind": "key.use"
+        }
+      ],
+      "waypoints": [
+        "vanilla:prologue/brann"
+      ],
+      "objectives": [
+        {
+          "id": "talk",
+          "text": "vanilla.quest.prologue.iron_heart.stages.talk_brann.objectives.talk.text",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/brann_asked",
+            "value": true
+          }
+        },
+        {
+          "id": "repair_brann",
+          "optional": true,
+          "text": "vanilla.quest.prologue.iron_heart.stages.talk_brann.objectives.repair_brann.text",
+          "hint": "vanilla.quest.prologue.iron_heart.stages.talk_brann.objectives.repair_brann.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/brann_repaired",
+            "value": true
+          }
+        }
+      ],
+      "music": "minecraft:music.overworld.swamp"
+    }
+  ],
+  "rewards": {
+    "xp": 20,
+    "claim": false
+  }
+}

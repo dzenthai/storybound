@@ -1,0 +1,13 @@
+{
+  "title": "vanilla.chapter.village.title",
+  "order": 1,
+  "icon": "minecraft:carrot",
+  "nodes": [
+    {
+      "type": "quest",
+      "id": "vanilla:village/carrots",
+      "x": -24,
+      "y": -24
+    }
+  ]
+}

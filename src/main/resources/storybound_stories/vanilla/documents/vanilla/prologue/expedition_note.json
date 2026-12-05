@@ -1,0 +1,10 @@
+{
+  "kind": "note",
+  "title": "vanilla.document.prologue.expedition_note.title",
+  "style": "storybound:note",
+  "text": "vanilla:prologue/expedition_note",
+  "journal": {
+    "add_on_read": true,
+    "category": "notes"
+  }
+}

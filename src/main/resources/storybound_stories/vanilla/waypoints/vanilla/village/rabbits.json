@@ -1,0 +1,13 @@
+{
+  "icon": "minecraft:rabbit_foot",
+  "name": "vanilla.waypoint.village.rabbits.name",
+  "marker": "point",
+  "color": "#FFAA00",
+  "target": {
+    "nearest": {
+      "type": "minecraft:rabbit",
+      "tag": "bertram_rabbit"
+    },
+    "range": 96
+  }
+}

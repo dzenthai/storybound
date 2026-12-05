@@ -32,7 +32,8 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 
 /**
  * Places a newly created Overworld's spawn point at a configured distance from a story's landmark structure
- * (for example {@code "spawn": { "structure": "#minecraft:village", "distance": 300 }} in {@code project.json}).
+ * (for example {@code "spawn": { "structure": "#minecraft:village", "distance": 175 }} in {@code project.json}, a spawn
+ * 150 to 200 blocks from the village).
  * Runs only on fresh world creation ({@link LevelEvent.CreateSpawnPosition}), never moving players in existing saves
  * and leaving vanilla spawn untouched when no enabled story configures a spawn or no matching structure is found.
  */
@@ -146,9 +147,9 @@ public final class StoryWorldSpawn {
         BlockPos structurePos = foundOpt.get();
         double towardOrigin = Math.atan2(climateOrigin.getZ() - structurePos.getZ(), climateOrigin.getX() - structurePos.getX());
         List<Offset> candidates = candidateOffsets(config.distance(), towardOrigin);
-        BlockPos safePos = findDryLandSpawn(level, structurePos, candidates, sampler, true);
+        BlockPos safePos = findDryLandSpawn(level, structurePos, config.distance(), candidates, sampler, true);
         if (safePos == null) {
-            safePos = findDryLandSpawn(level, structurePos, candidates, sampler, false);
+            safePos = findDryLandSpawn(level, structurePos, config.distance(), candidates, sampler, false);
         }
         if (safePos == null) {
             Storybound.LOGGER.info("Storybound: no safe dry-land spawn found near {} at {}; using default world spawn",
@@ -164,8 +165,22 @@ public final class StoryWorldSpawn {
     }
 
     /**
+     * How far from {@code distance} a spawn may land: a seventh of it, at least 16 blocks ({@code 175} gives 150 to 200);
+     * 64 around the structure itself when the distance is 0.
+     */
+    static int band(int distance) {
+        return distance <= 0 ? 64 : Math.max(16, distance / 7);
+    }
+
+    /** Whether a spawn this far from the structure is within the distance's {@link #band}. */
+    static boolean withinBand(int distance, double actual) {
+        return Math.abs(actual - Math.max(0, distance)) <= band(distance);
+    }
+
+    /**
      * Generates concentric candidate offsets around a structure, starting at {@code distance} in the direction of
-     * {@code baseAngleRad} and alternating clockwise/counter-clockwise before widening to nearby tolerance rings.
+     * {@code baseAngleRad} and alternating clockwise/counter-clockwise, then on rings half the {@link #band} and the
+     * whole band nearer and farther.
      */
     static List<Offset> candidateOffsets(int distance, double baseAngleRad) {
         List<Offset> out = new ArrayList<>();
@@ -176,19 +191,14 @@ public final class StoryWorldSpawn {
             }
             return out;
         }
+        int band = band(distance);
         addRing(out, distance, PRIMARY_ANGLES, baseAngleRad);
-        int inner1 = Math.max(16, distance - 32);
-        int outer1 = distance + 32;
-        if (inner1 != distance) {
-            addRing(out, inner1, PRIMARY_ANGLES, baseAngleRad);
+        for (int[] ring : new int[][]{{band / 2, PRIMARY_ANGLES}, {band, FALLBACK_ANGLES}}) {
+            if (distance - ring[0] >= 8) {
+                addRing(out, distance - ring[0], ring[1], baseAngleRad);
+            }
+            addRing(out, distance + ring[0], ring[1], baseAngleRad);
         }
-        addRing(out, outer1, PRIMARY_ANGLES, baseAngleRad);
-        int inner2 = Math.max(16, distance - 64);
-        int outer2 = distance + 64;
-        if (inner2 != inner1 && inner2 != distance) {
-            addRing(out, inner2, FALLBACK_ANGLES, baseAngleRad);
-        }
-        addRing(out, outer2, FALLBACK_ANGLES, baseAngleRad);
         return out;
     }
 
@@ -215,7 +225,7 @@ public final class StoryWorldSpawn {
         return (float) Math.toDegrees(Math.atan2(-dx, dz));
     }
 
-    private static BlockPos findDryLandSpawn(ServerLevel level, BlockPos structurePos, List<Offset> candidates,
+    private static BlockPos findDryLandSpawn(ServerLevel level, BlockPos structurePos, int distance, List<Offset> candidates,
                                              Climate.Sampler sampler, boolean strictDryBiome) {
         BiomeSource biomeSource = level.getChunkSource().getGenerator().getBiomeSource();
         int seaY = level.getSeaLevel();
@@ -229,7 +239,9 @@ public final class StoryWorldSpawn {
                 continue;
             }
             BlockPos found = PlayerRespawnLogic.getSpawnPosInChunk(level, new ChunkPos(cx >> 4, cz >> 4));
-            if (found != null && isSafeSpawnSpot(level, found)) {
+            // The chunk's own spawn spot may lie off the ring: kept only within the distance's band.
+            if (found != null && isSafeSpawnSpot(level, found)
+                    && withinBand(distance, Math.hypot(found.getX() - structurePos.getX(), found.getZ() - structurePos.getZ()))) {
                 return found;
             }
         }

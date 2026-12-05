@@ -1,0 +1,13 @@
+{
+  "name": "vanilla.waypoint.prologue.ambush_raiders.name",
+  "marker": "event",
+  "color": "#E04848",
+  "target": {
+    "nearest": {
+      "type": "minecraft:pillager",
+      "tag": "prologue_ambush_raider"
+    },
+    "range": 96
+  }
+}
+

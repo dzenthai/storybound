@@ -1,0 +1,107 @@
+{
+  "letterbox": true,
+  "skippable": true,
+  "music": "minecraft:music_disc.strad",
+  "invulnerable": true,
+  "world": "calm",
+  "shots": [
+    {
+      "anchor": "player",
+      "camera": {
+        "from": [
+          -0.58,
+          10.7,
+          -7.21
+        ],
+        "to": [
+          1.4,
+          1.37,
+          2.79
+        ],
+        "look": "free",
+        "rotations": [
+          [
+            -2.49,
+            2.26
+          ],
+          [
+            -154.99,
+            5.28
+          ]
+        ],
+        "duration": 8.0,
+        "ease": "in_out",
+        "fov": 95,
+        "fov_to": 60,
+        "roll": 0.0,
+        "roll_to": 0.0,
+        "shake": 0.02
+      },
+      "during": [
+        {
+          "at": 2.5,
+          "title": {
+            "text": "vanilla.scene.prologue.arrival.title",
+            "subtitle": "vanilla.scene.prologue.arrival.subtitle"
+          }
+        },
+        {
+          "at": 0.0,
+          "fade": {
+            "in": 0.0,
+            "stay": 1,
+            "out": 0.5
+          }
+        }
+      ],
+      "transition": "fade"
+    },
+    {
+      "anchor": "player",
+      "camera": {
+        "from": [
+          1.33,
+          3.7,
+          -3.85
+        ],
+        "to": [
+          -1.88,
+          3.7,
+          5.39
+        ],
+        "look": "free",
+        "duration": 5.0,
+        "ease": "in_out",
+        "fov": 50,
+        "fov_to": 50,
+        "shake": 0.015,
+        "rotations": [
+          [
+            -18.8,
+            -2.11
+          ],
+          [
+            -18.8,
+            -2.1
+          ]
+        ]
+      },
+      "during": [
+        {
+          "at": 1.0,
+          "title": {
+            "text": "vanilla.scene.prologue.arrival.shot1.cue1.title.text",
+            "subtitle": "vanilla.scene.prologue.arrival.shot1.cue1.title.subtitle"
+          }
+        }
+      ],
+      "transition": "fade"
+    }
+  ],
+  "on_end": [
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/whisper_arrival"
+    }
+  ]
+}

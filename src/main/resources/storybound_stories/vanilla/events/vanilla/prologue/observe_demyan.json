@@ -1,0 +1,20 @@
+{
+  "trigger": {
+    "type": "observed",
+    "entity": {
+      "type": "minecraft:villager",
+      "tag": "prologue_demyan"
+    },
+    "time": 2.5,
+    "distance": 16,
+    "text": "vanilla.event.prologue.observe_demyan.text"
+  },
+  "actions": [
+    {
+      "type": "unlock_codex",
+      "entry": "vanilla:prologue/demyan",
+      "section": "base"
+    }
+  ],
+  "once": "player"
+}

@@ -1,0 +1,15 @@
+{
+  "icon": "minecraft:carrot",
+  "name": "vanilla.waypoint.village.odo.name",
+  "marker": "question",
+  "color": "#55FFFF",
+  "target": {
+    "npc": "vanilla:village/odo",
+    "range": 96
+  },
+  "conditions": {
+    "type": "flag",
+    "key": "vanilla:village/odo_asked",
+    "value": false
+  }
+}

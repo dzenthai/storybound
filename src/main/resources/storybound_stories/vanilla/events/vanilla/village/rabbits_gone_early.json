@@ -1,0 +1,31 @@
+{
+  "trigger": {
+    "type": "flag_changed",
+    "key": "vanilla:village/rabbits_culled",
+    "value": true
+  },
+  "conditions": [
+    {
+      "type": "any",
+      "conditions": [
+        {
+          "type": "quest",
+          "quest": "vanilla:village/carrots",
+          "stage": "look_beds"
+        },
+        {
+          "type": "quest",
+          "quest": "vanilla:village/carrots",
+          "stage": "follow_tracks"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "type": "set_quest_stage",
+      "quest": "vanilla:village/carrots",
+      "stage": "decide"
+    }
+  ]
+}

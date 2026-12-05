@@ -1,0 +1,86 @@
+{
+  "presentation": "hud",
+  "camera": "off",
+  "broadcast": false,
+  "npc_stops": false,
+  "combat": {
+    "mode": "pause",
+    "quiet": 4,
+    "resume": "resume_line"
+  },
+  "participants": {
+    "brann": {
+      "type": "bound",
+      "name": "vanilla.npc_binding.prologue.brann.display_name"
+    }
+  },
+  "start": "check_walking",
+  "nodes": {
+    "check_walking": {
+      "type": "condition",
+      "conditions": [
+        {
+          "type": "quest",
+          "quest": "vanilla:prologue/road_home",
+          "stage": "bring_home"
+        },
+        {
+          "type": "entities",
+          "entity": {
+            "type": "minecraft:iron_golem",
+            "tag": "prologue_brann"
+          },
+          "radius": 48
+        }
+      ],
+      "then": "b1",
+      "else": "@end"
+    },
+    "b1": {
+      "type": "line",
+      "speaker": "brann",
+      "text": "vanilla.dialogue.prologue.brann_walk_self.node.b1.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "duration": 4.4,
+      "next": "p1"
+    },
+    "p1": {
+      "type": "line",
+      "speaker": "player",
+      "text": "vanilla.dialogue.prologue.brann_walk_self.node.p1.text",
+      "duration": 2.5,
+      "next": "b2"
+    },
+    "b2": {
+      "type": "line",
+      "speaker": "brann",
+      "text": "vanilla.dialogue.prologue.brann_walk_self.node.b2.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "duration": 5.4,
+      "next": "b3"
+    },
+    "b3": {
+      "type": "line",
+      "speaker": "brann",
+      "text": "vanilla.dialogue.prologue.brann_walk_self.node.b3.text",
+      "duration": 5.0,
+      "next": "p2"
+    },
+    "p2": {
+      "type": "line",
+      "speaker": "player",
+      "text": "vanilla.dialogue.prologue.brann_walk_self.node.p2.text",
+      "duration": 3.2,
+      "next": "@end"
+    },
+    "resume_line": {
+      "type": "line",
+      "speaker": "brann",
+      "text": "vanilla.dialogue.prologue.brann_walk_self.node.resume_line.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "duration": 2.8,
+      "next": "@end"
+    }
+  }
+}
+

@@ -1,0 +1,34 @@
+{
+  "category": "characters",
+  "entity": "minecraft:iron_golem",
+  "title": "vanilla.codex.prologue.brann.title",
+  "show_kills": false,
+  "sections": [
+    {
+      "id": "base",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    },
+    {
+      "id": "story",
+      "title": "vanilla.codex.prologue.brann.story",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    },
+    {
+      "id": "truth",
+      "title": "vanilla.codex.prologue.brann.truth",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "entity": {
+    "type": "minecraft:wandering_trader"
+  },
+  "interact": true,
+  "override_interact": true,
+  "dialogues": [
+    {
+      "dialogue": "vanilla:prologue/wandering_trader",
+      "priority": 5
+    }
+  ]
+}
+

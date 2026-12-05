@@ -1,0 +1,13 @@
+{
+  "icon": "minecraft:carrot",
+  "name": "vanilla.waypoint.village.carrot_beds.name",
+  "marker": "point",
+  "radius": 6,
+  "show_radius": false,
+  "show_ring": true,
+  "color": "#E8B959",
+  "target": {
+    "poi": "minecraft:farmer",
+    "range": 128
+  }
+}

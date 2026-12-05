@@ -1,0 +1,475 @@
+{
+  "category": "main",
+  "icon": "minecraft:iron_sword",
+  "title": "vanilla.quest.prologue.feast_and_raid.title",
+  "text": {
+    "active": "vanilla.quest.prologue.feast_and_raid.text.active",
+    "completed": "vanilla.quest.prologue.feast_and_raid.text.completed"
+  },
+  "screen_text": {
+    "completed": "vanilla.quest.prologue.feast_and_raid.screen_text.completed"
+  },
+  "difficulty": 2,
+  "stages": [
+    {
+      "id": "feast",
+      "log": "vanilla.quest.prologue.feast_and_raid.stages.feast.log",
+      "music": "minecraft:music_disc.otherside",
+      "on_enter": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/feast_started"
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:iron_golem",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            3
+          ],
+          "tag": "prologue_brann",
+          "unique": true,
+          "persistent": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            2
+          ],
+          "tag": [
+            "prologue_feast_child",
+            "prologue_feast_crowd",
+            "prologue_feast_child_1"
+          ],
+          "unique": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            2
+          ],
+          "tag": [
+            "prologue_feast_child",
+            "prologue_feast_crowd",
+            "prologue_feast_child_2"
+          ],
+          "unique": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            2
+          ],
+          "tag": [
+            "prologue_feast_child",
+            "prologue_feast_crowd",
+            "prologue_feast_child_3"
+          ],
+          "unique": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            2
+          ],
+          "tag": [
+            "prologue_feast_child",
+            "prologue_feast_crowd",
+            "prologue_feast_child_4"
+          ],
+          "unique": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            2
+          ],
+          "tag": [
+            "prologue_feast_guest",
+            "prologue_feast_crowd",
+            "prologue_feast_guest_1"
+          ],
+          "unique": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            2
+          ],
+          "tag": [
+            "prologue_feast_guest",
+            "prologue_feast_crowd",
+            "prologue_feast_guest_2"
+          ],
+          "unique": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            2
+          ],
+          "tag": [
+            "prologue_feast_guest",
+            "prologue_feast_crowd",
+            "prologue_feast_guest_3"
+          ],
+          "unique": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            2
+          ],
+          "tag": [
+            "prologue_feast_guest",
+            "prologue_feast_crowd",
+            "prologue_feast_guest_4"
+          ],
+          "unique": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            2
+          ],
+          "tag": [
+            "prologue_feast_guest",
+            "prologue_feast_crowd",
+            "prologue_feast_guest_5"
+          ],
+          "unique": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player",
+          "offset": [
+            0,
+            -1,
+            2
+          ],
+          "tag": [
+            "prologue_feast_guest",
+            "prologue_feast_crowd",
+            "prologue_feast_guest_6"
+          ],
+          "unique": true
+        },
+        {
+          "type": "run_script",
+          "script": "vanilla:prologue/stage_feast",
+          "at": {
+            "poi": "minecraft:meeting",
+            "radius": 64
+          },
+          "fallback": "player"
+        },
+        {
+          "type": "play_scene",
+          "scene": "vanilla:prologue/feast_celebration"
+        }
+      ],
+      "waypoints": [
+        "vanilla:prologue/brann"
+      ],
+      "objectives": [
+        {
+          "id": "hear_brann",
+          "text": "vanilla.quest.prologue.feast_and_raid.stages.feast.objectives.hear_brann.text",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/brann_thanked",
+            "value": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "night_defense",
+      "log": "vanilla.quest.prologue.feast_and_raid.stages.night_defense.log",
+      "music": "minecraft:music_disc.mellohi",
+      "on_enter": [
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:iron_golem",
+          "offset": [
+            3,
+            1,
+            2
+          ],
+          "tag": "prologue_brann",
+          "unique": true,
+          "persistent": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:vindicator",
+          "offset": [
+            2,
+            2,
+            -24
+          ],
+          "tag": [
+            "prologue_night_raider",
+            "prologue_raider_hagen"
+          ],
+          "name": "vanilla.name.prologue.raider.hagen",
+          "persistent": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:pillager",
+          "offset": [
+            0,
+            2,
+            -24
+          ],
+          "tag": [
+            "prologue_night_raider",
+            "prologue_raider_rolf"
+          ],
+          "name": "vanilla.name.prologue.raider.rolf",
+          "persistent": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:pillager",
+          "offset": [
+            -1,
+            2,
+            -24
+          ],
+          "tag": [
+            "prologue_night_raider",
+            "prologue_raider_gisbert"
+          ],
+          "name": "vanilla.name.prologue.raider.gisbert",
+          "persistent": true
+        },
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:pillager",
+          "count": 2,
+          "offset": [
+            1,
+            2,
+            -25
+          ],
+          "tag": "prologue_night_raider",
+          "persistent": true
+        },
+        {
+          "type": "run_script",
+          "script": "vanilla:prologue/stage_night_raid"
+        },
+        {
+          "type": "play_scene",
+          "scene": "vanilla:prologue/raid_ambush"
+        },
+        {
+          "type": "show_tip",
+          "text": "vanilla.tip.prologue.night_defense"
+        }
+      ],
+      "waypoints": [
+        "vanilla:prologue/brann",
+        "vanilla:prologue/night_raiders"
+      ],
+      "objectives": [
+        {
+          "id": "defend_village",
+          "text": "vanilla.quest.prologue.feast_and_raid.stages.night_defense.objectives.defend_village.text",
+          "hint": "vanilla.quest.prologue.feast_and_raid.stages.night_defense.objectives.defend_village.hint",
+          "trigger": {
+            "type": "structure_entered",
+            "structure": "#minecraft:village"
+          },
+          "conditions": [
+            {
+              "type": "entities",
+              "entity": {
+                "tag": "prologue_night_raider"
+              },
+              "radius": 96,
+              "max": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dawn_aftermath",
+      "log": "vanilla.quest.prologue.feast_and_raid.stages.dawn_aftermath.log",
+      "on_enter": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/night_raid_cleared"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/brann_home"
+        },
+        {
+          "type": "play_scene",
+          "scene": "vanilla:prologue/dawn_victory"
+        }
+      ],
+      "waypoints": [
+        "vanilla:prologue/elder"
+      ],
+      "objectives": [
+        {
+          "id": "talk_elder_dawn",
+          "text": "vanilla.quest.prologue.feast_and_raid.stages.dawn_aftermath.objectives.talk_elder_dawn.text",
+          "hint": "vanilla.quest.prologue.feast_and_raid.stages.dawn_aftermath.objectives.talk_elder_dawn.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/expedition_note_given",
+            "value": true
+          }
+        }
+      ],
+      "music": "minecraft:music_disc.mall"
+    }
+  ],
+  "on_complete": [
+    {
+      "type": "add_var",
+      "key": "vanilla:rep/prologue/brann",
+      "amount": 10
+    },
+    {
+      "type": "add_var",
+      "key": "vanilla:rep/prologue/elder",
+      "amount": 20
+    },
+    {
+      "type": "add_var",
+      "key": "vanilla:rep/prologue/demyan",
+      "amount": 10
+    },
+    {
+      "type": "journal_entry",
+      "id": "vanilla:prologue/brann_fate",
+      "category": "notes",
+      "title": "vanilla.journal.prologue.brann_fate.title",
+      "text": "vanilla.journal.prologue.brann_fate.text_home"
+    },
+    {
+      "type": "schedule",
+      "seconds": 2,
+      "actions": [
+        {
+          "type": "play_scene",
+          "scene": "vanilla:prologue/epilogue"
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "items": [
+      {
+        "item": "minecraft:bread",
+        "count": 6
+      },
+      {
+        "item": "minecraft:emerald",
+        "count": 4
+      }
+    ],
+    "choice": [
+      {
+        "item": "minecraft:iron_pickaxe"
+      },
+      {
+        "item": "minecraft:iron_sword"
+      },
+      {
+        "item": "minecraft:iron_helmet"
+      }
+    ],
+    "xp": 80
+  }
+}

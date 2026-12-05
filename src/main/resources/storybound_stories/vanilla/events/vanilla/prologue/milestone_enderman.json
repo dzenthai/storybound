@@ -1,0 +1,21 @@
+{
+  "trigger": {
+    "type": "entity_seen",
+    "entity": {
+      "type": "minecraft:enderman"
+    },
+    "distance": 24
+  },
+  "conditions": {
+    "type": "location",
+    "dimension": "minecraft:overworld"
+  },
+  "actions": [
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/whisper_enderman"
+    }
+  ],
+  "once": "player"
+}
+

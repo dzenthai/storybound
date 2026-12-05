@@ -1,0 +1,200 @@
+{
+  "category": "side",
+  "icon": "minecraft:carrot",
+  "title": "vanilla.quest.village.carrots.title",
+  "text": {
+    "active": "vanilla.quest.village.carrots.text.active",
+    "completed": "vanilla.quest.village.carrots.text.completed"
+  },
+  "difficulty": 1,
+  "stages": [
+    {
+      "id": "look_beds",
+      "log": "vanilla.quest.village.carrots.stages.look_beds.log",
+      "on_enter": [
+        {
+          "type": "show_tip",
+          "text": "vanilla.tip.village.carrots.look_beds"
+        }
+      ],
+      "waypoints": [
+        "vanilla:village/carrot_beds",
+        "vanilla:village/odo"
+      ],
+      "objectives": [
+        {
+          "id": "look",
+          "text": "vanilla.quest.village.carrots.stages.look_beds.objectives.look.text",
+          "hint": "vanilla.quest.village.carrots.stages.look_beds.objectives.look.hint",
+          "trigger": {
+            "type": "observed",
+            "block": "#minecraft:crops",
+            "time": 3,
+            "distance": 8,
+            "text": "vanilla.quest.village.carrots.stages.look_beds.observe"
+          },
+          "conditions": [
+            {
+              "type": "entities",
+              "entity": {
+                "type": "minecraft:villager",
+                "tag": "village_bertram"
+              },
+              "radius": 96
+            }
+          ]
+        },
+        {
+          "id": "ask_odo",
+          "optional": true,
+          "text": "vanilla.quest.village.carrots.stages.look_beds.objectives.ask_odo.text",
+          "hint": "vanilla.quest.village.carrots.stages.look_beds.objectives.ask_odo.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:village/odo_asked",
+            "value": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "follow_tracks",
+      "log": "vanilla.quest.village.carrots.stages.follow_tracks.log",
+      "on_enter": [
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:rabbit",
+          "count": 3,
+          "at": "player",
+          "offset": [
+            12,
+            0,
+            10
+          ],
+          "tag": "bertram_rabbit",
+          "persistent": true,
+          "unique": true
+        },
+        {
+          "type": "run_script",
+          "script": "vanilla:village/place_rabbits",
+          "at": "player"
+        },
+        {
+          "type": "show_tip",
+          "text": "vanilla.tip.village.carrots.follow_tracks"
+        }
+      ],
+      "waypoints": [
+        "vanilla:village/rabbit_tracks"
+      ],
+      "objectives": [
+        {
+          "id": "find",
+          "text": "vanilla.quest.village.carrots.stages.follow_tracks.objectives.find.text",
+          "hint": "vanilla.quest.village.carrots.stages.follow_tracks.objectives.find.hint",
+          "trigger": {
+            "type": "observed",
+            "entity": {
+              "type": "minecraft:rabbit",
+              "tag": "bertram_rabbit"
+            },
+            "time": 2,
+            "distance": 12,
+            "text": "vanilla.quest.village.carrots.stages.follow_tracks.observe"
+          }
+        }
+      ]
+    },
+    {
+      "id": "decide",
+      "log": "vanilla.quest.village.carrots.stages.decide.log",
+      "waypoints": [
+        "vanilla:village/bertram"
+      ],
+      "objectives": [
+        {
+          "id": "tell",
+          "text": "vanilla.quest.village.carrots.stages.decide.objectives.tell.text",
+          "hint": "vanilla.quest.village.carrots.stages.decide.objectives.tell.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:village/carrots_decided",
+            "value": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "cull",
+      "log": "vanilla.quest.village.carrots.stages.cull.log",
+      "on_enter": [
+        {
+          "type": "show_tip",
+          "text": "vanilla.tip.village.carrots.shoo_rabbits",
+          "keybind": "key.use"
+        }
+      ],
+      "waypoints": [
+        "vanilla:village/rabbits"
+      ],
+      "objectives": [
+        {
+          "id": "rabbits",
+          "text": "vanilla.quest.village.carrots.stages.cull.objectives.rabbits.text",
+          "hint": "vanilla.quest.village.carrots.stages.cull.objectives.rabbits.hint",
+          "trigger": {
+            "type": "structure_entered",
+            "structure": "#minecraft:village"
+          },
+          "conditions": [
+            {
+              "type": "entities",
+              "entity": {
+                "type": "minecraft:villager",
+                "tag": "village_bertram"
+              },
+              "radius": 96
+            },
+            {
+              "type": "entities",
+              "entity": {
+                "tag": "bertram_rabbit"
+              },
+              "radius": 48,
+              "max": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "report_cull",
+      "log": "vanilla.quest.village.carrots.stages.report_cull.log",
+      "waypoints": [
+        "vanilla:village/bertram"
+      ],
+      "objectives": [
+        {
+          "id": "report",
+          "text": "vanilla.quest.village.carrots.stages.report_cull.objectives.report.text",
+          "hint": "vanilla.quest.village.carrots.stages.report_cull.objectives.report.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:village/carrots_done",
+            "value": true
+          }
+        }
+      ]
+    }
+  ],
+  "rewards": {
+    "xp": 20,
+    "items": [
+      {
+        "item": "minecraft:emerald",
+        "count": 3
+      }
+    ]
+  }
+}

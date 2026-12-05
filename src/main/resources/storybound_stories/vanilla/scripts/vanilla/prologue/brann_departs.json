@@ -1,0 +1,9 @@
+{
+  "title": "vanilla.script.prologue.brann_departs.title",
+  "description": "Lets Brann walk away down the open road on his own terms after the farewell scene",
+  "lines": [
+    "execute at @e[tag=prologue_brann,limit=1] run particle minecraft:poof ~ ~1.4 ~ 0.6 0.8 0.6 0.02 14",
+    "tp @e[tag=prologue_brann,limit=1] ~ -200 ~"
+  ]
+}
+

@@ -1,0 +1,252 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "music": "storybound:music_brann",
+  "start": "check_stage",
+  "participants": {
+    "npc": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "check_stage": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:prologue/village_voices",
+        "stage": "return_brann"
+      },
+      "then": "return_ask",
+      "else": "@end"
+    },
+    "return_ask": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_verdict.node.return_ask.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "fate_choice"
+    },
+    "fate_choice": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "kids_tell",
+          "text": "vanilla.dialogue.prologue.brann_verdict.node.fate_choice.options.kids_tell.text",
+          "conditions": {
+            "type": "flag",
+            "key": "vanilla:prologue/learned_kids",
+            "value": true
+          },
+          "once": true,
+          "think": 0.5,
+          "next": "kids_react"
+        },
+        {
+          "id": "bring_home_warm",
+          "text": "vanilla.dialogue.prologue.brann_verdict.node.fate_choice.options.bring_home_warm.text",
+          "conditions": {
+            "type": "flag",
+            "key": "vanilla:prologue/demyan_convinced",
+            "value": true
+          },
+          "think": 0.4,
+          "next": "warm_react"
+        },
+        {
+          "id": "bring_home_honest",
+          "text": "vanilla.dialogue.prologue.brann_verdict.node.fate_choice.options.bring_home_honest.text",
+          "conditions": {
+            "type": "flag",
+            "key": "vanilla:prologue/demyan_convinced",
+            "value": false
+          },
+          "think": 0.4,
+          "next": "honest_react"
+        },
+        {
+          "id": "bring_home_lie",
+          "text": "vanilla.dialogue.prologue.brann_verdict.node.fate_choice.options.bring_home_lie.text",
+          "conditions": {
+            "type": "flag",
+            "key": "vanilla:prologue/demyan_convinced",
+            "value": false
+          },
+          "think": 0.4,
+          "actions": [
+            {
+              "type": "set_flag",
+              "key": "vanilla:prologue/brann_lied"
+            }
+          ],
+          "next": "warm_react"
+        },
+        {
+          "id": "choose_freedom",
+          "text": "vanilla.dialogue.prologue.brann_verdict.node.fate_choice.options.choose_freedom.text",
+          "think": 0.5,
+          "next": "free_react"
+        }
+      ]
+    },
+    "warm_react": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_verdict.node.warm_react.text",
+      "sound": "minecraft:entity.iron_golem.repair",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "warm_go"
+    },
+    "warm_go": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_verdict.node.warm_go.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "start_bring_home"
+    },
+    "honest_react": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_verdict.node.honest_react.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "honest_go"
+    },
+    "honest_go": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_verdict.node.honest_go.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "start_bring_home"
+    },
+    "start_bring_home": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/brann",
+          "section": "story"
+        },
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/brann",
+          "amount": 10
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/brann_home_choice"
+        },
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:prologue/village_voices",
+          "state": "completed"
+        },
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:prologue/road_home",
+          "state": "active"
+        }
+      ]
+    },
+    "free_react": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_verdict.node.free_react.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "free_part"
+    },
+    "free_part": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_verdict.node.free_part.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "finish_free"
+    },
+    "finish_free": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/brann",
+          "section": "story"
+        },
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/brann",
+          "amount": 20
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/brann_free"
+        },
+        {
+          "type": "give_item",
+          "item": "minecraft:compass",
+          "count": 1
+        },
+        {
+          "type": "give_item",
+          "item": "minecraft:iron_ingot",
+          "count": 2
+        },
+        {
+          "type": "give_item",
+          "item": "minecraft:emerald",
+          "count": 4
+        },
+        {
+          "type": "give_item",
+          "item": "minecraft:bread",
+          "count": 4
+        },
+        {
+          "type": "journal_entry",
+          "id": "vanilla:prologue/brann_fate",
+          "category": "notes",
+          "title": "vanilla.journal.prologue.brann_fate.title",
+          "text": "vanilla.journal.prologue.brann_fate.text_free"
+        },
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:prologue/village_voices",
+          "state": "completed"
+        },
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:prologue/open_road",
+          "state": "active"
+        },
+        {
+          "type": "play_scene",
+          "scene": "vanilla:prologue/brann_farewell"
+        }
+      ]
+    },
+    "kids_react": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.brann_verdict.node.kids_react.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "sound": "minecraft:entity.iron_golem.repair",
+      "next": "kids_mark"
+    },
+    "kids_mark": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/brann",
+          "amount": 10
+        }
+      ],
+      "next": "fate_choice"
+    }
+  }
+}

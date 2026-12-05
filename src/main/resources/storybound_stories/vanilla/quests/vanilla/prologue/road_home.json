@@ -1,0 +1,263 @@
+{
+  "category": "main",
+  "icon": "minecraft:lantern",
+  "title": "vanilla.quest.prologue.road_home.title",
+  "text": {
+    "active": "vanilla.quest.prologue.road_home.text.active",
+    "completed": "vanilla.quest.prologue.road_home.text.completed"
+  },
+  "difficulty": 1,
+  "stages": [
+    {
+      "id": "bring_home",
+      "log": "vanilla.quest.prologue.road_home.stages.bring_home.log",
+      "on_enter": [
+        {
+          "type": "show_tip",
+          "text": "vanilla.tip.prologue.escort_brann"
+        },
+        {
+          "type": "schedule",
+          "seconds": 8,
+          "actions": [
+            {
+              "type": "start_dialogue",
+              "dialogue": "vanilla:prologue/brann_walk_village",
+              "speaker": {
+                "type": "minecraft:iron_golem",
+                "tag": "prologue_brann"
+              }
+            }
+          ]
+        },
+        {
+          "type": "schedule",
+          "seconds": 34,
+          "actions": [
+            {
+              "type": "start_dialogue",
+              "dialogue": "vanilla:prologue/brann_walk_self",
+              "speaker": {
+                "type": "minecraft:iron_golem",
+                "tag": "prologue_brann"
+              }
+            }
+          ]
+        }
+      ],
+      "waypoints": [
+        "vanilla:prologue/elder",
+        "vanilla:prologue/brann"
+      ],
+      "objectives": [
+        {
+          "id": "reach_village",
+          "text": "vanilla.quest.prologue.road_home.stages.bring_home.objectives.reach_village.text",
+          "trigger": {
+            "type": "poi_entered",
+            "poi": "#minecraft:village",
+            "radius": 28
+          },
+          "conditions": [
+            {
+              "type": "location",
+              "structure": "#minecraft:village"
+            },
+            {
+              "type": "any",
+              "conditions": [
+                {
+                  "type": "entities",
+                  "entity": {
+                    "type": "minecraft:villager",
+                    "tag": "prologue_elder"
+                  },
+                  "radius": 96
+                },
+                {
+                  "type": "entities",
+                  "entity": {
+                    "type": "minecraft:villager",
+                    "tag": "prologue_demyan"
+                  },
+                  "radius": 96
+                }
+              ]
+            },
+            {
+              "type": "entities",
+              "entity": {
+                "type": "minecraft:iron_golem",
+                "tag": "prologue_brann"
+              },
+              "radius": 24
+            }
+          ],
+          "hints": [
+            {
+              "text": "vanilla.quest.prologue.road_home.stages.bring_home.objectives.reach_village.hint_abandoned",
+              "conditions": [
+                {
+                  "type": "location",
+                  "structure": "#minecraft:village"
+                },
+                {
+                  "type": "entities",
+                  "entity": {
+                    "type": "minecraft:villager",
+                    "baby": false
+                  },
+                  "radius": 64,
+                  "max": 0
+                }
+              ]
+            },
+            {
+              "text": "vanilla.quest.prologue.road_home.stages.bring_home.objectives.reach_village.hint_wrong_village",
+              "conditions": [
+                {
+                  "type": "location",
+                  "structure": "#minecraft:village"
+                },
+                {
+                  "type": "entities",
+                  "entity": {
+                    "type": "minecraft:villager",
+                    "baby": false
+                  },
+                  "radius": 64
+                },
+                {
+                  "type": "entities",
+                  "entity": {
+                    "type": "minecraft:villager",
+                    "tag": "prologue_elder"
+                  },
+                  "radius": 96,
+                  "max": 0
+                },
+                {
+                  "type": "entities",
+                  "entity": {
+                    "type": "minecraft:villager",
+                    "tag": "prologue_demyan"
+                  },
+                  "radius": 96,
+                  "max": 0
+                }
+              ]
+            },
+            {
+              "text": "vanilla.quest.prologue.road_home.stages.bring_home.objectives.reach_village.hint_wait_brann",
+              "conditions": [
+                {
+                  "type": "location",
+                  "structure": "#minecraft:village"
+                },
+                {
+                  "type": "any",
+                  "conditions": [
+                    {
+                      "type": "entities",
+                      "entity": {
+                        "type": "minecraft:villager",
+                        "tag": "prologue_elder"
+                      },
+                      "radius": 96
+                    },
+                    {
+                      "type": "entities",
+                      "entity": {
+                        "type": "minecraft:villager",
+                        "tag": "prologue_demyan"
+                      },
+                      "radius": 96
+                    }
+                  ]
+                },
+                {
+                  "type": "entities",
+                  "entity": {
+                    "type": "minecraft:iron_golem",
+                    "tag": "prologue_brann"
+                  },
+                  "radius": 24,
+                  "max": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "music": "minecraft:music_disc.far"
+    },
+    {
+      "id": "talk_elder_feast",
+      "log": "vanilla.quest.prologue.road_home.stages.talk_elder_feast.log",
+      "on_enter": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/brann_at_square"
+        },
+        {
+          "type": "start_dialogue",
+          "dialogue": "vanilla:prologue/whisper_home_village"
+        }
+      ],
+      "waypoints": [
+        "vanilla:prologue/elder"
+      ],
+      "objectives": [
+        {
+          "id": "tell_elder",
+          "text": "vanilla.quest.prologue.road_home.stages.talk_elder_feast.objectives.tell_elder.text",
+          "hint": "vanilla.quest.prologue.road_home.stages.talk_elder_feast.objectives.tell_elder.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/feast_planned",
+            "value": true
+          }
+        }
+      ],
+      "music": "minecraft:music_disc.far"
+    },
+    {
+      "id": "wait_evening",
+      "log": "vanilla.quest.prologue.road_home.stages.wait_evening.log",
+      "on_enter": [
+        {
+          "type": "show_tip",
+          "text": "vanilla.tip.prologue.wait_evening"
+        }
+      ],
+      "waypoints": [
+        "vanilla:prologue/elder",
+        "vanilla:prologue/bell"
+      ],
+      "objectives": [
+        {
+          "id": "evening_arrives",
+          "text": "vanilla.quest.prologue.road_home.stages.wait_evening.objectives.evening_arrives.text",
+          "hint": "vanilla.quest.prologue.road_home.stages.wait_evening.objectives.evening_arrives.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/feast_started",
+            "value": true
+          }
+        }
+      ],
+      "music": "minecraft:music_disc.blocks"
+    }
+  ],
+  "on_complete": [
+    {
+      "type": "set_quest_state",
+      "quest": "vanilla:prologue/feast_and_raid",
+      "state": "active"
+    }
+  ],
+  "rewards": {
+    "xp": 20,
+    "claim": false
+  }
+}

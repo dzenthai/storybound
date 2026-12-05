@@ -1,0 +1,75 @@
+{
+  "letterbox": true,
+  "skippable": true,
+  "invulnerable": true,
+  "world": "calm",
+  "shots": [
+    {
+      "anchor": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "camera": {
+        "from": [
+          3.2,
+          1.81,
+          4.2
+        ],
+        "to": [
+          0.4,
+          2.05,
+          3.1
+        ],
+        "look": "anchor",
+        "look_offset": [
+          -0.35,
+          -0.15,
+          0.0
+        ],
+        "duration": 5.5,
+        "ease": "in_out",
+        "fov": 48,
+        "fov_to": 75,
+        "shake": 0.018
+      },
+      "during": [
+        {
+          "at": 0.25,
+          "sound": {
+            "sound": "minecraft:entity.iron_golem.step",
+            "source": "neutral",
+            "volume": 0.85,
+            "pitch": 0.82
+          }
+        },
+        {
+          "at": 0.28,
+          "shake": {
+            "intensity": 0.06,
+            "duration": 0.3
+          }
+        },
+        {
+          "at": 1.0,
+          "caption": {
+            "text": "vanilla.scene.prologue.brann_saved.caption",
+            "position": "bottom_left",
+            "duration": 4.1
+          }
+        },
+        {
+          "at": 0.0,
+          "fade": {
+            "in": 0.0,
+            "stay": 1,
+            "out": 0.5
+          }
+        }
+      ],
+      "transition": "ease"
+    }
+  ],
+  "music": "minecraft:music.overworld.swamp"
+}

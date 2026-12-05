@@ -1,0 +1,36 @@
+{
+  "trigger": {
+    "type": "entity_killed",
+    "entity": {
+      "tag": "bertram_rabbit"
+    },
+    "by_anyone": true
+  },
+  "conditions": [
+    {
+      "type": "quest",
+      "quest": "vanilla:village/carrots",
+      "state": "active"
+    },
+    {
+      "type": "flag",
+      "key": "vanilla:village/rabbits_culled",
+      "value": false
+    },
+    {
+      "type": "entities",
+      "entity": {
+        "tag": "bertram_rabbit"
+      },
+      "radius": 96,
+      "at": "entity",
+      "max": 0
+    }
+  ],
+  "actions": [
+    {
+      "type": "set_flag",
+      "key": "vanilla:village/rabbits_culled"
+    }
+  ]
+}

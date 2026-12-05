@@ -1,0 +1,10 @@
+{
+  "title": "vanilla.script.village.shoo_rabbit.title",
+  "description": "Gently shoos the interacted rabbit away from Bertram's beds with Speed II and a puff of cloud particles without harming it",
+  "lines": [
+    "tag @e[type=minecraft:rabbit,tag=bertram_rabbit,sort=nearest,limit=1] add bertram_rabbit_shooed",
+    "tag @e[type=minecraft:rabbit,tag=bertram_rabbit_shooed,sort=nearest,limit=1] remove bertram_rabbit",
+    "effect give @e[type=minecraft:rabbit,tag=bertram_rabbit_shooed,sort=nearest,limit=1] minecraft:speed 5 2 true",
+    "particle minecraft:cloud ~ ~0.4 ~ 0.35 0.2 0.35 0.04 10"
+  ]
+}

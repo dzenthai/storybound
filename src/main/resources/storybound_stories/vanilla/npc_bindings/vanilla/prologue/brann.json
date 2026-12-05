@@ -1,0 +1,150 @@
+{
+  "display_name": "vanilla.npc_binding.prologue.brann.display_name",
+  "show_name": true,
+  "entity": {
+    "type": "minecraft:iron_golem",
+    "tag": "prologue_brann"
+  },
+  "invulnerable": true,
+  "movement": "home",
+  "home_radius": 18,
+  "follow": {
+    "conditions": [
+      {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_home_choice",
+        "value": true
+      },
+      {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_at_square",
+        "value": false
+      }
+    ],
+    "distance": 3.5,
+    "teleport_distance": 16,
+    "speed": 1.55
+  },
+  "interact": true,
+  "override_interact": true,
+  "when_attacked": {
+    "reaction": "ignore",
+    "dialogue": "vanilla:prologue/brann_hurt"
+  },
+  "dialogues": [
+    {
+      "dialogue": "vanilla:prologue/brann_thanks",
+      "priority": 40,
+      "conditions": [
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/feast_started",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_thanked",
+          "value": false
+        }
+      ]
+    },
+    {
+      "dialogue": "vanilla:prologue/brann_companion",
+      "priority": 35,
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_home",
+        "value": true
+      }
+    },
+    {
+      "dialogue": "vanilla:prologue/brann_companion",
+      "priority": 30,
+      "conditions": [
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_home_choice",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/feast_started",
+          "value": false
+        }
+      ]
+    },
+    {
+      "dialogue": "vanilla:prologue/brann_verdict",
+      "priority": 25,
+      "conditions": [
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_asked",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/spoke_elder",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/spoke_demyan",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_home_choice",
+          "value": false
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_free",
+          "value": false
+        }
+      ]
+    },
+    {
+      "dialogue": "vanilla:prologue/brann_companion",
+      "priority": 20,
+      "conditions": [
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_asked",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_home_choice",
+          "value": false
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_free",
+          "value": false
+        }
+      ]
+    },
+    {
+      "dialogue": "vanilla:prologue/brann_rescue",
+      "priority": 10,
+      "conditions": [
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/ambush_cleared",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_asked",
+          "value": false
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_refused",
+          "value": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "category": "main",
+  "icon": "minecraft:wooden_sword",
+  "title": "vanilla.quest.prologue.first_steps.title",
+  "text": {
+    "active": "vanilla.quest.prologue.first_steps.text.active",
+    "completed": "vanilla.quest.prologue.first_steps.text.completed"
+  },
+  "difficulty": 1,
+  "start": {
+    "trigger": {
+      "type": "logged_in"
+    },
+    "conditions": {
+      "type": "location",
+      "dimension": "minecraft:overworld"
+    }
+  },
+  "stages": [
+    {
+      "id": "first_wood",
+      "log": "vanilla.quest.prologue.first_steps.stages.first_wood.log",
+      "on_enter": [
+        {
+          "type": "play_scene",
+          "scene": "vanilla:prologue/arrival"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "get_wood",
+          "text": "vanilla.quest.prologue.first_steps.stages.first_wood.objectives.get_wood.text",
+          "hint": "vanilla.quest.prologue.first_steps.stages.first_wood.objectives.get_wood.hint",
+          "items": {
+            "tag": "minecraft:logs"
+          }
+        }
+      ],
+      "waypoints": [],
+      "music": "minecraft:music_disc.strad"
+    },
+    {
+      "id": "first_workbench",
+      "log": "vanilla.quest.prologue.first_steps.stages.first_workbench.log",
+      "on_enter": [
+        {
+          "type": "start_dialogue",
+          "dialogue": "vanilla:prologue/whisper_wood"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "craft_table",
+          "text": "vanilla.quest.prologue.first_steps.stages.first_workbench.objectives.craft_table.text",
+          "hint": "vanilla.quest.prologue.first_steps.stages.first_workbench.objectives.craft_table.hint",
+          "items": {
+            "item": "minecraft:crafting_table"
+          }
+        }
+      ],
+      "music": "minecraft:music_disc.strad"
+    },
+    {
+      "id": "first_sword",
+      "log": "vanilla.quest.prologue.first_steps.stages.first_sword.log",
+      "on_enter": [
+        {
+          "type": "start_dialogue",
+          "dialogue": "vanilla:prologue/whisper_workbench"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "craft_sword",
+          "text": "vanilla.quest.prologue.first_steps.stages.first_sword.objectives.craft_sword.text",
+          "hint": "vanilla.quest.prologue.first_steps.stages.first_sword.objectives.craft_sword.hint",
+          "items": {
+            "tag": "minecraft:swords"
+          }
+        }
+      ],
+      "music": "minecraft:music_disc.strad"
+    },
+    {
+      "id": "ambush_wait",
+      "log": "vanilla.quest.prologue.first_steps.stages.ambush_wait.log",
+      "on_enter": [
+        {
+          "type": "show_tip",
+          "text": "vanilla.tip.prologue.ambush_wait"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "open_daylight",
+          "text": "vanilla.quest.prologue.first_steps.stages.ambush_wait.objectives.open_daylight.text",
+          "hint": "vanilla.quest.prologue.first_steps.stages.ambush_wait.objectives.open_daylight.hint",
+          "trigger": {
+            "type": "time",
+            "period": "day"
+          },
+          "conditions": [
+            {
+              "type": "location",
+              "dimension": "minecraft:overworld",
+              "outdoors": true
+            }
+          ]
+        }
+      ],
+      "music": "minecraft:music_disc.strad"
+    }
+  ],
+  "on_complete": [
+    {
+      "type": "set_quest_state",
+      "quest": "vanilla:prologue/iron_heart",
+      "state": "active"
+    }
+  ],
+  "rewards": {
+    "xp": 15,
+    "claim": false
+  }
+}

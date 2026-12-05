@@ -1,0 +1,12 @@
+{
+  "name": "vanilla.waypoint.prologue.night_raiders.name",
+  "marker": "event",
+  "color": "#E04848",
+  "target": {
+    "nearest": {
+      "tag": "prologue_night_raider"
+    },
+    "range": 96
+  }
+}
+

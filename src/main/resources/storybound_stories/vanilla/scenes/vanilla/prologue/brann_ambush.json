@@ -1,0 +1,156 @@
+{
+  "letterbox": true,
+  "skippable": true,
+  "invulnerable": true,
+  "world": "calm",
+  "shots": [
+    {
+      "anchor": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "camera": {
+        "from": [
+          -5.6,
+          2.6,
+          5.2
+        ],
+        "via": [
+          [
+            -3.8,
+            1.9,
+            5.5
+          ]
+        ],
+        "to": [
+          -1.8,
+          1.5,
+          4.9
+        ],
+        "look": "anchor",
+        "look_offset": [
+          0.35,
+          -0.25,
+          0.0
+        ],
+        "duration": 3.3,
+        "ease": "out",
+        "fov": 62,
+        "fov_to": 50,
+        "roll": -1.8,
+        "roll_to": -0.8,
+        "shake": 0.045
+      },
+      "during": [
+        {
+          "at": 0.9,
+          "sound": {
+            "sound": "minecraft:entity.iron_golem.hurt",
+            "source": "neutral",
+            "volume": 1.0,
+            "pitch": 0.9
+          }
+        },
+        {
+          "at": 0.2,
+          "sound": {
+            "sound": "minecraft:item.crossbow.quick_charge_1"
+          }
+        },
+        {
+          "at": 0.6,
+          "sound": {
+            "sound": "minecraft:item.crossbow.shoot"
+          }
+        },
+        {
+          "at": 0.0,
+          "fade": {
+            "in": 0.0,
+            "stay": 1,
+            "out": 0.5
+          }
+        },
+        {
+          "at": 0.4,
+          "line": {
+            "text": "vanilla.scene.prologue.brann_ambush.shot0.raider.line.text",
+            "speaker": "vanilla.name.prologue.raider.ulrich"
+          }
+        }
+      ],
+      "transition": "cut"
+    },
+    {
+      "anchor": {
+        "entity": {
+          "type": "minecraft:pillager",
+          "tag": "prologue_ambush_raider"
+        }
+      },
+      "fallback": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "camera": {
+        "from": [
+          0.7,
+          1.45,
+          2.3
+        ],
+        "to": [
+          6.25,
+          4.6,
+          3.3
+        ],
+        "look": "anchor",
+        "look_offset": [
+          -0.25,
+          -0.15,
+          0.0
+        ],
+        "duration": 2.7,
+        "ease": "out",
+        "fov": 60.0,
+        "fov_to": 48.0,
+        "roll": 3.4,
+        "roll_to": 3.0,
+        "shake": 0.055
+      },
+      "during": [
+        {
+          "at": 0.5,
+          "sound": {
+            "sound": "minecraft:item.crossbow.shoot",
+            "source": "hostile",
+            "volume": 0.95,
+            "pitch": 0.95
+          }
+        },
+        {
+          "at": 0.0,
+          "line": {
+            "text": "vanilla.scene.prologue.brann_ambush.shot1.cue1.line.text",
+            "speaker": "vanilla.scene.prologue.brann_ambush.shot1.cue1.line.speaker"
+          }
+        }
+      ],
+      "transition": "cut"
+    }
+  ],
+  "on_end": [
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/raiders_ambush"
+    },
+    {
+      "type": "set_flag",
+      "key": "vanilla:prologue/raiders_ambush_talked"
+    }
+  ],
+  "music": "minecraft:music_disc.mellohi"
+}

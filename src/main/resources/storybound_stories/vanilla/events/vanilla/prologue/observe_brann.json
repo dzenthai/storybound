@@ -1,0 +1,25 @@
+{
+  "trigger": {
+    "type": "observed",
+    "entity": {
+      "type": "minecraft:iron_golem",
+      "tag": "prologue_brann"
+    },
+    "time": 2.5,
+    "distance": 16,
+    "text": "vanilla.event.prologue.observe_brann.text"
+  },
+  "conditions": {
+    "type": "flag",
+    "key": "vanilla:prologue/ambush_cleared",
+    "value": true
+  },
+  "actions": [
+    {
+      "type": "unlock_codex",
+      "entry": "vanilla:prologue/brann",
+      "section": "base"
+    }
+  ],
+  "once": "player"
+}

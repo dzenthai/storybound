@@ -1,0 +1,25 @@
+{
+  "category": "characters",
+  "entity": "minecraft:villager",
+  "title": "vanilla.codex.village.odo.title",
+  "show_kills": false,
+  "sections": [
+    {
+      "id": "base",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    },
+    {
+      "id": "story",
+      "title": "vanilla.codex.village.odo.story",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    }
+  ]
+}

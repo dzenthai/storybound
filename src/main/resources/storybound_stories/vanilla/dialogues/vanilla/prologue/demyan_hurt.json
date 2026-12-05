@@ -1,0 +1,38 @@
+{
+  "presentation": "hud",
+  "camera": "off",
+  "closable": true,
+  "start": "pick",
+  "participants": {
+    "npc": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "pick": {
+      "type": "random",
+      "options": [
+        {
+          "next": "l1"
+        },
+        {
+          "next": "l2"
+        }
+      ]
+    },
+    "l1": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.phrases.prologue.demyan_hit.1",
+      "duration": 3.0,
+      "next": "@end"
+    },
+    "l2": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.phrases.prologue.demyan_hit.2",
+      "duration": 3.0,
+      "next": "@end"
+    }
+  }
+}

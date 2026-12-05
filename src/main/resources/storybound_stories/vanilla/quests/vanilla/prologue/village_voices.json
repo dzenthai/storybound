@@ -1,0 +1,80 @@
+{
+  "category": "main",
+  "icon": "minecraft:bell",
+  "title": "vanilla.quest.prologue.village_voices.title",
+  "text": {
+    "active": "vanilla.quest.prologue.village_voices.text.active",
+    "completed": "vanilla.quest.prologue.village_voices.text.completed"
+  },
+  "difficulty": 1,
+  "stages": [
+    {
+      "id": "investigate_village",
+      "log": "vanilla.quest.prologue.village_voices.stages.investigate_village.log",
+      "on_enter": [
+        {
+          "type": "start_dialogue",
+          "dialogue": "vanilla:prologue/whisper_after_brann"
+        }
+      ],
+      "waypoints": [
+        "vanilla:prologue/village",
+        "vanilla:prologue/elder",
+        "vanilla:prologue/demyan"
+      ],
+      "objectives": [
+        {
+          "id": "talk_elder",
+          "text": "vanilla.quest.prologue.village_voices.stages.investigate_village.objectives.talk_elder.text",
+          "hint": "vanilla.quest.prologue.village_voices.stages.investigate_village.objectives.talk_elder.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/spoke_elder",
+            "value": true
+          }
+        },
+        {
+          "id": "talk_demyan",
+          "text": "vanilla.quest.prologue.village_voices.stages.investigate_village.objectives.talk_demyan.text",
+          "hint": "vanilla.quest.prologue.village_voices.stages.investigate_village.objectives.talk_demyan.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/spoke_demyan",
+            "value": true
+          }
+        }
+      ],
+      "music": "minecraft:music_disc.wait"
+    },
+    {
+      "id": "return_brann",
+      "log": "vanilla.quest.prologue.village_voices.stages.return_brann.log",
+      "on_enter": [
+        {
+          "type": "start_dialogue",
+          "dialogue": "vanilla:prologue/whisper_verdict"
+        }
+      ],
+      "waypoints": [
+        "vanilla:prologue/brann"
+      ],
+      "objectives": [
+        {
+          "id": "decide",
+          "text": "vanilla.quest.prologue.village_voices.stages.return_brann.objectives.decide.text",
+          "hint": "vanilla.quest.prologue.village_voices.stages.return_brann.objectives.decide.hint",
+          "trigger": {
+            "type": "flag_changed",
+            "key": "vanilla:prologue/brann_home_choice",
+            "value": true
+          }
+        }
+      ],
+      "music": "minecraft:music_disc.strad"
+    }
+  ],
+  "rewards": {
+    "xp": 20,
+    "claim": false
+  }
+}

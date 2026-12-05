@@ -1,0 +1,17 @@
+{
+  "trigger": {
+    "type": "time",
+    "period": "sunset"
+  },
+  "conditions": {
+    "type": "location",
+    "dimension": "minecraft:overworld"
+  },
+  "actions": [
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/whisper_sunset"
+    }
+  ],
+  "once": "player"
+}

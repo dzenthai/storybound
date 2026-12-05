@@ -1,0 +1,5 @@
+{
+  "type": "bool",
+  "scope": "player",
+  "default": false
+}

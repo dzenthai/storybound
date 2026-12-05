@@ -1,0 +1,12 @@
+{
+  "name": "vanilla.waypoint.prologue.brann.name",
+  "marker": "event",
+  "color": "#E8B959",
+  "target": {
+    "nearest": {
+      "type": "minecraft:iron_golem",
+      "tag": "prologue_brann"
+    },
+    "range": 256
+  }
+}

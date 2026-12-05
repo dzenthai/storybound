@@ -1,0 +1,229 @@
+{
+  "letterbox": true,
+  "skippable": true,
+  "music": "minecraft:music_disc.otherside",
+  "invulnerable": true,
+  "world": "calm",
+  "shots": [
+    {
+      "anchor": {
+        "poi": "minecraft:meeting",
+        "radius": 64
+      },
+      "fallback": "player",
+      "camera": {
+        "from": [
+          10.07,
+          11.75,
+          -3.24
+        ],
+        "to": [
+          -24.55,
+          45.46,
+          10.73
+        ],
+        "look": "free",
+        "rotations": [
+          [
+            105.63,
+            32.15
+          ],
+          [
+            108.4,
+            49.78
+          ]
+        ],
+        "duration": 8.0,
+        "ease": "in_out",
+        "fov": 75,
+        "fov_to": 58,
+        "roll": 0.0,
+        "roll_to": 0.0
+      },
+      "during": [
+        {
+          "at": 0.0,
+          "fade": {
+            "in": 0.0,
+            "stay": 0.6,
+            "out": 0.5
+          }
+        },
+        {
+          "at": 0.35,
+          "sound": {
+            "sound": "minecraft:block.bell.use",
+            "source": "ambient",
+            "volume": 0.85,
+            "pitch": 0.96
+          }
+        },
+        {
+          "at": 0.9,
+          "caption": {
+            "text": "vanilla.scene.prologue.feast_celebration.caption",
+            "position": "center",
+            "duration": 4.5,
+            "black": false
+          }
+        }
+      ],
+      "transition": "cut"
+    },
+    {
+      "anchor": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "camera": {
+        "from": [
+          -5.8,
+          4.0,
+          5.0
+        ],
+        "via": [
+          [
+            -1.8,
+            3.1,
+            6.0
+          ],
+          [
+            1.8,
+            2.5,
+            5.4
+          ]
+        ],
+        "to": [
+          4.0,
+          2.2,
+          4.2
+        ],
+        "look": "anchor",
+        "look_offset": [
+          0.2,
+          -0.15,
+          0.0
+        ],
+        "duration": 5.0,
+        "ease": "in_out",
+        "fov": 60,
+        "fov_to": 60,
+        "roll": -0.8,
+        "roll_to": 0.0,
+        "shake": 0.018
+      },
+      "during": [
+        {
+          "at": 0.4,
+          "sound": {
+            "sound": "minecraft:block.bell.use",
+            "source": "ambient",
+            "volume": 1.0,
+            "pitch": 1.02
+          }
+        },
+        {
+          "at": 0.65,
+          "line": {
+            "speaker": "vanilla.npc_binding.prologue.elder.display_name",
+            "text": "vanilla.scene.prologue.feast_celebration.miron_toast",
+            "duration": 3.8
+          }
+        },
+        {
+          "at": 1.6,
+          "sound": {
+            "sound": "minecraft:entity.villager.celebrate",
+            "source": "neutral",
+            "volume": 1.0,
+            "pitch": 1.05
+          }
+        },
+        {
+          "at": 3.2,
+          "sound": {
+            "sound": "minecraft:entity.villager.yes",
+            "source": "neutral",
+            "volume": 0.9,
+            "pitch": 1.12
+          }
+        }
+      ],
+      "transition": "cut"
+    },
+    {
+      "anchor": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "camera": {
+        "from": [
+          2.1,
+          1.05,
+          3.8
+        ],
+        "via": [
+          [
+            1.4,
+            1.55,
+            3.4
+          ]
+        ],
+        "to": [
+          0.65,
+          2.1,
+          2.8
+        ],
+        "look": "anchor",
+        "look_offset": [
+          -0.2,
+          -0.15,
+          0.0
+        ],
+        "duration": 4.8,
+        "ease": "out",
+        "fov": 44,
+        "fov_to": 33,
+        "shake": 0.015
+      },
+      "during": [
+        {
+          "at": 0.35,
+          "sound": {
+            "sound": "minecraft:entity.iron_golem.step",
+            "source": "neutral",
+            "volume": 0.85,
+            "pitch": 0.92
+          }
+        },
+        {
+          "at": 0.7,
+          "line": {
+            "speaker": "vanilla.npc_binding.prologue.brann.display_name",
+            "text": "vanilla.scene.prologue.feast_celebration.brann_line",
+            "duration": 3.6
+          }
+        }
+      ],
+      "transition": "cut"
+    }
+  ],
+  "on_end": [
+    {
+      "type": "run_script",
+      "script": "vanilla:prologue/prepare_feast_toast"
+    },
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/brann_thanks",
+      "speaker": {
+        "type": "minecraft:iron_golem",
+        "tag": "prologue_brann"
+      }
+    }
+  ]
+}

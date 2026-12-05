@@ -1,0 +1,26 @@
+{
+  "category": "structures",
+  "place": {
+    "structure": "#minecraft:village"
+  },
+  "title": "vanilla.codex.places.village.title",
+  "sections": [
+    {
+      "id": "base",
+      "unlock": {
+        "on": [
+          "visited"
+        ]
+      }
+    },
+    {
+      "id": "brann",
+      "title": "vanilla.codex.places.village.brann",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    }
+  ]
+}

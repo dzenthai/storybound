@@ -1,0 +1,619 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "music": "storybound:music_village",
+  "start": "check_home",
+  "participants": {
+    "npc": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "check_home": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_home",
+        "value": true
+      },
+      "then": "check_home_peace",
+      "else": "check_free"
+    },
+    "check_home_peace": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/demyan_convinced",
+        "value": true
+      },
+      "then": "after_home_peace",
+      "else": "after_home_cautious"
+    },
+    "after_home_peace": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.after_home_peace.text",
+      "sound": "minecraft:entity.villager.celebrate",
+      "shot": "two_shot",
+      "transition": "ease",
+      "look_at": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "next": "village_codex"
+    },
+    "after_home_cautious": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.after_home_cautious.text",
+      "sound": "minecraft:entity.villager.yes",
+      "shot": "two_shot",
+      "transition": "ease",
+      "look_at": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "next": "village_codex"
+    },
+    "check_free": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_free",
+        "value": true
+      },
+      "then": "after_free",
+      "else": "check_alone_to_village"
+    },
+    "check_alone_to_village": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:prologue/alone_to_village",
+        "stage": "meet_elder"
+      },
+      "then": "refused_greet",
+      "else": "check_refused_post"
+    },
+    "refused_greet": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.refused_greet.text",
+      "sound": "minecraft:entity.villager.ambient",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "refused_choice"
+    },
+    "refused_choice": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "keep_secret",
+          "text": "vanilla.dialogue.prologue.elder.node.refused_choice.options.keep_secret.text",
+          "think": 0.3,
+          "next": "refused_secret_reply"
+        },
+        {
+          "id": "tell_saw_brann",
+          "text": "vanilla.dialogue.prologue.elder.node.refused_choice.options.tell_saw_brann.text",
+          "think": 0.35,
+          "actions": [
+            {
+              "type": "add_var",
+              "key": "vanilla:rep/prologue/elder",
+              "amount": 10
+            }
+          ],
+          "next": "refused_truth_reply"
+        }
+      ]
+    },
+    "refused_secret_reply": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.refused_secret_reply.text",
+      "sound": "minecraft:entity.villager.yes",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "finish_alone_village"
+    },
+    "refused_truth_reply": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.refused_truth_reply.text",
+      "sound": "minecraft:entity.villager.ambient",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "finish_alone_village"
+    },
+    "finish_alone_village": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "give_item",
+          "item": "minecraft:bread",
+          "count": 4
+        },
+        {
+          "type": "give_item",
+          "item": "minecraft:apple",
+          "count": 2
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/miron_fed"
+        },
+        {
+          "type": "give_document",
+          "document": "vanilla:prologue/expedition_note"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/expedition_note_given"
+        },
+        {
+          "type": "journal_entry",
+          "id": "vanilla:prologue/brann_fate",
+          "category": "notes",
+          "title": "vanilla.journal.prologue.brann_fate.title",
+          "text": "vanilla.journal.prologue.brann_fate.text_refused"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/spoke_elder"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:places/village",
+          "section": "brann"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/elder",
+          "section": "story"
+        }
+      ]
+    },
+    "check_refused_post": {
+      "type": "condition",
+      "conditions": [
+        {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_refused",
+          "value": true
+        },
+        {
+          "type": "quest",
+          "quest": "vanilla:prologue/alone_to_village",
+          "state": "completed"
+        }
+      ],
+      "then": "after_refused",
+      "else": "check_investigate"
+    },
+    "after_refused": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.after_refused.text",
+      "sound": "minecraft:entity.villager.ambient",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "village_codex"
+    },
+    "after_free": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.after_free.text",
+      "sound": "minecraft:entity.villager.ambient",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "check_free_note"
+    },
+    "check_free_note": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/expedition_note_given",
+        "value": false
+      },
+      "then": "after_free_note",
+      "else": "village_codex"
+    },
+    "after_free_note": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.after_free_note.text",
+      "sound": "minecraft:entity.villager.yes",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "give_free_note"
+    },
+    "give_free_note": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "give_document",
+          "document": "vanilla:prologue/expedition_note"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/expedition_note_given"
+        }
+      ],
+      "next": "village_codex"
+    },
+    "post_hub": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "help_village",
+          "text": "vanilla.dialogue.prologue.elder.node.post_hub.options.help_village.text",
+          "conditions": [
+            {
+              "type": "quest",
+              "quest": "vanilla:village/carrots",
+              "state": "unknown"
+            },
+            {
+              "type": "flag",
+              "key": "vanilla:village/bertram_lead",
+              "value": false
+            }
+          ],
+          "think": 0.3,
+          "next": "lead_check"
+        },
+        {
+          "id": "ask_exp_late",
+          "text": "vanilla.dialogue.prologue.elder.node.miron_hub.options.ask_expedition.text",
+          "once": true,
+          "think": 0.3,
+          "next": "expedition_late"
+        },
+        {
+          "id": "leave",
+          "text": "vanilla.dialogue.prologue.elder.node.post_hub.options.leave.text",
+          "next": "@end"
+        }
+      ]
+    },
+    "expedition_late": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.expedition_story.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "post_hub"
+    },
+    "check_investigate": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:prologue/village_voices",
+        "stage": "investigate_village"
+      },
+      "then": "check_already_spoke",
+      "else": "check_return_stage"
+    },
+    "check_already_spoke": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/spoke_elder",
+        "value": true
+      },
+      "then": "remind_demyan",
+      "else": "greet_investigate"
+    },
+    "remind_demyan": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.remind_demyan.text",
+      "shot": "two_shot",
+      "next": "@end"
+    },
+    "greet_investigate": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.greet_investigate.text",
+      "sound": "minecraft:entity.villager.ambient",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "investigate_open"
+    },
+    "investigate_open": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "mention_brann",
+          "text": "vanilla.dialogue.prologue.elder.node.investigate_open.options.mention_brann.text",
+          "think": 0.35,
+          "next": "miron_truth_1"
+        },
+        {
+          "id": "ask_village_state",
+          "text": "vanilla.dialogue.prologue.elder.node.investigate_open.options.ask_village_state.text",
+          "think": 0.25,
+          "next": "miron_state"
+        }
+      ]
+    },
+    "miron_state": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.miron_state.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "miron_truth_1"
+    },
+    "miron_truth_1": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.miron_truth_1.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "miron_truth_2"
+    },
+    "miron_truth_2": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.miron_truth_2.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "look_at": {
+        "poi": "minecraft:meeting",
+        "radius": 64
+      },
+      "next": "miron_hub"
+    },
+    "miron_hub": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "ask_demyan",
+          "text": "vanilla.dialogue.prologue.elder.node.miron_hub.options.ask_demyan.text",
+          "once": true,
+          "think": 0.3,
+          "next": "about_demyan"
+        },
+        {
+          "id": "ask_expedition",
+          "text": "vanilla.dialogue.prologue.elder.node.miron_hub.options.ask_expedition.text",
+          "once": true,
+          "think": 0.3,
+          "next": "expedition_story"
+        },
+        {
+          "id": "finish_miron",
+          "text": "vanilla.dialogue.prologue.elder.node.miron_hub.options.finish_miron.text",
+          "think": 0.2,
+          "next": "miron_part"
+        }
+      ]
+    },
+    "about_demyan": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.about_demyan.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "miron_hub"
+    },
+    "expedition_story": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.expedition_story.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "miron_hub"
+    },
+    "miron_part": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.miron_part.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "mark_elder"
+    },
+    "mark_elder": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/elder",
+          "amount": 10
+        },
+        {
+          "type": "give_item",
+          "item": "minecraft:bread",
+          "count": 4
+        },
+        {
+          "type": "give_item",
+          "item": "minecraft:apple",
+          "count": 2
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/miron_fed"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/spoke_elder"
+        }
+      ]
+    },
+    "check_return_stage": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/spoke_elder",
+        "value": true
+      },
+      "then": "wait_brann_return",
+      "else": "early_greet"
+    },
+    "wait_brann_return": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.wait_brann_return.text",
+      "shot": "two_shot",
+      "next": "@end"
+    },
+    "early_greet": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.early_greet.text",
+      "sound": "minecraft:entity.villager.ambient",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "early_hub"
+    },
+    "early_hub": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "ask_guardian",
+          "text": "vanilla.dialogue.prologue.elder.node.early_hub.options.ask_guardian.text",
+          "once": true,
+          "think": 0.3,
+          "next": "early_guardian"
+        },
+        {
+          "id": "leave_early",
+          "text": "vanilla.dialogue.prologue.elder.node.early_hub.options.leave_early.text",
+          "next": "@end"
+        }
+      ]
+    },
+    "early_guardian": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.early_guardian.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "early_hub"
+    },
+    "lead_check": {
+      "type": "condition",
+      "conditions": [
+        {
+          "type": "entities",
+          "entity": {
+            "type": "minecraft:villager",
+            "tag": "village_bertram"
+          },
+          "radius": 96
+        }
+      ],
+      "then": "odo_check",
+      "else": "ensure_bertram"
+    },
+    "ensure_bertram": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "offset": [
+            1,
+            0,
+            1
+          ],
+          "persistent": true,
+          "nbt": {
+            "VillagerData": {
+              "profession": "minecraft:farmer",
+              "type": "minecraft:plains",
+              "level": 2
+            }
+          }
+        }
+      ],
+      "next": "odo_check"
+    },
+    "odo_check": {
+      "type": "condition",
+      "conditions": [
+        {
+          "type": "entities",
+          "entity": {
+            "type": "minecraft:villager",
+            "tag": "village_odo"
+          },
+          "radius": 96
+        }
+      ],
+      "then": "lead_bertram",
+      "else": "ensure_odo"
+    },
+    "ensure_odo": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "offset": [
+            -1,
+            0,
+            1
+          ],
+          "persistent": true,
+          "nbt": {
+            "VillagerData": {
+              "profession": "minecraft:nitwit",
+              "type": "minecraft:plains",
+              "level": 1
+            }
+          }
+        }
+      ],
+      "next": "lead_bertram"
+    },
+    "lead_bertram": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.lead_bertram.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "lead_mark"
+    },
+    "lead_mark": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:village/bertram_lead"
+        },
+        {
+          "type": "add_waypoint",
+          "id": "vanilla:village/bertram_lead",
+          "name": "vanilla.waypoint.village.bertram.name",
+          "npc": "vanilla:village/bertram",
+          "marker": "event"
+        }
+      ],
+      "next": "post_hub"
+    },
+    "village_codex": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:places/village",
+          "section": "brann"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/elder",
+          "section": "story"
+        }
+      ],
+      "next": "post_hub"
+    }
+  }
+}

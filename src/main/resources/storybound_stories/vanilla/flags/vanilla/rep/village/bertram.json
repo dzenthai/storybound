@@ -1,0 +1,7 @@
+{
+  "type": "int",
+  "default": 0,
+  "scope": "player",
+  "min": -50,
+  "max": 50
+}

@@ -1,0 +1,10 @@
+{
+  "title": "vanilla.script.prologue.release_feast.title",
+  "description": "Clears temporary staging freeze effects from Brann, Miron, Damien and nearby villagers after the feast dialogue",
+  "lines": [
+    "effect clear @e[tag=prologue_brann,limit=1]",
+    "effect clear @e[tag=prologue_elder,distance=..64]",
+    "effect clear @e[tag=prologue_demyan,distance=..64]",
+    "effect clear @e[type=minecraft:villager,distance=..64]"
+  ]
+}

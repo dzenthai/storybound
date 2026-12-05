@@ -1,0 +1,15 @@
+{
+  "type": "loot",
+  "title": "Iron from the first ambush raider",
+  "operation": "add",
+  "entities": "minecraft:pillager",
+  "conditions": {
+    "type": "quest",
+    "quest": "vanilla:prologue/iron_heart",
+    "stage": "rescue"
+  },
+  "once": "player",
+  "item": "minecraft:iron_ingot",
+  "min_count": 1,
+  "max_count": 1
+}

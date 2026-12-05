@@ -1,0 +1,264 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "music": "storybound:music_village",
+  "start": "check_peace",
+  "participants": {
+    "npc": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "check_peace": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/demyan_convinced",
+        "value": true
+      },
+      "then": "dawn_peace",
+      "else": "dawn_cautious"
+    },
+    "dawn_peace": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder_dawn.node.dawn_peace.text",
+      "sound": "minecraft:entity.villager.celebrate",
+      "shot": "two_shot",
+      "transition": "ease",
+      "look_at": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "next": "dawn_note"
+    },
+    "dawn_cautious": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder_dawn.node.dawn_cautious.text",
+      "sound": "minecraft:entity.villager.yes",
+      "shot": "two_shot",
+      "transition": "ease",
+      "look_at": {
+        "entity": {
+          "type": "minecraft:iron_golem",
+          "tag": "prologue_brann"
+        }
+      },
+      "next": "dawn_note"
+    },
+    "dawn_note": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder_dawn.node.dawn_note.text",
+      "sound": "minecraft:entity.villager.yes",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "dawn_choice"
+    },
+    "dawn_choice": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "ask_village_help",
+          "text": "vanilla.dialogue.prologue.elder_dawn.node.dawn_choice.options.ask_village_help.text",
+          "conditions": [
+            {
+              "type": "quest",
+              "quest": "vanilla:village/carrots",
+              "state": "unknown"
+            },
+            {
+              "type": "flag",
+              "key": "vanilla:village/bertram_lead",
+              "value": false
+            }
+          ],
+          "think": 0.3,
+          "next": "lead_check"
+        },
+        {
+          "id": "ask_expedition",
+          "text": "vanilla.dialogue.prologue.elder_dawn.node.dawn_choice.options.ask_expedition.text",
+          "once": true,
+          "think": 0.3,
+          "next": "expedition_detail"
+        },
+        {
+          "id": "take_note",
+          "text": "vanilla.dialogue.prologue.elder_dawn.node.dawn_choice.options.take_note.text",
+          "think": 0.2,
+          "next": "check_bertram_before_end"
+        }
+      ]
+    },
+    "check_bertram_before_end": {
+      "type": "condition",
+      "conditions": [
+        {
+          "type": "quest",
+          "quest": "vanilla:village/carrots",
+          "state": "unknown"
+        },
+        {
+          "type": "flag",
+          "key": "vanilla:village/bertram_lead",
+          "value": false
+        }
+      ],
+      "then": "lead_check",
+      "else": "finish_dawn"
+    },
+    "expedition_detail": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.expedition_story.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "dawn_choice"
+    },
+    "lead_check": {
+      "type": "condition",
+      "conditions": [
+        {
+          "type": "entities",
+          "entity": {
+            "type": "minecraft:villager",
+            "tag": "village_bertram"
+          },
+          "radius": 96
+        }
+      ],
+      "then": "odo_check",
+      "else": "ensure_bertram"
+    },
+    "ensure_bertram": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "offset": [
+            1,
+            0,
+            1
+          ],
+          "persistent": true,
+          "nbt": {
+            "VillagerData": {
+              "profession": "minecraft:farmer",
+              "type": "minecraft:plains",
+              "level": 2
+            }
+          }
+        }
+      ],
+      "next": "odo_check"
+    },
+    "odo_check": {
+      "type": "condition",
+      "conditions": [
+        {
+          "type": "entities",
+          "entity": {
+            "type": "minecraft:villager",
+            "tag": "village_odo"
+          },
+          "radius": 96
+        }
+      ],
+      "then": "lead_bertram",
+      "else": "ensure_odo"
+    },
+    "ensure_odo": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "spawn_entity",
+          "entity": "minecraft:villager",
+          "offset": [
+            -1,
+            0,
+            1
+          ],
+          "persistent": true,
+          "nbt": {
+            "VillagerData": {
+              "profession": "minecraft:nitwit",
+              "type": "minecraft:plains",
+              "level": 1
+            }
+          }
+        }
+      ],
+      "next": "lead_bertram"
+    },
+    "lead_bertram": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.elder.node.lead_bertram.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "finish_dawn_bertram"
+    },
+    "finish_dawn_bertram": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "give_document",
+          "document": "vanilla:prologue/expedition_note"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/expedition_note_given"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:village/bertram_lead"
+        },
+        {
+          "type": "add_waypoint",
+          "id": "vanilla:village/bertram_lead",
+          "name": "vanilla.waypoint.village.bertram.name",
+          "npc": "vanilla:village/bertram",
+          "marker": "event"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:places/village",
+          "section": "brann"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/elder",
+          "section": "story"
+        }
+      ]
+    },
+    "finish_dawn": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "give_document",
+          "document": "vanilla:prologue/expedition_note"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/expedition_note_given"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:places/village",
+          "section": "brann"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/elder",
+          "section": "story"
+        }
+      ]
+    }
+  }
+}

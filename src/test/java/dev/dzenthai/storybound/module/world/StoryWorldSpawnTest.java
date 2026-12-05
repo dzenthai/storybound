@@ -1,6 +1,7 @@
 package dev.dzenthai.storybound.module.world;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -80,6 +81,20 @@ class StoryWorldSpawnTest {
         assertEquals(180.0f, Math.abs(StoryWorldSpawn.yawToward(0, 0, 0, -300)), 1e-4f, "north = +-180 deg");
         assertEquals(-90.0f, StoryWorldSpawn.yawToward(0, 0, 300, 0), 1e-4f, "east = -90 deg");
         assertEquals(90.0f, StoryWorldSpawn.yawToward(0, 0, -300, 0), 1e-4f, "west = +90 deg");
+    }
+
+    @Test
+    void theVanillaStorysDistanceKeepsEveryCandidateWithin150To200Blocks() {
+        for (StoryWorldSpawn.Offset offset : StoryWorldSpawn.candidateOffsets(175, 1.0)) {
+            double dist = Math.hypot(offset.dx(), offset.dz());
+            assertTrue(dist >= 149.5 && dist <= 200.5, "candidate at " + dist + " blocks");
+        }
+        assertTrue(StoryWorldSpawn.withinBand(175, 150.0));
+        assertTrue(StoryWorldSpawn.withinBand(175, 200.0));
+        assertFalse(StoryWorldSpawn.withinBand(175, 149.0), "a chunk's spawn spot drifting inside the band is refused");
+        assertFalse(StoryWorldSpawn.withinBand(175, 201.0));
+        assertTrue(StoryWorldSpawn.withinBand(40, 24.0), "a short distance keeps 16 blocks either way");
+        assertTrue(StoryWorldSpawn.withinBand(0, 60.0), "distance 0: around the structure itself");
     }
 
     @Test

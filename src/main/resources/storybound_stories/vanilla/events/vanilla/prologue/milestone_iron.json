@@ -1,0 +1,14 @@
+{
+  "trigger": {
+    "type": "advancement_earned",
+    "advancement": "minecraft:story/smelt_iron"
+  },
+  "actions": [
+    {
+      "type": "start_dialogue",
+      "dialogue": "vanilla:prologue/whisper_iron"
+    }
+  ],
+  "once": "player"
+}
+

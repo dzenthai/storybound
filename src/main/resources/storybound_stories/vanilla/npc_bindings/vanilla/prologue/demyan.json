@@ -1,0 +1,30 @@
+{
+  "one": true,
+  "display_name": "vanilla.npc_binding.prologue.demyan.display_name",
+  "show_name": true,
+  "entity": {
+    "type": "minecraft:villager",
+    "baby": false,
+    "in_village": true
+  },
+  "invulnerable": true,
+  "interact": true,
+  "override_interact": true,
+  "when_attacked": {
+    "reaction": "ignore",
+    "dialogue": "vanilla:prologue/demyan_hurt"
+  },
+  "dialogues": [
+    {
+      "dialogue": "vanilla:prologue/demyan",
+      "priority": 10
+    }
+  ],
+  "chatter": {
+    "phrases": "vanilla:prologue/villager_peace",
+    "conditions": {
+      "type": "chance",
+      "value": 0
+    }
+  }
+}

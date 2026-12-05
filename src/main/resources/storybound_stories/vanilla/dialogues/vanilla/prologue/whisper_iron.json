@@ -1,0 +1,17 @@
+{
+  "presentation": "hud",
+  "camera": "off",
+  "broadcast": false,
+  "npc_stops": false,
+  "start": "line",
+  "nodes": {
+    "line": {
+      "type": "line",
+      "speaker": "player",
+      "text": "vanilla.dialogue.prologue.whisper_iron.node.line.text",
+      "duration": 4.2,
+      "next": "@end"
+    }
+  }
+}
+

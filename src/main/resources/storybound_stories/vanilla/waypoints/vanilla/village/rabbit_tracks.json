@@ -1,0 +1,15 @@
+{
+  "name": "vanilla.waypoint.village.rabbit_tracks.name",
+  "target": {
+    "nearest": {
+      "type": "minecraft:rabbit",
+      "tag": "bertram_rabbit"
+    },
+    "range": 96
+  },
+  "color": "#FF7A1A",
+  "trace": {
+    "from": "observed"
+  },
+  "marker": "scent"
+}

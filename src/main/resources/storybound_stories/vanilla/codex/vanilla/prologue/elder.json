@@ -1,0 +1,34 @@
+{
+  "category": "characters",
+  "entity": "minecraft:villager",
+  "title": "vanilla.codex.prologue.elder.title",
+  "show_kills": false,
+  "sections": [
+    {
+      "id": "base",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    },
+    {
+      "id": "story",
+      "title": "vanilla.codex.prologue.elder.story",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    },
+    {
+      "id": "secret",
+      "title": "vanilla.codex.prologue.elder.secret",
+      "unlock": {
+        "on": [
+          "manual"
+        ]
+      }
+    }
+  ]
+}

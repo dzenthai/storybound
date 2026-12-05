@@ -1,0 +1,727 @@
+{
+  "title": {
+    "literal": "Overview"
+  },
+  "nodes": [
+    {
+      "type": "phrases",
+      "id": "vanilla:prologue/villager_uneasy",
+      "x": 1200,
+      "y": 600
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:village/odo_hit",
+      "x": 144,
+      "y": 96
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:prologue/villager_farewell",
+      "x": 1200,
+      "y": 888
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:village/bertram_fenced",
+      "x": 144,
+      "y": 672
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:prologue/villager_hit",
+      "x": 144,
+      "y": 528
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:prologue/villager_cautious",
+      "x": 1200,
+      "y": 696
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:village/bertram_culled",
+      "x": 24,
+      "y": -72
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:village/bertram_hit",
+      "x": 144,
+      "y": 888
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:village/bertram_grumble",
+      "x": 144,
+      "y": 816
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/combat_mid",
+      "x": 600,
+      "y": 984
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/elder_dawn",
+      "x": 960,
+      "y": 600
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/elder_hurt",
+      "x": 264,
+      "y": 96
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/brann_companion",
+      "x": 240,
+      "y": 600
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/brann_verdict",
+      "x": 720,
+      "y": 408
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_stone",
+      "x": 360,
+      "y": 1296
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/brann_thanks",
+      "x": 720,
+      "y": 792
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/elder",
+      "x": 1200,
+      "y": 312
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_home_village",
+      "x": 720,
+      "y": 600
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/brann_walk_self",
+      "x": 600,
+      "y": 600
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_wood",
+      "x": 480,
+      "y": 120
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/brann_rescue",
+      "x": 360,
+      "y": 312
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/demyan_hurt",
+      "x": 264,
+      "y": 816
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_after_brann",
+      "x": 480,
+      "y": 408
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_village",
+      "x": 600,
+      "y": 504
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_enderman",
+      "x": 720,
+      "y": 1296
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/brann_hurt",
+      "x": 264,
+      "y": 1104
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_sunset",
+      "x": 480,
+      "y": 1296
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/brann_walk_village",
+      "x": 480,
+      "y": 600
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/combat_last",
+      "x": 840,
+      "y": 984
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_iron",
+      "x": 600,
+      "y": 1296
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/combat_start",
+      "x": 720,
+      "y": 888
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_verdict",
+      "x": 600,
+      "y": 408
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/elder_feast",
+      "x": 840,
+      "y": 600
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:village/bertram",
+      "x": 264,
+      "y": 1464
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/wandering_trader",
+      "x": 1200,
+      "y": 504
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_arrival",
+      "x": 600,
+      "y": 24
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:village/odo",
+      "x": 264,
+      "y": 1680
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_workbench",
+      "x": 600,
+      "y": 120
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/demyan",
+      "x": 1200,
+      "y": 408
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/whisper_diamond",
+      "x": 840,
+      "y": 1296
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:prologue/dawn_breaks",
+      "x": 600,
+      "y": 1080
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:prologue/stage_night_raid",
+      "x": 480,
+      "y": 888
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:prologue/stage_feast",
+      "x": 480,
+      "y": 792
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:prologue/prepare_feast_toast",
+      "x": 600,
+      "y": 720
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:prologue/release_feast",
+      "x": 720,
+      "y": 720
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:prologue/free_brann",
+      "x": 720,
+      "y": 216
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:prologue/stage_brann_ambush",
+      "x": 480,
+      "y": 216
+    },
+    {
+      "type": "scene",
+      "id": "vanilla:prologue/brann_farewell",
+      "x": 840,
+      "y": 408
+    },
+    {
+      "type": "scene",
+      "id": "vanilla:prologue/feast_celebration",
+      "x": 600,
+      "y": 792
+    },
+    {
+      "type": "scene",
+      "id": "vanilla:prologue/village_arrival",
+      "x": 480,
+      "y": 504
+    },
+    {
+      "type": "scene",
+      "id": "vanilla:prologue/brann_ambush",
+      "x": 600,
+      "y": 216
+    },
+    {
+      "type": "scene",
+      "id": "vanilla:prologue/brann_saved",
+      "x": 840,
+      "y": 216
+    },
+    {
+      "type": "scene",
+      "id": "vanilla:prologue/arrival",
+      "x": 480,
+      "y": 24
+    },
+    {
+      "type": "scene",
+      "id": "vanilla:prologue/dawn_victory",
+      "x": 480,
+      "y": 1080
+    },
+    {
+      "type": "scene",
+      "id": "vanilla:prologue/epilogue",
+      "x": 720,
+      "y": 1080
+    },
+    {
+      "type": "scene",
+      "id": "vanilla:prologue/raid_ambush",
+      "x": 600,
+      "y": 888
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:village/rabbit_tracks",
+      "x": 864,
+      "y": 96
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:village/carrot_beds",
+      "x": 864,
+      "y": 24
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:village/odo",
+      "x": 864,
+      "y": 168
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:village/rabbits",
+      "x": 864,
+      "y": 240
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:village/place_rabbits",
+      "x": 1032,
+      "y": 216
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:village/shoo_rabbit",
+      "x": 1032,
+      "y": 288
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:prologue/night_raiders",
+      "x": 144,
+      "y": 216
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:village/bertram",
+      "x": 144,
+      "y": -60
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:prologue/bell",
+      "x": -72,
+      "y": 120
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:prologue/demyan",
+      "x": 24,
+      "y": 216
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:prologue/ambush_raiders",
+      "x": 144,
+      "y": 24
+    },
+    {
+      "type": "codex",
+      "id": "vanilla:village/bertram",
+      "x": 972,
+      "y": 144
+    },
+    {
+      "type": "codex",
+      "id": "vanilla:village/odo",
+      "x": 972,
+      "y": 72
+    },
+    {
+      "type": "codex",
+      "id": "vanilla:prologue/pillager",
+      "x": 972,
+      "y": 216
+    },
+    {
+      "type": "npc_binding",
+      "id": "vanilla:village/bertram",
+      "x": 888,
+      "y": 504
+    },
+    {
+      "type": "npc_binding",
+      "id": "vanilla:prologue/wandering_trader",
+      "x": 1608,
+      "y": 504
+    },
+    {
+      "type": "npc_binding",
+      "id": "vanilla:prologue/elder",
+      "x": 1176,
+      "y": 312
+    },
+    {
+      "type": "npc_binding",
+      "id": "vanilla:village/odo",
+      "x": 1176,
+      "y": 216
+    },
+    {
+      "type": "npc_binding",
+      "id": "vanilla:prologue/brann",
+      "x": 312,
+      "y": 120
+    },
+    {
+      "type": "npc_binding",
+      "id": "vanilla:prologue/villagers",
+      "x": 1176,
+      "y": 504
+    },
+    {
+      "type": "npc_binding",
+      "id": "vanilla:prologue/demyan",
+      "x": 600,
+      "y": 24
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:prologue/brann_ambush",
+      "x": 1608,
+      "y": 600
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:prologue/villager_peace",
+      "x": 1320,
+      "y": 120
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:prologue/brann_hit",
+      "x": 1608,
+      "y": 696
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:prologue/brann_reunited",
+      "x": 1752,
+      "y": 24
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:prologue/brann_waiting",
+      "x": 1752,
+      "y": 120
+    },
+    {
+      "type": "phrases",
+      "id": "vanilla:prologue/brann_walking",
+      "x": 1752,
+      "y": 216
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/raiders_ambush",
+      "x": 456,
+      "y": 24
+    },
+    {
+      "type": "dialogue",
+      "id": "vanilla:prologue/raiders_night",
+      "x": 1032,
+      "y": 24
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:prologue/repair_brann",
+      "x": 456,
+      "y": 216
+    },
+    {
+      "type": "vanilla_script",
+      "id": "vanilla:prologue/brann_departs",
+      "x": 456,
+      "y": 120
+    },
+    {
+      "type": "document",
+      "id": "vanilla:prologue/expedition_note",
+      "x": 1320,
+      "y": 216
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:village/carrots",
+      "x": 1032,
+      "y": 120
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/road_home",
+      "x": 456,
+      "y": 504
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/iron_heart",
+      "x": 168,
+      "y": 24
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/village_voices",
+      "x": 456,
+      "y": 408
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/alone_to_village",
+      "x": 456,
+      "y": 312
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/feast_and_raid",
+      "x": 600,
+      "y": 312
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/first_steps",
+      "x": 24,
+      "y": 24
+    },
+    {
+      "type": "quest",
+      "id": "vanilla:prologue/open_road",
+      "x": 456,
+      "y": 600
+    },
+    {
+      "type": "boss",
+      "id": "vanilla:prologue/hagen",
+      "x": 744,
+      "y": 312
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:prologue/elder",
+      "x": 888,
+      "y": 696
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:prologue/village",
+      "x": 600,
+      "y": 120
+    },
+    {
+      "type": "waypoint",
+      "id": "vanilla:prologue/brann",
+      "x": 888,
+      "y": 600
+    },
+    {
+      "type": "codex",
+      "id": "vanilla:prologue/elder",
+      "x": 1320,
+      "y": 24
+    },
+    {
+      "type": "codex",
+      "id": "vanilla:prologue/brann",
+      "x": 888,
+      "y": 24
+    },
+    {
+      "type": "codex",
+      "id": "vanilla:places/village",
+      "x": 1320,
+      "y": 312
+    },
+    {
+      "type": "codex",
+      "id": "vanilla:prologue/demyan",
+      "x": 888,
+      "y": 120
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/night_raid_last",
+      "x": 888,
+      "y": 312
+    },
+    {
+      "type": "event",
+      "id": "vanilla:village/rabbits_gone",
+      "x": 1176,
+      "y": 24
+    },
+    {
+      "type": "event",
+      "id": "vanilla:village/rabbits_gone_early",
+      "x": 1176,
+      "y": 120
+    },
+    {
+      "type": "event",
+      "id": "vanilla:village/shoo_rabbit",
+      "x": 1176,
+      "y": 216
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/milestone_iron",
+      "x": 1608,
+      "y": 216
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/milestone_diamond",
+      "x": 1608,
+      "y": 24
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/milestone_sunset",
+      "x": 1608,
+      "y": 408
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/raiders_ambush_talk",
+      "x": 312,
+      "y": 24
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/night_raid_mid",
+      "x": 888,
+      "y": 408
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/milestone_enderman",
+      "x": 1608,
+      "y": 120
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/observe_elder",
+      "x": 1176,
+      "y": 408
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/observe_demyan",
+      "x": 744,
+      "y": 120
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/milestone_stone",
+      "x": 1608,
+      "y": 312
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/observe_brann",
+      "x": 744,
+      "y": 24
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/raiders_night_talk",
+      "x": 888,
+      "y": 216
+    },
+    {
+      "type": "event",
+      "id": "vanilla:prologue/village_arrived",
+      "x": 600,
+      "y": 216
+    }
+  ]
+}

@@ -1,0 +1,374 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "music": "storybound:music_village",
+  "start": "check_home",
+  "participants": {
+    "npc": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "check_home": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_home",
+        "value": true
+      },
+      "then": "check_convinced_post",
+      "else": "check_free"
+    },
+    "check_convinced_post": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/demyan_convinced",
+        "value": true
+      },
+      "then": "post_warm",
+      "else": "check_lied_post"
+    },
+    "post_warm": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.post_warm.text",
+      "sound": "minecraft:entity.villager.yes",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "@end"
+    },
+    "post_grudge": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.post_grudge.text",
+      "sound": "minecraft:entity.villager.ambient",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "@end"
+    },
+    "check_free": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_free",
+        "value": true
+      },
+      "then": "post_free",
+      "else": "check_refused"
+    },
+    "check_refused": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_refused",
+        "value": true
+      },
+      "then": "post_refused",
+      "else": "check_investigate"
+    },
+    "post_refused": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.post_refused.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "@end"
+    },
+    "post_free": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.post_free.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "@end"
+    },
+    "check_investigate": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:prologue/village_voices",
+        "stage": "investigate_village"
+      },
+      "then": "check_spoke_demyan",
+      "else": "check_done_before"
+    },
+    "check_spoke_demyan": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/spoke_demyan",
+        "value": true
+      },
+      "then": "already_spoke",
+      "else": "greet_rough"
+    },
+    "already_spoke": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.already_spoke.text",
+      "shot": "two_shot",
+      "next": "@end"
+    },
+    "greet_rough": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.greet_rough.text",
+      "sound": "minecraft:entity.villager.no",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "demyan_open"
+    },
+    "demyan_open": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "ask_brann",
+          "text": "vanilla.dialogue.prologue.demyan.node.demyan_open.options.ask_brann.text",
+          "think": 0.3,
+          "next": "demyan_angry_1"
+        }
+      ]
+    },
+    "demyan_angry_1": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.demyan_angry_1.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "demyan_angry_2"
+    },
+    "demyan_angry_2": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.demyan_angry_2.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "press_choice"
+    },
+    "persuade_choice": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "kids_truth",
+          "text": "vanilla.dialogue.prologue.demyan.node.persuade_choice.options.kids_truth.text",
+          "conditions": {
+            "type": "flag",
+            "key": "vanilla:prologue/learned_kids",
+            "value": true
+          },
+          "think": 0.4,
+          "next": "demyan_soften_kids"
+        },
+        {
+          "id": "defend_brann",
+          "text": "vanilla.dialogue.prologue.demyan.node.persuade_choice.options.defend_brann.text",
+          "think": 0.5,
+          "next": "demyan_soften_1"
+        },
+        {
+          "id": "practical_push",
+          "text": "vanilla.dialogue.prologue.demyan.node.persuade_choice.options.practical_push.text",
+          "think": 0.35,
+          "actions": [
+            {
+              "type": "add_var",
+              "key": "vanilla:rep/prologue/demyan",
+              "amount": 10
+            }
+          ],
+          "next": "demyan_grudge"
+        },
+        {
+          "id": "agree_fear",
+          "text": "vanilla.dialogue.prologue.demyan.node.persuade_choice.options.agree_fear.text",
+          "think": 0.35,
+          "actions": [
+            {
+              "type": "add_var",
+              "key": "vanilla:rep/prologue/demyan",
+              "amount": -10
+            }
+          ],
+          "next": "demyan_bitter"
+        }
+      ]
+    },
+    "demyan_soften_1": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.demyan_soften_1.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "demyan_soften_2"
+    },
+    "demyan_soften_2": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.demyan_soften_2.text",
+      "sound": "minecraft:entity.villager.yes",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "mark_convinced"
+    },
+    "mark_convinced": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/prologue/demyan",
+          "amount": 20
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/demyan_convinced"
+        },
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/spoke_demyan"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/demyan",
+          "section": "story"
+        }
+      ]
+    },
+    "demyan_grudge": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.demyan_grudge.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "mark_spoke_only"
+    },
+    "demyan_bitter": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.demyan_bitter.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "mark_spoke_only"
+    },
+    "mark_spoke_only": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/spoke_demyan"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/demyan",
+          "section": "story"
+        }
+      ]
+    },
+    "check_done_before": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/spoke_demyan",
+        "value": true
+      },
+      "then": "already_spoke",
+      "else": "early_rough"
+    },
+    "early_rough": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.early_rough.text",
+      "sound": "minecraft:entity.villager.ambient",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "@end"
+    },
+    "press_choice": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "press_night",
+          "text": "vanilla.dialogue.prologue.demyan.node.press_choice.options.press_night.text",
+          "think": 0.4,
+          "next": "night_truth_1"
+        },
+        {
+          "id": "straight",
+          "text": "vanilla.dialogue.prologue.demyan.node.press_choice.options.straight.text",
+          "think": 0.3,
+          "next": "persuade_choice"
+        }
+      ]
+    },
+    "night_truth_1": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.night_truth_1.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "night_truth_2"
+    },
+    "night_truth_2": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.night_truth_2.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "night_truth_3"
+    },
+    "night_truth_3": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.night_truth_3.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "mark_learned"
+    },
+    "mark_learned": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:prologue/learned_kids"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/brann",
+          "section": "truth"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:prologue/elder",
+          "section": "secret"
+        }
+      ],
+      "next": "persuade_choice"
+    },
+    "demyan_soften_kids": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.demyan_soften_kids.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "mark_convinced"
+    },
+    "check_lied_post": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:prologue/brann_lied",
+        "value": true
+      },
+      "then": "post_lied",
+      "else": "post_grudge"
+    },
+    "post_lied": {
+      "type": "line",
+      "speaker": "npc",
+      "text": "vanilla.dialogue.prologue.demyan.node.post_lied.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "@end"
+    }
+  }
+}

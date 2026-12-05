@@ -31,6 +31,19 @@ Install the mod on the server and on every client.
 3. Write your own files in the story folder and run `/reload`. If something is wrong, `/storybound debug validate`
    lists the problems. They are also written to the log and to `logs/storybound-validation.txt`.
 
+## The story that comes with the mod
+
+Storybound comes with a story of its own for vanilla Minecraft. When you create a world, the Game tab has
+**Story: Yes / No** under "Allow Commands" (Yes by default). With Yes, the world plays the mod's story, and the
+player starts 150–200 blocks from a village. If there is no village nearby, or it is all water around it, the player
+starts where Minecraft puts them. You can turn the story on or off later with
+`/gamerule storyboundStory true|false`; the starting point only changes for a new world. Worlds made before, and
+dedicated servers, start with it off.
+
+When a world with the story starts, the story is copied into your story folder (`config/storybound/vanilla/`), so you
+can open it in the editor and change it; the world plays your copy. A copy already there is never replaced. In a
+world without the story, the stories list has **⬇ Install**, or run `/storybound story install vanilla`.
+
 ## Trying a scenario
 
 A new story folder is empty, so nothing happens in the game until you write something. To see how a feature works, an
@@ -126,6 +139,7 @@ marks as you type. The in-game editor builds its forms from the same schemas.
 | `namespace` | The namespace the editor gives new nodes. It is `storybound` until you set it. |
 | `difficulty` | How quests show their difficulty. See [Quests](quests.md#difficulty). |
 | `track_given_quests` | Pins every new quest to the HUD when the player gets it, unless five quests are pinned already. On unless set to `false`. See [Quests](quests.md#pinned-quests). |
+| `spawn` | Where a new world's player starts: `{ "structure": "#minecraft:village", "distance": 175 }` puts them `distance` blocks from the nearest such structure, give or take a seventh of it (150–200 here), on dry land, facing it. `search_radius` (chunks, 100 by default) is how far to look. Without one, or with no structure found, the player starts where Minecraft puts them. Only a new world, only the main story's or the first loaded story's. |
 
 In the editor, the languages and the namespace are on the top bar. The other settings are under ⚙ Settings next to
 them.

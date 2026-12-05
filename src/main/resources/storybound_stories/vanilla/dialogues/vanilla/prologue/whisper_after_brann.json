@@ -1,0 +1,24 @@
+{
+  "presentation": "hud",
+  "camera": "off",
+  "broadcast": false,
+  "npc_stops": false,
+  "start": "line_1",
+  "nodes": {
+    "line_1": {
+      "type": "line",
+      "speaker": "player",
+      "text": "vanilla.dialogue.prologue.whisper_after_brann.node.line_1.text",
+      "duration": 4.2,
+      "next": "line_2"
+    },
+    "line_2": {
+      "type": "line",
+      "speaker": "player",
+      "text": "vanilla.dialogue.prologue.whisper_after_brann.node.line_2.text",
+      "duration": 4.2,
+      "next": "@end"
+    }
+  }
+}
+

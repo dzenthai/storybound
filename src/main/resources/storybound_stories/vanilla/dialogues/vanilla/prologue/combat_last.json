@@ -1,0 +1,27 @@
+{
+  "presentation": "hud",
+  "camera": "off",
+  "broadcast": false,
+  "npc_stops": false,
+  "combat": {
+    "mode": "continue"
+  },
+  "participants": {
+    "brann": {
+      "type": "virtual",
+      "name": "vanilla.npc_binding.prologue.brann.display_name"
+    }
+  },
+  "start": "brann_finish",
+  "nodes": {
+    "brann_finish": {
+      "type": "line",
+      "speaker": "brann",
+      "text": "vanilla.dialogue.prologue.combat_last.node.brann_finish.text",
+      "sound": "minecraft:entity.iron_golem.step",
+      "duration": 3.5,
+      "next": "@end"
+    }
+  }
+}
+

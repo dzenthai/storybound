@@ -1,0 +1,28 @@
+{
+  "category": "monsters",
+  "entity": "minecraft:pillager",
+  "title": "vanilla.codex.prologue.pillager.title",
+  "sections": [
+    {
+      "id": "base",
+      "unlock": {
+        "on": [
+          "seen",
+          "killed",
+          "manual"
+        ]
+      }
+    },
+    {
+      "id": "tactics",
+      "title": "vanilla.codex.prologue.pillager.tactics",
+      "unlock": {
+        "on": [
+          "killed"
+        ],
+        "count": 3
+      }
+    }
+  ]
+}
+

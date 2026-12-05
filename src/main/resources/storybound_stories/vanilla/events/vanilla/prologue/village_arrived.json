@@ -1,0 +1,44 @@
+{
+  "trigger": {
+    "type": "poi_entered",
+    "poi": "#minecraft:village",
+    "radius": 28
+  },
+  "conditions": [
+    {
+      "type": "any",
+      "conditions": [
+        {
+          "type": "quest",
+          "quest": "vanilla:prologue/village_voices",
+          "stage": "investigate_village"
+        },
+        {
+          "type": "quest",
+          "quest": "vanilla:prologue/alone_to_village",
+          "stage": "meet_elder"
+        }
+      ]
+    },
+    {
+      "type": "location",
+      "structure": "#minecraft:village"
+    },
+    {
+      "type": "entities",
+      "entity": {
+        "type": "minecraft:villager",
+        "baby": false,
+        "in_village": true
+      },
+      "radius": 24
+    }
+  ],
+  "actions": [
+    {
+      "type": "play_scene",
+      "scene": "vanilla:prologue/village_arrival"
+    }
+  ],
+  "once": "player"
+}

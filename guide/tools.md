@@ -95,7 +95,8 @@ Until you open your first quest, a line at the bottom of the map says how it wor
 ### Stories
 
 The stories list shows every story in the story folder. You can create a story, rename it, turn it on or off, and
-delete it. A deleted story is moved to `config/storybound/.deleted/`, so nothing is lost.
+delete it. A deleted story is moved to `config/storybound/.deleted/`, so nothing is lost. The story that comes with
+the mod shows as **⬇ Install** until it is in your story folder; its switch is the world's `storyboundStory` game rule.
 
 ### The library and problems
 
@@ -188,6 +189,7 @@ All commands need permission level 2, except `party`.
 /storybound debug trace on [players] | off | status
 /storybound debug [player] | off
 /storybound debug scenario <name> | clear
+/storybound story install <id> [replace]
 /storybound debug dump <player>
 /storybound debug export
 /storybound debug lang extract [language] | preview [language]

@@ -1,0 +1,10 @@
+{
+  "title": "vanilla.script.prologue.free_brann.title",
+  "description": "Clears combat debuffs from Brann once the ambush pillagers are defeated and turns him toward the player",
+  "lines": [
+    "effect clear @e[tag=prologue_brann,limit=1]",
+    "execute at @e[tag=prologue_brann,limit=1] run particle minecraft:smoke ~ ~1.4 ~ 0.6 0.6 0.6 0.02 12",
+    "execute as @e[tag=prologue_brann,limit=1] at @s run tp @s ~ ~ ~ facing entity @p eyes"
+  ]
+}
+

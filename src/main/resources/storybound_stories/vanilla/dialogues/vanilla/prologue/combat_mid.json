@@ -1,0 +1,34 @@
+{
+  "presentation": "hud",
+  "camera": "off",
+  "broadcast": false,
+  "npc_stops": false,
+  "combat": {
+    "mode": "continue"
+  },
+  "participants": {
+    "brann": {
+      "type": "virtual",
+      "name": "vanilla.npc_binding.prologue.brann.display_name"
+    }
+  },
+  "start": "brann_tip",
+  "nodes": {
+    "brann_tip": {
+      "type": "line",
+      "speaker": "brann",
+      "text": "vanilla.dialogue.prologue.combat_mid.node.brann_tip.text",
+      "sound": "minecraft:entity.iron_golem.attack",
+      "duration": 4.0,
+      "next": "player_reply"
+    },
+    "player_reply": {
+      "type": "line",
+      "speaker": "player",
+      "text": "vanilla.dialogue.prologue.combat_mid.node.player_reply.text",
+      "duration": 3.0,
+      "next": "@end"
+    }
+  }
+}
+

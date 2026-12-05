@@ -1,0 +1,17 @@
+{
+  "presentation": "hud",
+  "camera": "off",
+  "broadcast": false,
+  "npc_stops": false,
+  "start": "line",
+  "nodes": {
+    "line": {
+      "type": "line",
+      "speaker": "player",
+      "text": "vanilla.dialogue.prologue.whisper_enderman.node.line.text",
+      "duration": 4.5,
+      "next": "@end"
+    }
+  }
+}
+

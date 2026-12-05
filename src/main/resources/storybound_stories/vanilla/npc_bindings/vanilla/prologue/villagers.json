@@ -1,0 +1,110 @@
+{
+  "entity": {
+    "type": "minecraft:villager",
+    "baby": false,
+    "in_village": true
+  },
+  "names": [
+    "vanilla.npc_binding.prologue.villagers.name.ada",
+    "vanilla.npc_binding.prologue.villagers.name.alice",
+    "vanilla.npc_binding.prologue.villagers.name.arthur",
+    "vanilla.npc_binding.prologue.villagers.name.astrid",
+    "vanilla.npc_binding.prologue.villagers.name.cedric",
+    "vanilla.npc_binding.prologue.villagers.name.clara",
+    "vanilla.npc_binding.prologue.villagers.name.conrad",
+    "vanilla.npc_binding.prologue.villagers.name.edmund",
+    "vanilla.npc_binding.prologue.villagers.name.elena",
+    "vanilla.npc_binding.prologue.villagers.name.emil",
+    "vanilla.npc_binding.prologue.villagers.name.emma",
+    "vanilla.npc_binding.prologue.villagers.name.eva",
+    "vanilla.npc_binding.prologue.villagers.name.felix",
+    "vanilla.npc_binding.prologue.villagers.name.freya",
+    "vanilla.npc_binding.prologue.villagers.name.gideon",
+    "vanilla.npc_binding.prologue.villagers.name.greta",
+    "vanilla.npc_binding.prologue.villagers.name.hannah",
+    "vanilla.npc_binding.prologue.villagers.name.helena",
+    "vanilla.npc_binding.prologue.villagers.name.henrik",
+    "vanilla.npc_binding.prologue.villagers.name.hugo",
+    "vanilla.npc_binding.prologue.villagers.name.ingrid",
+    "vanilla.npc_binding.prologue.villagers.name.iris",
+    "vanilla.npc_binding.prologue.villagers.name.johanna",
+    "vanilla.npc_binding.prologue.villagers.name.jonas",
+    "vanilla.npc_binding.prologue.villagers.name.kasper",
+    "vanilla.npc_binding.prologue.villagers.name.lena",
+    "vanilla.npc_binding.prologue.villagers.name.lukas",
+    "vanilla.npc_binding.prologue.villagers.name.marta",
+    "vanilla.npc_binding.prologue.villagers.name.martin",
+    "vanilla.npc_binding.prologue.villagers.name.nora",
+    "vanilla.npc_binding.prologue.villagers.name.oliver",
+    "vanilla.npc_binding.prologue.villagers.name.oskar",
+    "vanilla.npc_binding.prologue.villagers.name.peter",
+    "vanilla.npc_binding.prologue.villagers.name.roland",
+    "vanilla.npc_binding.prologue.villagers.name.rosa",
+    "vanilla.npc_binding.prologue.villagers.name.simon",
+    "vanilla.npc_binding.prologue.villagers.name.sofia",
+    "vanilla.npc_binding.prologue.villagers.name.tessa",
+    "vanilla.npc_binding.prologue.villagers.name.thomas",
+    "vanilla.npc_binding.prologue.villagers.name.willem"
+  ],
+  "override_interact": false,
+  "chatter": {
+    "min_interval": 16,
+    "max_interval": 32,
+    "radius": 12,
+    "variants": [
+      {
+        "phrases": "vanilla:prologue/villager_peace",
+        "priority": 20,
+        "conditions": [
+          {
+            "type": "flag",
+            "key": "vanilla:prologue/brann_home",
+            "value": true
+          },
+          {
+            "type": "flag",
+            "key": "vanilla:prologue/demyan_convinced",
+            "value": true
+          }
+        ]
+      },
+      {
+        "phrases": "vanilla:prologue/villager_cautious",
+        "priority": 15,
+        "conditions": {
+          "type": "flag",
+          "key": "vanilla:prologue/brann_home",
+          "value": true
+        }
+      },
+      {
+        "phrases": "vanilla:prologue/villager_farewell",
+        "priority": 10,
+        "conditions": {
+          "type": "any",
+          "conditions": [
+            {
+              "type": "flag",
+              "key": "vanilla:prologue/brann_free",
+              "value": true
+            },
+            {
+              "type": "flag",
+              "key": "vanilla:prologue/brann_refused",
+              "value": true
+            }
+          ]
+        }
+      },
+      {
+        "phrases": "vanilla:prologue/villager_uneasy",
+        "priority": 1
+      }
+    ]
+  },
+  "when_attacked": {
+    "reaction": "flee",
+    "phrases": "vanilla:prologue/villager_hit",
+    "by_mobs": true
+  }
+}

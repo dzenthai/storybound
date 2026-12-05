@@ -1,0 +1,605 @@
+{
+  "presentation": "screen",
+  "camera": "auto",
+  "start": "route_prologue",
+  "participants": {
+    "bertram": {
+      "type": "bound"
+    }
+  },
+  "nodes": {
+    "route_prologue": {
+      "type": "condition",
+      "conditions": {
+        "type": "any",
+        "conditions": [
+          {
+            "type": "quest",
+            "quest": "vanilla:prologue/feast_and_raid",
+            "state": "completed"
+          },
+          {
+            "type": "quest",
+            "quest": "vanilla:prologue/alone_to_village",
+            "state": "completed"
+          },
+          {
+            "type": "flag",
+            "key": "vanilla:prologue/brann_free",
+            "value": true
+          }
+        ]
+      },
+      "then": "route_done",
+      "else": "busy"
+    },
+    "busy": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.busy.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "trade_hub"
+    },
+    "route_done": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:village/carrots",
+        "state": "completed"
+      },
+      "then": "done_check",
+      "else": "route_report"
+    },
+    "done_check": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:village/beds_fenced",
+        "value": true
+      },
+      "then": "done_fenced",
+      "else": "done_culled"
+    },
+    "done_fenced": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.done_fenced.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "trade_hub"
+    },
+    "done_culled": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.done_culled.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "trade_hub"
+    },
+    "route_report": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:village/carrots",
+        "stage": "report_cull"
+      },
+      "then": "report_cull",
+      "else": "route_cull"
+    },
+    "report_cull": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.report_cull.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "finish_cull"
+    },
+    "finish_cull": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:village/carrots_done"
+        },
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/village/bertram",
+          "amount": 10
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:village/bertram",
+          "section": "story"
+        }
+      ]
+    },
+    "route_cull": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:village/carrots",
+        "stage": "cull"
+      },
+      "then": "cull_wait",
+      "else": "route_decide"
+    },
+    "cull_wait": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.cull_wait.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "@end"
+    },
+    "route_decide": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:village/carrots",
+        "stage": "decide"
+      },
+      "then": "decide_open",
+      "else": "route_looking"
+    },
+    "route_looking": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:village/carrots",
+        "stage": "follow_tracks"
+      },
+      "then": "check_vanished",
+      "else": "route_look_beds"
+    },
+    "route_look_beds": {
+      "type": "condition",
+      "conditions": {
+        "type": "quest",
+        "quest": "vanilla:village/carrots",
+        "stage": "look_beds"
+      },
+      "then": "looking",
+      "else": "route_lead"
+    },
+    "looking": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.looking.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "@end"
+    },
+    "open": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.open.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "open_blame"
+    },
+    "open_blame": {
+      "type": "condition",
+      "conditions": {
+        "type": "entities",
+        "entity": {
+          "type": "minecraft:villager",
+          "tag": "village_odo"
+        },
+        "radius": 96
+      },
+      "then": "blame_odo",
+      "else": "blame_boys"
+    },
+    "blame_odo": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.blame_odo.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "open_choice"
+    },
+    "blame_boys": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.blame_boys.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "open_choice"
+    },
+    "open_choice": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "help",
+          "text": "vanilla.dialogue.village.bertram.node.open_choice.options.help.text",
+          "think": 0.3,
+          "next": "help_reply"
+        },
+        {
+          "id": "trade",
+          "text": "vanilla.dialogue.village.bertram.node.open_choice.options.trade.text",
+          "next": "open_trade"
+        },
+        {
+          "id": "leave",
+          "text": "vanilla.dialogue.village.bertram.node.open_choice.options.leave.text",
+          "next": "@end"
+        }
+      ]
+    },
+    "help_reply": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.help_reply.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "start_quest"
+    },
+    "start_quest": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:village/carrots",
+          "state": "active"
+        },
+        {
+          "type": "remove_waypoint",
+          "id": "vanilla:village/bertram_lead"
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:village/bertram",
+          "section": "base"
+        }
+      ]
+    },
+    "decide_open": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "report_odo",
+          "text": "vanilla.dialogue.village.bertram.node.decide_open.options.report_odo.text",
+          "conditions": [
+            {
+              "type": "entities",
+              "entity": {
+                "type": "minecraft:villager",
+                "tag": "village_odo"
+              },
+              "radius": 96
+            }
+          ],
+          "think": 0.3,
+          "next": "decide_react"
+        },
+        {
+          "id": "report",
+          "text": "vanilla.dialogue.village.bertram.node.decide_open.options.report.text",
+          "conditions": [
+            {
+              "type": "not",
+              "condition": {
+                "type": "entities",
+                "entity": {
+                  "type": "minecraft:villager",
+                  "tag": "village_odo"
+                },
+                "radius": 96
+              }
+            }
+          ],
+          "think": 0.3,
+          "next": "decide_react"
+        }
+      ]
+    },
+    "decide_react": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.decide_react.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "odo_check"
+    },
+    "odo_check": {
+      "type": "condition",
+      "conditions": [
+        {
+          "type": "entities",
+          "entity": {
+            "type": "minecraft:villager",
+            "tag": "village_odo"
+          },
+          "radius": 96
+        }
+      ],
+      "then": "odo_choice",
+      "else": "fix_check"
+    },
+    "odo_choice": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "public",
+          "text": "vanilla.dialogue.village.bertram.node.odo_choice.options.public.text",
+          "think": 0.4,
+          "next": "odo_admit"
+        },
+        {
+          "id": "quiet",
+          "text": "vanilla.dialogue.village.bertram.node.odo_choice.options.quiet.text",
+          "think": 0.3,
+          "next": "odo_quiet"
+        }
+      ]
+    },
+    "odo_admit": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.odo_admit.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "odo_mark"
+    },
+    "odo_mark": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:village/odo_cleared"
+        },
+        {
+          "type": "add_waypoint",
+          "id": "vanilla:village/odo_gift",
+          "name": "vanilla.waypoint.village.odo_gift.name",
+          "npc": "vanilla:village/odo",
+          "marker": "event",
+          "color": "#55FF55"
+        },
+        {
+          "type": "show_tip",
+          "text": "vanilla.tip.village.carrots.tell_odo"
+        },
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/village/bertram",
+          "amount": -5
+        },
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/village/odo",
+          "amount": 15
+        }
+      ],
+      "next": "fix_check"
+    },
+    "odo_quiet": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.odo_quiet.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "odo_quiet_mark"
+    },
+    "odo_quiet_mark": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/village/bertram",
+          "amount": 5
+        }
+      ],
+      "next": "fix_check"
+    },
+    "fix_check": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:village/rabbits_culled",
+        "value": true
+      },
+      "then": "already_gone",
+      "else": "fix_choice"
+    },
+    "already_gone": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.already_gone.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "finish_gone"
+    },
+    "finish_gone": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:village/carrots_decided"
+        },
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/village/bertram",
+          "amount": 10
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:village/bertram",
+          "section": "story"
+        },
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:village/carrots",
+          "state": "completed"
+        }
+      ]
+    },
+    "fix_choice": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "cull",
+          "text": "vanilla.dialogue.village.bertram.node.fix_choice.options.cull.text",
+          "think": 0.3,
+          "next": "cull_reply"
+        },
+        {
+          "id": "fence",
+          "text": "vanilla.dialogue.village.bertram.node.fix_choice.options.fence.text",
+          "conditions": [
+            {
+              "type": "has_item",
+              "tag": "minecraft:fences",
+              "count": 6
+            }
+          ],
+          "locked": "show",
+          "locked_text": "vanilla.dialogue.village.bertram.node.fix_choice.options.fence.locked",
+          "think": 0.3,
+          "actions": [
+            {
+              "type": "take_item",
+              "tag": "minecraft:fences",
+              "count": 6
+            },
+            {
+              "type": "set_flag",
+              "key": "vanilla:village/beds_fenced"
+            }
+          ],
+          "next": "fence_reply"
+        }
+      ]
+    },
+    "cull_reply": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.cull_reply.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "cull_mark"
+    },
+    "cull_mark": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:village/carrots_decided"
+        }
+      ]
+    },
+    "fence_reply": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.fence_reply.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "finish_fence"
+    },
+    "finish_fence": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:village/carrots_decided"
+        },
+        {
+          "type": "add_var",
+          "key": "vanilla:rep/village/bertram",
+          "amount": 15
+        },
+        {
+          "type": "unlock_codex",
+          "entry": "vanilla:village/bertram",
+          "section": "story"
+        },
+        {
+          "type": "set_quest_state",
+          "quest": "vanilla:village/carrots",
+          "state": "completed"
+        }
+      ]
+    },
+    "trade_hub": {
+      "type": "choice",
+      "options": [
+        {
+          "id": "trade",
+          "text": "vanilla.dialogue.village.bertram.node.open_choice.options.trade.text",
+          "next": "open_trade"
+        },
+        {
+          "id": "leave",
+          "text": "vanilla.dialogue.village.bertram.node.trade_hub.options.leave.text",
+          "next": "@end"
+        }
+      ]
+    },
+    "open_trade": {
+      "type": "end",
+      "actions": [
+        {
+          "type": "open_trade"
+        }
+      ]
+    },
+    "check_vanished": {
+      "type": "condition",
+      "conditions": [
+        {
+          "type": "entities",
+          "entity": {
+            "tag": "bertram_rabbit"
+          },
+          "radius": 96,
+          "max": 0
+        }
+      ],
+      "then": "rabbits_vanished",
+      "else": "looking"
+    },
+    "rabbits_vanished": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.rabbits_vanished.text",
+      "shot": "close_up",
+      "transition": "ease",
+      "next": "vanished_mark"
+    },
+    "vanished_mark": {
+      "type": "action",
+      "actions": [
+        {
+          "type": "set_flag",
+          "key": "vanilla:village/rabbits_culled"
+        },
+        {
+          "type": "set_quest_stage",
+          "quest": "vanilla:village/carrots",
+          "stage": "decide"
+        }
+      ],
+      "next": "decide_open"
+    },
+    "route_lead": {
+      "type": "condition",
+      "conditions": {
+        "type": "flag",
+        "key": "vanilla:village/bertram_lead",
+        "value": true
+      },
+      "then": "open",
+      "else": "grumble"
+    },
+    "grumble": {
+      "type": "line",
+      "speaker": "bertram",
+      "text": "vanilla.dialogue.village.bertram.node.grumble.text",
+      "shot": "two_shot",
+      "transition": "ease",
+      "next": "trade_hub"
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "presentation": "hud",
+  "camera": "off",
+  "closable": true,
+  "start": "a1",
+  "participants": {
+    "ulrich": {
+      "type": "entity",
+      "entity": {
+        "type": "minecraft:pillager",
+        "tag": "prologue_raider_ulrich"
+      },
+      "radius": 64,
+      "name": "vanilla.name.prologue.raider.ulrich"
+    },
+    "bodo": {
+      "type": "entity",
+      "entity": {
+        "type": "minecraft:pillager",
+        "tag": "prologue_raider_bodo"
+      },
+      "radius": 64,
+      "name": "vanilla.name.prologue.raider.bodo"
+    },
+    "kunz": {
+      "type": "entity",
+      "entity": {
+        "type": "minecraft:pillager",
+        "tag": "prologue_raider_kunz"
+      },
+      "radius": 64,
+      "name": "vanilla.name.prologue.raider.kunz"
+    },
+    "brann": {
+      "type": "entity",
+      "entity": {
+        "type": "minecraft:iron_golem",
+        "tag": "prologue_brann"
+      },
+      "radius": 64
+    }
+  },
+  "nodes": {
+    "a1": {
+      "type": "line",
+      "speaker": "ulrich",
+      "text": "vanilla.dialogue.prologue.raiders_ambush.node.a1.text",
+      "duration": 3.5,
+      "to": "bodo",
+      "next": "a2"
+    },
+    "a2": {
+      "type": "line",
+      "speaker": "bodo",
+      "text": "vanilla.dialogue.prologue.raiders_ambush.node.a2.text",
+      "duration": 3.5,
+      "to": "ulrich",
+      "next": "a3"
+    },
+    "a3": {
+      "type": "line",
+      "speaker": "kunz",
+      "text": "vanilla.dialogue.prologue.raiders_ambush.node.a3.text",
+      "duration": 3.5,
+      "to": "ulrich",
+      "next": "a4"
+    },
+    "a4": {
+      "type": "line",
+      "speaker": "ulrich",
+      "text": "vanilla.dialogue.prologue.raiders_ambush.node.a4.text",
+      "duration": 3.5,
+      "to": "kunz",
+      "next": "a5"
+    },
+    "a5": {
+      "type": "line",
+      "speaker": "brann",
+      "text": "vanilla.dialogue.prologue.raiders_ambush.node.a5.text",
+      "duration": 3.5,
+      "next": "@end"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "track": "storybound:music_ambush",
+  "priority": 20,
+  "conditions": [
+    {
+      "type": "quest",
+      "quest": "vanilla:prologue/iron_heart",
+      "stage": "rescue"
+    },
+    {
+      "type": "entities",
+      "entity": {
+        "type": "minecraft:pillager",
+        "tag": "prologue_ambush_raider"
+      },
+      "radius": 48
+    }
+  ]
+}
+

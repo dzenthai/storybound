@@ -1,0 +1,7 @@
+{
+  "name": "vanilla.waypoint.village.bertram.name",
+  "marker": "point",
+  "target": {
+    "npc": "vanilla:village/bertram"
+  }
+}

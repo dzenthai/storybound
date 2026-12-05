@@ -1,0 +1,8 @@
+{
+  "name": "vanilla.waypoint.prologue.village.name",
+  "marker": "point",
+  "target": {
+    "structure": "#minecraft:village",
+    "search_radius": 64
+  }
+}
