@@ -77,7 +77,14 @@ public final class StoryboundDataEvents {
             return;
         }
         WorldStory.ensureInstalled();
-        net.minecraft.server.MinecraftServer server = event.getServer();
+        reloadDefinitions(event.getServer());
+    }
+
+    /**
+     * Every definition type read again from the server's resources and the story folder, into its store at once, then
+     * the texts and everything built from the definitions: what a {@code /reload} does to them, without the rest.
+     */
+    public static void reloadDefinitions(net.minecraft.server.MinecraftServer server) {
         for (DefinitionType<?> type : DefinitionTypes.all()) {
             loader(type, server.registryAccess()).loadNow(server.getResourceManager());
         }

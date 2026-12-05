@@ -88,10 +88,12 @@ public final class DefinitionLoader<T> extends SimplePreparableReloadListener<De
         ValidationService.recordLoad(type, issues);
     }
 
-    /** Loads the type again from these resources at once, outside a reload (the world's story, once the server is there). */
+    /**
+     * Loads the type again from these resources and puts it in its store at once, outside a reload (the world's story,
+     * once the server is there): the tags are bound by then, and no {@link #reparse} is coming.
+     */
     public void loadNow(ResourceManager resourceManager) {
-        apply(prepare(resourceManager, net.minecraft.util.profiling.InactiveProfiler.INSTANCE), resourceManager,
-                net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
+        store(type, prepare(resourceManager, net.minecraft.util.profiling.InactiveProfiler.INSTANCE), registries);
     }
 
     public static <T> ParseResult<T> parse(DefinitionType<T> type, Map<ResourceLocation, JsonElement> files, DynamicOps<JsonElement> ops) {

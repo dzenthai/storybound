@@ -110,6 +110,32 @@ public final class ScenarioGameTests {
     }
 
     /**
+     * A world with the story, as it starts: the data load came before the server and left the story out, then the
+     * definitions are read again with the rule on, and the story's quest is in the game at once, its events built. With
+     * the rule off, the same reading takes it out.
+     */
+    @GameTest(template = "empty", batch = "world_story_start")
+    public static void aWorldWithTheStoryLoadsItAsItStarts(GameTestHelper helper) {
+        net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
+        boolean before = server.getGameRules().getBoolean(dev.dzenthai.storybound.core.data.WorldStory.rule());
+        ResourceLocation quest = ResourceLocation.fromNamespaceAndPath("vanilla", "prologue/iron_heart");
+        try {
+            dev.dzenthai.storybound.core.data.WorldStory.setQuietly(server, true);
+            dev.dzenthai.storybound.core.data.StoryboundDataEvents.reloadDefinitions(server);
+            helper.assertTrue(dev.dzenthai.storybound.module.quest.QuestRegistries.QUESTS.serverStore().getOrNull(quest) != null,
+                    "the rule on: the prologue's quest is loaded");
+            dev.dzenthai.storybound.core.data.WorldStory.setQuietly(server, false);
+            dev.dzenthai.storybound.core.data.StoryboundDataEvents.reloadDefinitions(server);
+            helper.assertTrue(dev.dzenthai.storybound.module.quest.QuestRegistries.QUESTS.serverStore().getOrNull(quest) == null,
+                    "the rule off: it is gone");
+        } finally {
+            dev.dzenthai.storybound.core.data.WorldStory.setQuietly(server, before);
+            dev.dzenthai.storybound.core.data.StoryboundDataEvents.reloadDefinitions(server);
+        }
+        helper.succeed();
+    }
+
+    /**
      * The vanilla story, from the mod's own files as {@code /storybound story install vanilla} copies them, loaded here
      * alone (its NPCs are every villager): every file loads, and the validator has nothing to say of it.
      */
