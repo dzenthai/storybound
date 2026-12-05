@@ -51,6 +51,8 @@ gives it, what happens at each stage, and what comes after. New quests grow from
 double click on an empty place, or by dragging a quest's port. Everything else is in the library, a workspace of its
 own.
 
+![A chapter map of quests and story events with arrows and badges](images/chapters.png){ loading=lazy }
+
 See [The in-game editor](tools.md#the-in-game-editor).
 
 ## New in 0.2.0

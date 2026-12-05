@@ -37,6 +37,7 @@ public final class ClientQuests {
         version++;
         dev.dzenthai.storybound.client.tip.Tips.questsChanged(quests.values().stream()
                 .anyMatch(progress -> progress.status() == dev.dzenthai.storybound.core.state.QuestStatus.ACTIVE));
+        dev.dzenthai.storybound.client.tip.Tips.stagesChanged(ClientQuests.quests);
         if (ModList.get().isLoaded("jei")) {
             JeiQuests.refresh();
         }

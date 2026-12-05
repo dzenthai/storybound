@@ -15,6 +15,8 @@ import dev.dzenthai.storybound.client.menu.AdventureMenuScreen;
 import dev.dzenthai.storybound.client.menu.MenuTheme;
 import dev.dzenthai.storybound.client.menu.MenuThemes;
 import dev.dzenthai.storybound.client.scene.ClientScene;
+import dev.dzenthai.storybound.core.logic.action.TipStage;
+import dev.dzenthai.storybound.core.state.QuestProgress;
 import dev.dzenthai.storybound.module.dialogue.DialogueDefinition.Presentation;
 import dev.dzenthai.storybound.module.quest.QuestDefinition;
 import dev.dzenthai.storybound.module.quest.QuestHints;
@@ -22,6 +24,7 @@ import dev.dzenthai.storybound.module.quest.QuestRegistries;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.Util;
@@ -85,10 +88,11 @@ public final class Tips {
 
     /**
      * A card: an optional heading (a hint's quest), the words, the key it is about ({@code keyName}, a key mapping's
-     * name), the tab the Adventure Menu's key opens while it is in sight, and the own tip it is, if one.
+     * name), the tab the Adventure Menu's key opens while it is in sight, the own tip it is, if one, and the quest or
+     * stage it belongs to, if one: it goes once that is over.
      */
     record Tip(@Nullable Component heading, Component text, @Nullable String keyName, @Nullable ResourceLocation tab,
-               @Nullable Own own) {}
+               @Nullable Own own, @Nullable TipStage stage) {}
 
     private static final TipQueue<Tip> QUEUE = new TipQueue<>();
     /** The own tips put in line this session: each at most once a session, so a new item does not nag every time. */
@@ -104,13 +108,22 @@ public final class Tips {
 
     // --- What puts cards in line --------------------------------------------------------------------------------------
 
-    /** A tip the story shows ({@code show_tip}). */
-    public static void story(Component text, Optional<String> key) {
+    /** A tip the story shows ({@code show_tip}), belonging to the quest or stage whose start showed it, if any. */
+    public static void story(Component text, Optional<String> key, Optional<TipStage> stage) {
         if (!enabled()) {
             return;
         }
         String keyName = key.orElse(null);
-        QUEUE.offer("story:" + keyName + ":" + text.getString(), new Tip(null, text, keyName, tabOf(keyName), null));
+        QUEUE.offer("story:" + keyName + ":" + text.getString(), new Tip(null, text, keyName, tabOf(keyName), null, stage.orElse(null)));
+    }
+
+    /**
+     * The quests were synced: a card whose quest or stage is over goes, waiting or shown (a stage entered and left while
+     * a dialogue or a scene held the card). Checked on each sync rather than when the card comes, since the sync of the
+     * stage's start and the card may come in either order.
+     */
+    public static void stagesChanged(Map<ResourceLocation, QuestProgress> quests) {
+        QUEUE.removeIf(tip -> tip.stage() != null && !tip.stage().holds(quests.get(tip.stage().quest())));
     }
 
     /** Some quest is active (the quests were synced): the Adventure Menu's tip, until the player has opened it. */
@@ -178,7 +191,7 @@ public final class Tips {
                         }
                         // A hint the full line has no room for may come up the next time it shows.
                         if (seen || QUEUE.offer("hint:" + key, new Tip(definition.title().asComponent(),
-                                list.get(h).text().asComponent(), null, AdventureMenu.QUESTS, null))) {
+                                list.get(h).text().asComponent(), null, AdventureMenu.QUESTS, null, null))) {
                             HINTS_SHOWN.add(key);
                         }
                     }
@@ -196,7 +209,7 @@ public final class Tips {
             learn(own);
             return;
         }
-        if (QUEUE.offer("own:" + own.id, new Tip(null, Component.translatable(own.text), null, own.tab, own))) {
+        if (QUEUE.offer("own:" + own.id, new Tip(null, Component.translatable(own.text), null, own.tab, own, null))) {
             OFFERED.add(own);
         }
     }

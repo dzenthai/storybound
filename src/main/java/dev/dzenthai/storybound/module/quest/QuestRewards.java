@@ -9,6 +9,7 @@ import dev.dzenthai.storybound.core.logic.Actions;
 import dev.dzenthai.storybound.core.logic.LogicCodecs;
 import dev.dzenthai.storybound.core.logic.OnFail;
 import dev.dzenthai.storybound.core.logic.StoryContext;
+import dev.dzenthai.storybound.core.logic.action.TipStage;
 import dev.dzenthai.storybound.core.logic.StoryTrace;
 import dev.dzenthai.storybound.core.notify.Notifications;
 import dev.dzenthai.storybound.core.notify.NotifyKind;
@@ -139,7 +140,7 @@ public final class QuestRewards {
                 // Kept, though there is nothing to show, so a party join does not pay it again (see payCaughtUp).
                 QuestRewardData.receive(player, new QuestRewardData.Received(quest, List.of(), 0));
             }
-            Actions.runAll(rewards.actions(), StoryContext.of(player), origin, OnFail.ABORT);
+            TipStage.outside(() -> Actions.runAll(rewards.actions(), StoryContext.of(player), origin, OnFail.ABORT));
             return;
         }
         List<ItemStack> loot = roll(player, rewards);
@@ -279,7 +280,7 @@ public final class QuestRewards {
         }
         StoryTrace.event(player, "rewards", "source", origin, "items", String.valueOf(given.size()), "xp", String.valueOf(rewards.xp()),
                 "choice", String.valueOf(choice));
-        Actions.runAll(rewards.actions(), StoryContext.of(player), origin, OnFail.ABORT);
+        TipStage.outside(() -> Actions.runAll(rewards.actions(), StoryContext.of(player), origin, OnFail.ABORT));
     }
 
     /** Every stack a claim gives: the items, the one chosen, the loot rolled. */

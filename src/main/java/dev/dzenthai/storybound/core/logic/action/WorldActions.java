@@ -205,7 +205,8 @@ public final class WorldActions {
     /**
      * {@code { "type": "show_tip", "text": "mypack.tip.sneak", "keybind": "key.sneak" }}: a tip card over the hotbar, with
      * the key the player has bound to {@code keybind} (a key mapping's name, Minecraft's or a mod's) beside the words. The
-     * card goes once the player presses that key.
+     * card goes once the player presses that key, and, shown by a quest's or a stage's start, once that is over
+     * ({@link TipStage}).
      */
     public record ShowTip(StoryText text, Optional<String> keybind) implements Action {
         public static final MapCodec<ShowTip> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -221,7 +222,7 @@ public final class WorldActions {
         @Override
         public void run(StoryContext context) {
             ServerPlayer player = context.player();
-            StoryboundNetwork.sendToPlayer(player, new TipPayload(text.resolve(player), keybind));
+            StoryboundNetwork.sendToPlayer(player, new TipPayload(text.resolve(player), keybind, TipStage.current()));
         }
     }
 }

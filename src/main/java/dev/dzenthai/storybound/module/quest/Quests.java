@@ -8,6 +8,7 @@ import dev.dzenthai.storybound.core.logic.Actions;
 import dev.dzenthai.storybound.core.logic.Conditions;
 import dev.dzenthai.storybound.core.logic.OnFail;
 import dev.dzenthai.storybound.core.logic.StoryContext;
+import dev.dzenthai.storybound.core.logic.action.TipStage;
 import dev.dzenthai.storybound.core.logic.StoryTrace;
 import dev.dzenthai.storybound.core.logic.Trigger;
 import dev.dzenthai.storybound.core.logic.action.WorldActions;
@@ -122,9 +123,9 @@ public final class Quests {
         write(player, quest, definition, known, started);
         announce(player, definition, NotifyKind.QUEST_STARTED);
         trackGiven(player, quest, definition);
-        run(definition.onStart(), player, "quest " + quest + " on_start");
+        runStart(definition.onStart(), player, quest, null, "quest " + quest + " on_start");
         definition.firstStage().flatMap(definition::stage)
-                .ifPresent(stage -> run(stage.onEnter(), player, "quest " + quest + " stage " + stage.id() + " on_enter"));
+                .ifPresent(stage -> runStart(stage.onEnter(), player, quest, stage.id(), "quest " + quest + " stage " + stage.id() + " on_enter"));
     }
 
     /**
@@ -260,7 +261,7 @@ public final class Quests {
             StoryTrace.note(player, "quest " + quest, "stage '" + lost + "' no longer exists: moved to the first stage '" + first + "'");
             write(player, quest, definition, current, current.get().movedTo(first));
             announce(player, definition, NotifyKind.QUEST_UPDATED);
-            definition.stage(first).ifPresent(stage -> run(stage.onEnter(), player, "quest " + quest + " stage " + first + " on_enter"));
+            definition.stage(first).ifPresent(stage -> runStart(stage.onEnter(), player, quest, first, "quest " + quest + " stage " + first + " on_enter"));
         });
     }
 
@@ -286,7 +287,7 @@ public final class Quests {
         }
         write(player, quest, definition, current, current.get().withStage(stageId));
         announce(player, definition, NotifyKind.QUEST_UPDATED);
-        run(stage.onEnter(), player, "quest " + quest + " stage " + stageId + " on_enter");
+        runStart(stage.onEnter(), player, quest, stageId, "quest " + quest + " stage " + stageId + " on_enter");
         return true;
     }
 
@@ -762,9 +763,17 @@ public final class Quests {
         return players;
     }
 
+    /** The quest's end: belonging to no stage, even when a stage's start ended it ({@link TipStage#outside}). */
     private static void run(List<Action> actions, ServerPlayer player, String origin) {
         if (!actions.isEmpty()) {
-            Actions.runAll(actions, StoryContext.of(player), origin, OnFail.ABORT);
+            TipStage.outside(() -> Actions.runAll(actions, StoryContext.of(player), origin, OnFail.ABORT));
+        }
+    }
+
+    /** The start of the quest ({@code stage} null) or of its stage: a tip shown by it goes once that is over ({@link TipStage}). */
+    private static void runStart(List<Action> actions, ServerPlayer player, ResourceLocation quest, @Nullable String stage, String origin) {
+        if (!actions.isEmpty()) {
+            TipStage.during(quest, stage, () -> Actions.runAll(actions, StoryContext.of(player), origin, OnFail.ABORT));
         }
     }
 }

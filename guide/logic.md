@@ -272,6 +272,12 @@ inventory is open, and comes after it. A talk in subtitles does not hold it: the
 over the subtitles until the talk ends. Up to three wait, and the same tip is never in line twice. To show a tip only
 once, give its story event `"once": "player"`. Players can turn tips off with `hud.tips` in their client settings.
 
+A tip in a quest's `on_start` belongs to the quest, and one in a stage's `on_enter` belongs to that stage. When the
+stage is over (the quest moves on, is done or fails), its tip goes: from the line if it was still waiting, fading out if
+it was on the screen. So "talk to the elder when you're ready" never shows after the player has already done it, even
+when the stage ended at once while a dialogue window or a scene held the card. A tip from a `schedule`, a story event
+or a dialogue belongs to nothing and stays until its time is up.
+
 Storybound shows a few tips of its own. The first times a player gets a quest, a journal entry, a Codex entry or a page
 about a boss, a card says which key opens it. Once they have opened that tab, or seen the card three times, it doesn't
 come back. While such a card is on the screen, the Adventure Menu's key opens the tab the card is about. Quest hints

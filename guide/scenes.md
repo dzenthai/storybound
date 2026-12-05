@@ -14,10 +14,11 @@ Try `/storybound debug scenario scene` to see one.
 
 ## In the editor
 
-Create a scene from the **+** menu, or from a quest, a story event or a dialogue: its menu has **+ Scene**, which
-creates the scene and makes that node play it (when the quest starts, among the event's actions, at the end of the
-talk). A scene is not on the map: find it in the 📚 library, on the Scenes shelf. Right-click it there for **+ Quest after the scene** and **+ Talk after
-the scene**: they add a quest or a dialogue that its end starts.
+Create a scene with **+ New** on the library's Scenes shelf, or from a quest, a story event or a dialogue: its menu
+has **+ Scene**, which creates the scene and makes that node play it (when the quest starts, among the event's
+actions, at the end of the talk). A scene is not on the map: find it in the 📚 library, on the Scenes shelf, where a
+double click opens its 3D editor. Right-click it there for **+ Quest after the scene** and **+ Talk after the scene**:
+they add a quest or a dialogue that its end starts.
 
 In a dialogue, **Scene in the talk** adds a scene node: the talk pauses, the scene plays, and the talk goes on at the
 node's next one.
