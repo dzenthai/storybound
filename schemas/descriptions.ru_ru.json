@@ -494,5 +494,9 @@
   "Prevents mobs from spawning (or replaces them) until nearby players pass the unlock conditions.": "Запрещает спавн мобов (или заменяет их), пока игроки рядом не выполнят условия разблокировки.",
   "Restricts entering a dimension, biome, or structure until the unlock conditions pass.": "Ограничивает вход в измерение, биом или постройку, пока не выполнены условия разблокировки.",
   "Adds, replaces, or removes any items in chests, loot tables, or mob drops.": "Добавляет, заменяет или удаляет предметы в сундуках, таблицах добычи и дропе с мобов.",
-  "World rules: their 'once' loot marks.": "Мировые правила: отметки «once» у модификаторов добычи."
+  "World rules: their 'once' loot marks.": "Мировые правила: отметки «once» у модификаторов добычи.",
+  "Places a newly created Overworld's spawn point at a chosen distance from the nearest matching structure (e.g. 300 blocks from #minecraft:village) so the story starts nearby without long travel. Only runs on fresh world creation.": "Ставит точку спавна нового Верхнего мира на заданном расстоянии от ближайшей подходящей структуры (например, в 300 блоках от #minecraft:village), чтобы сюжет начинался без долгой беготни. Работает только при создании нового мира.",
+  "A structure id or #tag to spawn near (e.g. #minecraft:village).": "ID или #тег структуры, рядом с которой ставить спавн мира (например, #minecraft:village).",
+  "Target horizontal distance in blocks from the structure to the world spawn (0 to 2000; default 300).": "Желаемое расстояние по горизонтали в блоках от структуры до спавна мира (от 0 до 2000; по умолчанию 300).",
+  "Structure search radius in chunks around the initial climate anchor (8 to 200; default 100).": "Радиус поиска структуры в чанках от начальной точки мира (от 8 до 200; по умолчанию 100)."
 }

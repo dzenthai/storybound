@@ -64,6 +64,7 @@ public final class WorldRuleEvents {
         gameBus.addListener(WorldRuleEvents::onPlayerChangeGameMode);
         gameBus.addListener(WorldRuleEvents::onServerStopped);
         gameBus.addListener(WorldRuleEvents::onServerTick);
+        gameBus.addListener(StoryWorldSpawn::onCreateSpawnPosition);
 
         // Item locks
         gameBus.addListener(EventPriority.HIGH, WorldRuleEvents::onRightClickItem);

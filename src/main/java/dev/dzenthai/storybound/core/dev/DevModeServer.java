@@ -154,7 +154,7 @@ public final class DevModeServer {
     }
 
     /** What keeps the settings from being written, or null: an unknown key, a yes/no that is not one, a scale that does not load. */
-    static @Nullable String optionsProblem(JsonObject options) {
+    public static @Nullable String optionsProblem(JsonObject options) {
         for (String key : options.keySet()) {
             if (!ProjectSettings.OPTIONS.contains(key)) {
                 return "unknown setting " + key;
@@ -175,6 +175,20 @@ public final class DevModeServer {
                 dev.dzenthai.storybound.module.quest.DifficultyScale.parse(difficulty.getAsJsonObject());
             } catch (RuntimeException e) {
                 return "the difficulty scale does not load (every level needs an id, a colour is #RRGGBB): " + e.getMessage();
+            }
+        }
+        JsonElement spawn = options.get("spawn");
+        if (spawn != null) {
+            if (!spawn.isJsonObject()) {
+                return "spawn is not an object";
+            }
+            JsonObject spawnObj = spawn.getAsJsonObject();
+            if (!spawnObj.isEmpty()) {
+                try {
+                    dev.dzenthai.storybound.module.world.StoryWorldSpawn.parse(spawnObj);
+                } catch (IllegalArgumentException e) {
+                    return e.getMessage();
+                }
             }
         }
         return null;

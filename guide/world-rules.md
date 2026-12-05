@@ -90,6 +90,8 @@ bosses, or a mob the story spawned itself with `spawn_entity`, so a lock on pill
 | `damage` | `0` | In `hazard` mode, damage every second while inside (2 is one heart). |
 | `message` | a default line | Shown over the hotbar when the player is stopped or warned. |
 
+![A village behind a place lock: the player walks up the road and is pushed back with the rule's message](images/features/locked-structure.webp){ loading=lazy }
+
 ## Loot
 
 A loot rule changes what chests, loot tables and mobs give:

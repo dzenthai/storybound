@@ -292,7 +292,7 @@ matches any number of that value, and `true` and `false` match 1 and 0.
 
 ### NPCs for every mob of a kind
 
-![Every villager is an NPC with a name and chatter of its own](images/npcs.webp)
+![Every villager in the hall is an NPC with chatter of its own over its head](images/npcs.webp)
 
 A binding with a tag or a uuid is an NPC you place by hand. A binding without one turns every matching mob into an
 NPC, for example every villager in a village. Three settings help with that:

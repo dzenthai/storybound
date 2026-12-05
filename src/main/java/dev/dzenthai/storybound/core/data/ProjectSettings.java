@@ -37,7 +37,7 @@ public record ProjectSettings(String sourceLanguage, List<String> languages, Str
      * The story's preferences the dev mode's settings window edits, beside the languages and the namespace, which the
      * top bar edits: the difficulty scale, tracking a quest when given.
      */
-    public static final List<String> OPTIONS = List.of("difficulty", "track_given_quests");
+    public static final List<String> OPTIONS = List.of("difficulty", "track_given_quests", "spawn");
 
     public static ProjectSettings load(Path root) {
         return load(root, problem -> {});
@@ -104,7 +104,11 @@ public record ProjectSettings(String sourceLanguage, List<String> languages, Str
         OPTIONS.forEach(json::remove);
         OPTIONS.forEach(key -> {
             if (options.has(key)) {
-                json.add(key, options.get(key));
+                JsonElement val = options.get(key);
+                if (key.equals("spawn") && val.isJsonObject() && val.getAsJsonObject().isEmpty()) {
+                    return;
+                }
+                json.add(key, val);
             }
         });
         Files.createDirectories(file.getParent());

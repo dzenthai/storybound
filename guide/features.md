@@ -12,7 +12,7 @@ as soon as they press it. The story shows its own with `show_tip`; Storybound's 
 the Codex or the boss pages the first times there is something new; a tracked quest's hints come up as cards too. A
 card waits for a dialogue window or a scene to end, and stands above subtitles rather than waiting for them.
 
-![A tip card over the hotbar that goes when the player sneaks, then a quest hint with the quest's title](images/features/tips.webp){ loading=lazy }
+![A tip card over the hotbar: the sneak key and what sneaking is for](images/tips.png){ loading=lazy }
 
 See [Tips](logic.md#tips).
 
@@ -40,7 +40,7 @@ See [Places and photos](documents-codex.md#places-and-photos).
 The world follows the story: a sword that can't be used before the smith's quest, creepers that don't come before the
 walls stand, a Nether that stays shut until the portal quest, a letter waiting in a shipwreck's chest.
 
-![A locked item that can't be used until the quest is done](images/features/locked-item.webp){ loading=lazy }
+![A locked diamond sword: the player drops it and can't pick it up again, and its tooltip says why](images/features/locked-item.webp){ loading=lazy }
 
 See [World rules](world-rules.md).
 
@@ -50,8 +50,6 @@ The editor's map shows quests the way a quest book does, and a quest's page tell
 gives it, what happens at each stage, and what comes after. New quests grow from the map: from a quest's page, by a
 double click on an empty place, or by dragging a quest's port. Everything else is in the library, a workspace of its
 own.
-
-![A new quest grows from the map by dragging a quest's port onto an empty place](images/features/quest-map.webp){ loading=lazy }
 
 See [The in-game editor](tools.md#the-in-game-editor).
 
@@ -148,7 +146,7 @@ See [Quests](quests.md) and [Documents, Codex and bosses](documents-codex.md).
 
 Any mob can become an NPC, with a name, a dialogue and lines it says when players come near.
 
-![Villagers with names and lines of their own](images/npcs.webp){ loading=lazy }
+![Villagers in a hall, each with chatter of its own over its head](images/npcs.webp){ loading=lazy }
 
 See [Dialogues and NPCs](dialogues.md).
 

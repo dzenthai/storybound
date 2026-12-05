@@ -665,6 +665,11 @@ abstract class FormInputs extends FormPickers {
             // A "one" NPC comes back unless it says otherwise.
             byDefault = true;
         }
+        if (path.isEmpty() && name.equals("photo") && host.node() != null
+                && host.node().type().equals(ClientDevStore.TYPE_CODEX) && host.root().has("place")) {
+            // Place entries default to allowing player Codex photos.
+            byDefault = true;
+        }
         boolean current = value != null && value.isJsonPrimitive() ? value.getAsBoolean() : byDefault;
         Component shown = value == null ? DevUi.text(layered ? "form.from_below" : "form.unset", DevUi.yesNo(byDefault)) : Component.literal(DevUi.yesNo(current));
         int rowTop = rowY(LABEL_H + CONTROL_H) + LABEL_H;
