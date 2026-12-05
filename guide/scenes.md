@@ -28,6 +28,8 @@ waypoint), and below it the NPC, the structure or the waypoint from the story's 
 way. **The shot is** switches a shot between a camera flight and a talk; **What happens** picks the kind of a thing
 during the shot. What you switch away from is kept until the form closes, so switching back brings it back.
 
+![The 3D editor playing a scene: the camera flies out of the village hall and over the village to the title](images/features/cutscene-flight.webp){ loading=lazy }
+
 The scene's inspector has quick controls to wire **Before & after** (**+ Before…** picks or creates the story event,
 dialogue, quest or scene that plays this scene; **+ After…** picks or creates the quest, dialogue, scene, command script
 or document that follows its end — any link can be removed with **✕** in **Links** below) and two preview buttons:
