@@ -101,9 +101,9 @@ public final class DefinitionLoader<T> extends SimplePreparableReloadListener<De
         List<ValidationIssue> issues = new ArrayList<>();
         files.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
-                .forEach(file -> type.codec().parse(ops, file.getValue())
-                        .ifSuccess(value -> definitions.put(file.getKey(), value))
-                        .ifError(error -> issues.add(ValidationIssue.error(type.id(), file.getKey(), error.message()))));
+                .forEach(file -> type.codec().parse(ops, file.getValue()).get()
+                        .ifLeft(value -> definitions.put(file.getKey(), value))
+                        .ifRight(error -> issues.add(ValidationIssue.error(type.id(), file.getKey(), error.message()))));
         return new ParseResult<>(definitions, issues);
     }
 

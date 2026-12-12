@@ -9,11 +9,13 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import dev.dzenthai.storybound.platform.PlatformRegistries;
+import dev.dzenthai.storybound.platform.SavedDataFactory;
 
 /** The {@code world} scope: {@code data/storybound_world.dat} in the overworld. */
 public final class WorldStoryData extends SavedData {
     private static final String NAME = "storybound_world";
-    private static final Factory<WorldStoryData> FACTORY = new Factory<>(() -> new WorldStoryData(new StoryContainer()), WorldStoryData::load, null);
+    private static final SavedDataFactory<WorldStoryData> FACTORY = new SavedDataFactory<>(() -> new WorldStoryData(new StoryContainer()), WorldStoryData::load);
 
     private final StoryContainer container;
 
@@ -23,7 +25,7 @@ public final class WorldStoryData extends SavedData {
     }
 
     public static WorldStoryData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return FACTORY.get(server.overworld(), NAME);
     }
 
     public StoryContainer container() {
@@ -39,7 +41,8 @@ public final class WorldStoryData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
+        HolderLookup.Provider registries = PlatformRegistries.access();
         StoryContainer.CODEC.encodeStart(RegistryOps.create(NbtOps.INSTANCE, registries), container)
                 .resultOrPartial(error -> Storybound.LOGGER.error("Storybound: failed to save world story state: {}", error))
                 .ifPresent(values -> tag.put("values", values));

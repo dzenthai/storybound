@@ -3,7 +3,7 @@ package dev.dzenthai.storybound.module.scene;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.core.data.DefinitionType;
 import dev.dzenthai.storybound.core.data.DefinitionTypes;
-import net.neoforged.bus.api.IEventBus;
+import net.minecraftforge.eventbus.api.IEventBus;
 
 public final class SceneRegistries {
     /** Server only: a client gets a scene as it plays, its places worked out for that player. */

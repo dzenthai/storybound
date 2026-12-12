@@ -20,9 +20,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.TickEvent;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.PlatformRegistries;
+import dev.dzenthai.storybound.platform.SavedDataFactory;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Actions waiting to run ({@code wait}, {@code schedule}), in SavedData {@code storybound_scheduled} of the overworld,
@@ -32,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ScheduledActions extends SavedData {
     private static final String NAME = "storybound_scheduled";
-    private static final Factory<ScheduledActions> FACTORY = new Factory<>(() -> new ScheduledActions(List.of()), ScheduledActions::load, null);
+    private static final SavedDataFactory<ScheduledActions> FACTORY = new SavedDataFactory<>(() -> new ScheduledActions(List.of()), ScheduledActions::load);
 
     /**
      * @param due     overworld game time when it runs
@@ -41,7 +44,7 @@ public final class ScheduledActions extends SavedData {
     record Task(UUID player, Optional<UUID> entity, String actions, String origin, OnFail onFail, long due) {
         static final Codec<Task> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 UUIDUtil.CODEC.fieldOf("player").forGetter(Task::player),
-                UUIDUtil.CODEC.optionalFieldOf("entity").forGetter(Task::entity),
+                Codecs.optionalFieldOf(UUIDUtil.CODEC, "entity").forGetter(Task::entity),
                 Codec.STRING.fieldOf("actions").forGetter(Task::actions),
                 Codec.STRING.fieldOf("origin").forGetter(Task::origin),
                 OnFail.CODEC.fieldOf("on_fail").forGetter(Task::onFail),
@@ -60,7 +63,7 @@ public final class ScheduledActions extends SavedData {
     }
 
     static ScheduledActions get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return FACTORY.get(server.overworld(), NAME);
     }
 
     /** Runs the actions for the context's player that many ticks of game time from now. */
@@ -88,7 +91,10 @@ public final class ScheduledActions extends SavedData {
         return (int) get(server).tasks.stream().filter(task -> task.player().equals(player)).count();
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         MinecraftServer server = event.getServer();
         ScheduledActions data = get(server);
         if (data.tasks.isEmpty()) {
@@ -121,7 +127,7 @@ public final class ScheduledActions extends SavedData {
         List<Action> actions;
         try {
             actions = LogicCodecs.ACTIONS.parse(RegistryOps.create(JsonOps.INSTANCE, server.registryAccess()), JsonParser.parseString(task.actions()))
-                    .getOrThrow();
+                    .getOrThrow(false, Codecs.THROW);
         } catch (RuntimeException e) {
             // A type or id removed since (a /reload, a mod gone): the task cannot run any more.
             Storybound.LOGGER.error("Storybound: {} for {} can no longer run: {}", origin, player.getGameProfile().getName(), e.getMessage());
@@ -149,7 +155,8 @@ public final class ScheduledActions extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
+        HolderLookup.Provider registries = PlatformRegistries.access();
         Task.CODEC.listOf().encodeStart(RegistryOps.create(NbtOps.INSTANCE, registries), tasks)
                 .resultOrPartial(error -> Storybound.LOGGER.error("Storybound: failed to save scheduled actions: {}", error))
                 .ifPresent(list -> tag.put("tasks", list));

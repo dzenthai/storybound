@@ -21,18 +21,18 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
+import dev.dzenthai.storybound.platform.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /** The Journal tab: read documents, notes and the signed books kept, grouped by category. */
 public class JournalView extends ListDetailView<JournalView.Entry> {
-    private static final ResourceLocation VIGNETTE = ResourceLocation.fromNamespaceAndPath(
+    private static final ResourceLocation VIGNETTE = new ResourceLocation(
             "storybound", "textures/gui/journal/traveler_corner.png");
     private Button readButton;
     /** A kept signed book out of the Journal. */
     private Button removeButton;
     /** The category of the signed books kept: "Your books". */
-    private static final ResourceLocation PLAYER_BOOKS = ResourceLocation.fromNamespaceAndPath("storybound", "player_books");
+    private static final ResourceLocation PLAYER_BOOKS = new ResourceLocation("storybound", "player_books");
 
     /** The corner drawing's size in the book's pixels, and where its bottom-right corner sits on the right page. */
     private static final int VIGNETTE_SIZE = 128;

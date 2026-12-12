@@ -76,7 +76,7 @@ public final class StoryTrace {
     }
 
     public static Path file(MinecraftServer server) {
-        return server.getServerDirectory().resolve("logs").resolve("storybound-trace.log");
+        return server.getServerDirectory().toPath().resolve("logs").resolve("storybound-trace.log");
     }
 
     /**
@@ -143,7 +143,7 @@ public final class StoryTrace {
             return;
         }
         JsonObject line = line(context, "trigger", source);
-        line.addProperty("type", String.valueOf(LogicRegistries.TRIGGER_TYPES.getKey(type)));
+        line.addProperty("type", String.valueOf(LogicRegistries.TRIGGER_TYPES.get().getKey(type)));
         emit(context.player(), line);
     }
 
@@ -177,7 +177,7 @@ public final class StoryTrace {
         }
         JsonObject line = line(context, "action", source);
         line.addProperty("index", index);
-        line.addProperty("type", String.valueOf(LogicRegistries.ACTION_TYPES.getKey(action.type())));
+        line.addProperty("type", String.valueOf(LogicRegistries.ACTION_TYPES.get().getKey(action.type())));
         line.add("action", json(LogicCodecs.ACTION, action));
         line.addProperty("result", result);
         if (message != null) {

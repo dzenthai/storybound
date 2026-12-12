@@ -26,10 +26,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RenderHighlightEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -155,7 +155,7 @@ public final class DialogueCamera {
             drift();
             CameraAccessor accessor = (CameraAccessor) camera;
             accessor.storybound$setDetached(true);
-            accessor.storybound$setRotation(pose.yaw() + FLOATING.yaw(), pose.pitch() + FLOATING.pitch(), 0f);
+            accessor.storybound$setRotation(pose.yaw() + FLOATING.yaw(), pose.pitch() + FLOATING.pitch());
             accessor.storybound$setPosition(pose.pos());
         } catch (RuntimeException | LinkageError e) {
             fail(e);
@@ -233,8 +233,8 @@ public final class DialogueCamera {
      * The HUD hides while a shot frames the talk, but for the standing with the NPC talked to, which is shown for the
      * very talk.
      */
-    public static void onRenderGuiLayer(RenderGuiLayerEvent.Pre event) {
-        if (isFraming() && !event.getName().equals(REPUTATION_LAYER) && !event.getName().equals(FADE_LAYER)) {
+    public static void onRenderGuiLayer(RenderGuiOverlayEvent.Pre event) {
+        if (isFraming() && !event.getOverlay().id().equals(REPUTATION_LAYER) && !event.getOverlay().id().equals(FADE_LAYER)) {
             event.setCanceled(true);
         }
     }
@@ -452,7 +452,7 @@ public final class DialogueCamera {
     }
 
     private static CameraShots.Obstacles obstacles(ClientLevel level) {
-        return (from, to) -> level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getLocation();
+        return (from, to) -> level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null)).getLocation();
     }
 
     /** The pose on screen now, part way through an {@code ease} transition. */

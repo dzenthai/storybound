@@ -115,7 +115,7 @@ class DevEditsTest {
     void variantsAreToldApartByTheirFields() {
         Schemas.Node target = Schemas.properties(Schemas.definition(ClientDevStore.TYPE_WAYPOINT)).get("target");
         assertEquals(2, Schemas.variantOf(target, json("{ \"structure\": \"#minecraft:village\" }")));
-        JsonObject point = Schemas.skeleton(Schemas.variants(target).getFirst());
+        JsonObject point = Schemas.skeleton(Schemas.variants(target).get(0));
         assertEquals("[0,64,0]", point.get("pos").toString(), "a new point starts at sea level");
     }
 
@@ -302,7 +302,7 @@ class DevEditsTest {
 
     @Test
     void aQuestATalkAndAnEventRunAScriptOfCommands() {
-        NodeKey script = new NodeKey(ClientDevStore.TYPE_VANILLA_SCRIPT, ResourceLocation.parse("mypack:camp"));
+        NodeKey script = new NodeKey(ClientDevStore.TYPE_VANILLA_SCRIPT, new ResourceLocation("mypack:camp"));
         String run = "{\"type\":\"run_script\",\"script\":\"mypack:camp\"}";
 
         JsonObject quest = new JsonObject();
@@ -315,10 +315,10 @@ class DevEditsTest {
         assertEquals("[" + run + "]", DialogueGraph.node(talk, "script_camp").getAsJsonArray("actions").toString(), "a talk at its end");
 
         JsonObject event = json("{ \"trigger\": { \"type\": \"login\" }, \"actions\": [] }");
-        assertTrue(StoryEdits.link(event, new NodeKey(ClientDevStore.TYPE_EVENT, ResourceLocation.parse("mypack:dawn")), script));
+        assertTrue(StoryEdits.link(event, new NodeKey(ClientDevStore.TYPE_EVENT, new ResourceLocation("mypack:dawn")), script));
         assertEquals("[" + run + "]", event.get("actions").toString(), "a story event with its actions");
 
-        assertFalse(StoryEdits.link(new JsonObject(), new NodeKey(ClientDevStore.TYPE_NPC, ResourceLocation.parse("mypack:smith")), script),
+        assertFalse(StoryEdits.link(new JsonObject(), new NodeKey(ClientDevStore.TYPE_NPC, new ResourceLocation("mypack:smith")), script),
                 "an NPC has no such link");
         for (JsonObject from : List.of(quest, talk, event)) {
             assertTrue(StoryEdits.refersTo(from, script));
@@ -336,9 +336,9 @@ class DevEditsTest {
 
     @Test
     void readyMadeLinesForSchedulesAndRelationships() {
-        ClientDevStore.setSnapshot(Map.of(ClientDevStore.TYPE_FLAG, Map.of(ResourceLocation.parse("mypack:rep/elder"), "{ \"type\": \"int\" }",
-                ResourceLocation.parse("mypack:gold"), "{ \"type\": \"int\" }")), List.of(), "en_us", List.of("en_us"));
-        assertEquals(List.of(ResourceLocation.parse("mypack:rep/elder")), FormView.relationshipScales(), "only rep/ flags are scales");
+        ClientDevStore.setSnapshot(Map.of(ClientDevStore.TYPE_FLAG, Map.of(new ResourceLocation("mypack:rep/elder"), "{ \"type\": \"int\" }",
+                new ResourceLocation("mypack:gold"), "{ \"type\": \"int\" }")), List.of(), "en_us", List.of("en_us"));
+        assertEquals(List.of(new ResourceLocation("mypack:rep/elder")), FormView.relationshipScales(), "only rep/ flags are scales");
         List<String> actions = FormView.quick(Schemas.Logic.ACTION).stream().map(line -> line.element().toString()).toList();
         assertEquals(List.of("{\"type\":\"add_var\",\"key\":\"mypack:rep/elder\",\"amount\":10}", "{\"type\":\"add_var\",\"key\":\"mypack:rep/elder\",\"amount\":-10}"), actions);
         List<String> conditions = FormView.quick(Schemas.Logic.CONDITION).stream().map(line -> line.element().toString()).toList();
@@ -361,8 +361,8 @@ class DevEditsTest {
                   { "path": "storybound/mypack/village.js", "actions": ["mypack:burn_village", "mypack:ring_bell"], "conditions": ["mypack:is_night"],
                     "listeners": [], "ids": [], "leads_to": [ { "type": "quest", "id": "storybound:hunt" } ] } ] }
                 """);
-        ResourceLocation bell = ResourceLocation.parse("mypack:ring_bell");
-        assertEquals(Set.of(block, bell, ResourceLocation.parse("mypack:is_night")), ClientDevStore.byType(ClientDevStore.TYPE_SCRIPT).keySet(),
+        ResourceLocation bell = new ResourceLocation("mypack:ring_bell");
+        assertEquals(Set.of(block, bell, new ResourceLocation("mypack:is_night")), ClientDevStore.byType(ClientDevStore.TYPE_SCRIPT).keySet(),
                 "a handler a block stands for is not shown twice; the others are");
         assertTrue(ClientDevStore.isDerivedScript(bell) && !ClientDevStore.isDerivedScript(block));
         assertEquals("storybound/mypack/village.js", ClientDevStore.scriptFile(bell));
@@ -379,7 +379,7 @@ class DevEditsTest {
         ResourceLocation block = Storybound.id("burn_block");
         // The story whose handlers these are: a story shows blocks for its own handlers.
         ClientDevStore.setNamespace("mypack");
-        ResourceLocation bell = ResourceLocation.parse("mypack:ring_bell");
+        ResourceLocation bell = new ResourceLocation("mypack:ring_bell");
         ClientDevStore.setSnapshot(Map.of(ClientDevStore.TYPE_SCRIPT, Map.of(
                 block, "{ \"hook\": \"mypack:burn_village\", \"hidden\": true }",
                 bell, "{ \"file\": \"storybound/mypack/village.js\", \"hidden\": true }")), List.of(), "en_us", List.of("en_us"));
@@ -619,21 +619,21 @@ class DevEditsTest {
     @Test
     void newNodesAskTheirOneQuestionInsteadOfAStandIn() {
         NodeTemplates.Place nowhere = new NodeTemplates.Place(null, "minecraft:overworld");
-        JsonObject npc = NodeTemplates.create(NodeTemplates.Template.NPC, 1, nowhere, (key, args) -> key).getFirst().json();
-        JsonObject boss = NodeTemplates.create(NodeTemplates.Template.BOSS, 1, nowhere, (key, args) -> key).getFirst().json();
+        JsonObject npc = NodeTemplates.create(NodeTemplates.Template.NPC, 1, nowhere, (key, args) -> key).get(0).json();
+        JsonObject boss = NodeTemplates.create(NodeTemplates.Template.BOSS, 1, nowhere, (key, args) -> key).get(0).json();
         assertTrue(!npc.getAsJsonObject("entity").has("type") && !boss.has("entity"), "no villager or wolf to forget: who it is is asked");
         assertEquals("{\"tag\":\"npc_1\"}", npc.get("entity").toString(), "an NPC's tag is its name (November 6, 2026)");
         assertEquals(NodeTemplates.Ask.ENTITY, NodeTemplates.ask(NodeTemplates.Template.NPC));
         assertEquals(NodeTemplates.Ask.ENTITY, NodeTemplates.ask(NodeTemplates.Template.BOSS));
 
-        NodeTemplates.Created codex = NodeTemplates.create(NodeTemplates.Template.CODEX, 2, nowhere, (key, args) -> key).getFirst();
+        NodeTemplates.Created codex = NodeTemplates.create(NodeTemplates.Template.CODEX, 2, nowhere, (key, args) -> key).get(0);
         assertEquals(ClientDevStore.TYPE_CODEX, codex.key().type());
         JsonObject section = codex.json().getAsJsonArray("sections").get(0).getAsJsonObject();
         assertEquals("base", section.get("id").getAsString());
         assertEquals("[\"manual\"]", section.getAsJsonObject("unlock").get("on").toString(), "opens by an action until a creature or place is picked");
         assertEquals(NodeTemplates.Ask.NONE, NodeTemplates.ask(NodeTemplates.Template.CODEX), "a Codex entry can be a creature, a place, or lore");
 
-        NodeTemplates.Created event = NodeTemplates.create(NodeTemplates.Template.EVENT, 2, nowhere, (key, args) -> key).getFirst();
+        NodeTemplates.Created event = NodeTemplates.create(NodeTemplates.Template.EVENT, 2, nowhere, (key, args) -> key).get(0);
         assertEquals(ClientDevStore.TYPE_EVENT, event.key().type());
         assertTrue(!event.json().has("trigger") && event.json().getAsJsonArray("actions").isEmpty(), "its trigger is asked");
         assertEquals(NodeTemplates.Ask.TRIGGER, NodeTemplates.ask(NodeTemplates.Template.EVENT));

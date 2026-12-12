@@ -20,34 +20,35 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
+import dev.dzenthai.storybound.platform.Codecs;
 
 final class WorldRuleCodecTest {
     @Test
     void entryRefParsesIdsTagsAndRejectsInvalid() {
-        EntryRef item = EntryRef.parse("minecraft:diamond_sword").getOrThrow();
+        EntryRef item = EntryRef.parse("minecraft:diamond_sword").getOrThrow(false, Codecs.THROW);
         assertFalse(item.tag());
         assertEquals("minecraft:diamond_sword", item.toString());
 
-        EntryRef tag = EntryRef.parse("#minecraft:swords").getOrThrow();
+        EntryRef tag = EntryRef.parse("#minecraft:swords").getOrThrow(false, Codecs.THROW);
         assertTrue(tag.tag());
         assertEquals("#minecraft:swords", tag.toString());
 
-        assertTrue(EntryRef.parse("NOT VALID!").isError());
+        assertTrue(EntryRef.parse("NOT VALID!").error().isPresent());
     }
 
     @Test
     void entryRefListSupportsSingleOrMixedArrayAndRoundTrips() {
         List<EntryRef> single = WorldRuleDefinition.ENTRY_REFS.parse(JsonOps.INSTANCE,
-                JsonParser.parseString("\"#minecraft:swords\"")).getOrThrow();
+                JsonParser.parseString("\"#minecraft:swords\"")).getOrThrow(false, Codecs.THROW);
         assertEquals(1, single.size());
-        assertTrue(single.getFirst().tag());
+        assertTrue(single.get(0).tag());
 
-        JsonElement encodedSingle = WorldRuleDefinition.ENTRY_REFS.encodeStart(JsonOps.INSTANCE, single).getOrThrow();
+        JsonElement encodedSingle = WorldRuleDefinition.ENTRY_REFS.encodeStart(JsonOps.INSTANCE, single).getOrThrow(false, Codecs.THROW);
         assertTrue(encodedSingle.isJsonPrimitive());
         assertEquals("#minecraft:swords", encodedSingle.getAsString());
 
         List<EntryRef> mixed = WorldRuleDefinition.ENTRY_REFS.parse(JsonOps.INSTANCE,
-                JsonParser.parseString("[\"#minecraft:swords\", \"minecraft:trident\"]")).getOrThrow();
+                JsonParser.parseString("[\"#minecraft:swords\", \"minecraft:trident\"]")).getOrThrow(false, Codecs.THROW);
         assertEquals(2, mixed.size());
         assertTrue(mixed.get(0).tag());
         assertFalse(mixed.get(1).tag());
@@ -62,7 +63,7 @@ final class WorldRuleCodecTest {
                   "block_craft": true,
                   "hide_in_jei": true
                 }
-                """)).getOrThrow();
+                """)).getOrThrow(false, Codecs.THROW);
         assertTrue(lock.enabled());
         assertEquals(2, lock.items().size());
         assertTrue(lock.blockUse());
@@ -73,7 +74,7 @@ final class WorldRuleCodecTest {
         assertTrue(lock.hideInJei());
 
         assertTrue(ItemLock.CODEC.codec().parse(JsonOps.INSTANCE,
-                JsonParser.parseString("{ \"items\": [] }")).isError());
+                JsonParser.parseString("{ \"items\": [] }")).error().isPresent());
     }
 
     @Test
@@ -99,9 +100,9 @@ final class WorldRuleCodecTest {
         assertTrue(StoryRenames.RENAMEABLE.contains(StoryLinks.WORLD_RULE));
         assertTrue(StoryRenames.REFERRING.contains(StoryLinks.WORLD_RULE));
 
-        ResourceLocation ruleId = ResourceLocation.parse("mypack:no_nether");
-        ResourceLocation questId = ResourceLocation.parse("mypack:open_portal");
-        ResourceLocation renamedQuestId = ResourceLocation.parse("mypack:nether_gate");
+        ResourceLocation ruleId = new ResourceLocation("mypack:no_nether");
+        ResourceLocation questId = new ResourceLocation("mypack:open_portal");
+        ResourceLocation renamedQuestId = new ResourceLocation("mypack:nether_gate");
         String rawRule = """
                 {
                   "type": "place",
@@ -122,8 +123,8 @@ final class WorldRuleCodecTest {
         };
         List<StoryLinks.Edge> edges = StoryLinks.collect(source);
         assertEquals(1, edges.size());
-        assertEquals(new StoryLinks.NodeKey(StoryLinks.QUEST, questId), edges.getFirst().from());
-        assertEquals(new StoryLinks.NodeKey(StoryLinks.WORLD_RULE, ruleId), edges.getFirst().to());
+        assertEquals(new StoryLinks.NodeKey(StoryLinks.QUEST, questId), edges.get(0).from());
+        assertEquals(new StoryLinks.NodeKey(StoryLinks.WORLD_RULE, ruleId), edges.get(0).to());
 
         JsonObject json = JsonParser.parseString(rawRule).getAsJsonObject();
         int rewritten = StoryRenames.rewrite(StoryLinks.WORLD_RULE, json,

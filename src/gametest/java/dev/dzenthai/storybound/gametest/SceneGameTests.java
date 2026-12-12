@@ -37,8 +37,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Scenes on the server: their clock (what happens at its seconds, on_end, scene_finished), shots left out when their
@@ -69,30 +70,30 @@ public final class SceneGameTests {
                         + " \"sound\": { \"sound\": \"minecraft:block.bell.use\" } } ] } ] }",
                 "{ \"shots\": [ { \"camera\": { \"from\": [0, 1, 0], \"duration\": 2, \"fov\": 15 } } ] }",
                 "{ \"shots\": [ { \"camera\": { \"from\": [0, 1, 0], \"duration\": 2, \"fov\": 130 } } ] }"}) {
-            helper.assertTrue(parse(helper, wrong).isError(), "refused: " + wrong);
+            helper.assertTrue(parse(helper, wrong).error().isPresent(), "refused: " + wrong);
         }
         SceneDefinition speed = parse(helper, "{ \"shots\": [ { \"camera\": { \"from\": [0, 1, 0], \"to\": [12, 1, 0], \"speed\": 4 } } ] }")
-                .getOrThrow(GameTestAssertException::new);
-        helper.assertTrue(Math.abs(speed.shots().getFirst().camera().orElseThrow().seconds() - 3f) < 0.01f, "12 blocks at 4 a second: 3 seconds");
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+        helper.assertTrue(Math.abs(speed.shots().get(0).camera().orElseThrow().seconds() - 3f) < 0.01f, "12 blocks at 4 a second: 3 seconds");
         SceneDefinition curved = parse(helper, """
                 { "shots": [ { "camera": { "from": [0, 1, 0], "via": [[6, 5, 6], [12, 5, 6]], "to": [12, 1, 0], "speed": 4, "fov": 45 } } ] }
-                """).getOrThrow(GameTestAssertException::new);
-        SceneDefinition.Camera curvedCam = curved.shots().getFirst().camera().orElseThrow();
+                """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+        SceneDefinition.Camera curvedCam = curved.shots().get(0).camera().orElseThrow();
         helper.assertTrue(curvedCam.via().size() == 2 && Math.abs(curvedCam.fov().orElse(0f) - 45f) < 0.01f, "spline via points and custom fov loaded");
         helper.assertTrue(curvedCam.seconds() > 4.0f, "speed uses spline arc length, longer than straight 12-block chord (3s)");
-        helper.assertTrue(parse(helper, "{ \"shots\": [ { \"dialogue\": \"gametest:talk\", \"camera\": { \"from\": [0, 1, 0], \"duration\": 1 } } ] }").isError(),
+        helper.assertTrue(parse(helper, "{ \"shots\": [ { \"dialogue\": \"gametest:talk\", \"camera\": { \"from\": [0, 1, 0], \"duration\": 1 } } ] }").error().isPresent(),
                 "a shot is a flight or a talk, not both");
         SceneDefinition rich = parse(helper, """
                 { "music": "minecraft:music.menu", "shots": [ { "dialogue": "gametest:talk" },
                   { "camera": { "from": [0, 1, 0], "duration": 1 }, "during": [
                     { "caption": { "text": { "literal": "Three days later" }, "position": "center", "black": true } },
                     { "at": 0.5, "music": "minecraft:music.game" } ] } ] }
-                """).getOrThrow(GameTestAssertException::new);
-        helper.assertTrue(rich.shots().getFirst().talk() && rich.music().isPresent()
-                && rich.shots().get(1).during().getFirst().caption().map(caption -> caption.black()).orElse(false), "a talk, a caption on black, music");
+                """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+        helper.assertTrue(rich.shots().get(0).talk() && rich.music().isPresent()
+                && rich.shots().get(1).during().get(0).caption().map(caption -> caption.black()).orElse(false), "a talk, a caption on black, music");
         helper.assertTrue(rich.skippable(), "skippable defaults to true");
         SceneDefinition unskippable = parse(helper, "{ \"skippable\": false, \"shots\": [ { \"camera\": { \"from\": [0, 1, 0], \"duration\": 1 } } ] }")
-                .getOrThrow(GameTestAssertException::new);
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         helper.assertFalse(unskippable.skippable(), "skippable: false parses cleanly");
         SceneDefinition cinematic = parse(helper, """
                 { "letterbox": true, "shots": [
@@ -102,23 +103,23 @@ public final class SceneGameTests {
                                 "fov": 62, "fov_to": 54, "look_offset": [0.4, -0.3, 0],
                                 "roll": -1.5, "roll_to": 2.0, "shake": 0.04, "above_ground": 6.0, "safe_angle": true },
                     "during": [ { "at": 0.5, "shake": { "intensity": 0.25, "duration": 0.6 } } ] } ] }
-                """).getOrThrow(GameTestAssertException::new);
-        SceneDefinition.Shot cinShot = cinematic.shots().getFirst();
+                """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+        SceneDefinition.Shot cinShot = cinematic.shots().get(0);
         SceneDefinition.Camera cinCam = cinShot.camera().orElseThrow();
         helper.assertTrue(cinShot.anchor() instanceof SceneDefinition.PoiAnchor poi && poi.radius() == 48, "poi anchor with custom radius parses");
         helper.assertTrue(cinShot.fallback().orElse(null) instanceof SceneDefinition.PlayerAnchor, "fallback anchor parses");
         helper.assertTrue(Math.abs(cinCam.fovTo().orElse(0f) - 54f) < 0.01f && Math.abs(cinCam.roll() - (-1.5f)) < 0.01f
                 && Math.abs(cinCam.rollTo().orElse(0f) - 2.0f) < 0.01f && Math.abs(cinCam.aboveGround() - 6.0f) < 0.01f
                 && Math.abs(cinCam.shake() - 0.04f) < 0.001f && Math.abs(cinCam.lookOffset().x - 0.4) < 0.001, "all cinematic camera fields parsed");
-        helper.assertTrue(cinShot.during().getFirst().shake().map(s -> Math.abs(s.intensity() - 0.25f) < 0.01f).orElse(false), "shake cue parsed");
+        helper.assertTrue(cinShot.during().get(0).shake().map(s -> Math.abs(s.intensity() - 0.25f) < 0.01f).orElse(false), "shake cue parsed");
         SceneDefinition freeLook = parse(helper, """
                 { "shots": [ { "camera": { "from": [0, 3, -4], "to": [4, 3, -4], "duration": 3,
                   "look": "free", "rotations": [[-15.0, -5.0], [20.0, 12.5]] } } ] }
-                """).getOrThrow(GameTestAssertException::new);
-        SceneDefinition.Camera freeCam = freeLook.shots().getFirst().camera().orElseThrow();
+                """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+        SceneDefinition.Camera freeCam = freeLook.shots().get(0).camera().orElseThrow();
         helper.assertTrue(freeCam.look() instanceof SceneDefinition.FreeLook && freeCam.rotations().size() == 2
                 && Math.abs(freeCam.rotations().get(1).pitch() - 12.5f) < 0.01f, "look: free and rotations parsed");
-        helper.assertTrue(parse(helper, "{ \"shots\": [ { \"camera\": { \"from\": [0, 1, 0], \"duration\": 1, \"look\": \"free\", \"rotations\": [[0, 95]] } } ] }").isError(),
+        helper.assertTrue(parse(helper, "{ \"shots\": [ { \"camera\": { \"from\": [0, 1, 0], \"duration\": 1, \"look\": \"free\", \"rotations\": [[0, 95]] } } ] }").error().isPresent(),
                 "rotation pitch outside -90..90 is refused");
         helper.succeed();
     }
@@ -126,7 +127,7 @@ public final class SceneGameTests {
     /** POI anchor finds a nearby bell, fallback triggers when absent, safe_angle avoids walls, and above_ground clears pillars. */
     @GameTest(template = "open", batch = "scene_cinematography", timeoutTicks = 80)
     public static void cinematographyAnchorsAndCameraSafetyWork(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         BlockPos origin = helper.absolutePos(new BlockPos(7, 2, 7));
         player.moveTo(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5, 0f, 0f); // facing south (+Z)
         BlockPos bellPos = helper.absolutePos(new BlockPos(10, 2, 7));
@@ -145,7 +146,7 @@ public final class SceneGameTests {
                       { "anchor": { "poi": "minecraft:nether_portal", "radius": 16 },
                         "fallback": "player",
                         "camera": { "from": [0, 2, -3], "duration": 2, "safe_angle": false } } ] }
-                    """).getOrThrow(GameTestAssertException::new);
+                    """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             var bellShot = Scenes.planForTests(player, poiScene.shots().get(0));
             helper.assertTrue(bellShot != null && bellShot.lookPoint().distanceTo(Vec3.atCenterOf(bellPos)) < 0.1,
                     "POI anchor centers on the nearby bell: " + (bellShot != null ? bellShot.lookPoint() : "null"));
@@ -162,11 +163,11 @@ public final class SceneGameTests {
             SceneDefinition wallScene = parse(helper, """
                     { "shots": [ { "anchor": "player",
                       "camera": { "from": [0, 1.5, 4], "to": [0, 1.5, 3], "duration": 2, "safe_angle": true } } ] }
-                    """).getOrThrow(GameTestAssertException::new);
-            var safeShot = Scenes.planForTests(player, wallScene.shots().getFirst());
+                    """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+            var safeShot = Scenes.planForTests(player, wallScene.shots().get(0));
             helper.assertTrue(safeShot != null, "safe_angle shot planned");
             var los = helper.getLevel().clip(new ClipContext(player.getEyePosition(), safeShot.from(),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
             helper.assertTrue(los.getType() == HitResult.Type.MISS,
                     "safe_angle rotated away from the stone wall so LOS is completely clear, got from=" + safeShot.from());
             var editorPlan = SceneCameraSafety.plan(helper.getLevel(), player.position(), player.getYRot(), true,
@@ -182,16 +183,16 @@ public final class SceneGameTests {
             SceneDefinition aerialScene = parse(helper, """
                     { "shots": [ { "anchor": "player",
                       "camera": { "from": [0, 2, -4], "to": [3, 2, -4], "duration": 3, "above_ground": 5.0 } } ] }
-                    """).getOrThrow(GameTestAssertException::new);
-            var aerialShot = Scenes.planForTests(player, aerialScene.shots().getFirst());
+                    """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+            var aerialShot = Scenes.planForTests(player, aerialScene.shots().get(0));
             helper.assertTrue(aerialShot != null && aerialShot.from().y >= pillarBase.getY() + 8 + 5.0 - 0.1,
                     "above_ground lifted aerial camera cleanly over 8-block pillar: from.y=" + (aerialShot != null ? aerialShot.from().y : -1));
             SceneDefinition speedLiftScene = parse(helper, """
                     { "shots": [ { "anchor": "player",
                       "camera": { "from": [0, 2, -4], "to": [10, 2, -4], "speed": 2.0, "above_ground": 5.0 } } ] }
-                    """).getOrThrow(GameTestAssertException::new);
-            var speedCam = speedLiftScene.shots().getFirst().camera().orElseThrow();
-            var speedShot = Scenes.planForTests(player, speedLiftScene.shots().getFirst());
+                    """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+            var speedCam = speedLiftScene.shots().get(0).camera().orElseThrow();
+            var speedShot = Scenes.planForTests(player, speedLiftScene.shots().get(0));
             double actualLen = dev.dzenthai.storybound.module.scene.ScenePath.of(speedShot.from(), speedShot.via(), speedShot.to()).length();
             helper.assertTrue(Math.abs(Scenes.plannedSeconds(speedCam, speedShot) - actualLen / 2.0) < 0.01,
                     "plannedSeconds uses actual post-safety path length for speed shots");
@@ -202,8 +203,8 @@ public final class SceneGameTests {
                     { "shots": [ { "anchor": "player",
                       "camera": { "from": [0, 2, -3], "to": [3, 2, -3], "duration": 3,
                                   "look": "free", "rotations": [[15.0, -8.0], [-25.0, 4.0]], "safe_angle": false } } ] }
-                    """).getOrThrow(GameTestAssertException::new);
-            var plannedFree = Scenes.planForTests(player, freeScene.shots().getFirst());
+                    """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+            var plannedFree = Scenes.planForTests(player, freeScene.shots().get(0));
             helper.assertTrue(plannedFree != null
                     && plannedFree.look() == dev.dzenthai.storybound.network.ScenePayloads.LOOK_FREE
                     && plannedFree.rotations().size() == 2
@@ -221,8 +222,8 @@ public final class SceneGameTests {
             SceneDefinition poiFlyScene = parse(helper, """
                     { "shots": [ { "anchor": { "poi": "minecraft:meeting", "radius": 24 },
                       "camera": { "from": [0, 1.5, 4], "to": [0, 1.5, 2], "duration": 3, "safe_angle": true } } ] }
-                    """).getOrThrow(GameTestAssertException::new);
-            var poiFlyShot = Scenes.planForTests(player, poiFlyScene.shots().getFirst());
+                    """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+            var poiFlyShot = Scenes.planForTests(player, poiFlyScene.shots().get(0));
             Vec3 expectedPoiFrom = Vec3.atCenterOf(bellPos).add(0, 1.5, 4);
             Vec3 rawPoiTo = Vec3.atCenterOf(bellPos).add(0, 1.5, 2);
             helper.assertTrue(poiFlyShot != null && poiFlyShot.from().distanceTo(expectedPoiFrom) < 0.05,
@@ -237,8 +238,8 @@ public final class SceneGameTests {
                     { "shots": [ { "anchor": "player",
                       "camera": { "from": [0, 1.5, 4], "to": [0, 1.5, 2], "duration": 3,
                                   "look": "free", "rotations": [[0, 0], [0, 0]], "safe_angle": true } } ] }
-                    """).getOrThrow(GameTestAssertException::new);
-            var freeFlyShot = Scenes.planForTests(player, freeFlyScene.shots().getFirst());
+                    """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+            var freeFlyShot = Scenes.planForTests(player, freeFlyScene.shots().get(0));
             Vec3 expectedFreeFrom = new Vec3(origin.getX() + 0.5, origin.getY() + 1.5, origin.getZ() + 4.5);
             helper.assertTrue(freeFlyShot != null && freeFlyShot.from().distanceTo(expectedFreeFrom) < 0.05,
                     "free-look flythrough preserves open-air point behind wall, got from=" + (freeFlyShot != null ? freeFlyShot.from() : "null"));
@@ -263,13 +264,13 @@ public final class SceneGameTests {
     /** A cue happens at its second, on_end and scene_finished at the end; while it plays the player watches it. */
     @GameTest(template = "empty", batch = "scene_clock", timeoutTicks = 100)
     public static void aScenePlaysItsCuesAndEnds(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         Map<ResourceLocation, StoryEvent> events = new LinkedHashMap<>(CoreDefinitions.EVENTS.serverStore().all());
         Map<ResourceLocation, StoryEvent> before = Map.copyOf(events);
         Map<ResourceLocation, SceneDefinition> scenesBefore = Map.copyOf(SceneRegistries.SCENES.serverStore().all());
         events.put(key("on_scene_end"), StoryEvent.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()), JsonParser.parseString(
                 "{ \"trigger\": { \"type\": \"scene_finished\", \"scene\": \"gametest:short\", \"reason\": \"finish\" },"
-                        + " \"actions\": { \"type\": \"add_var\", \"key\": \"gametest:scene_finished\", \"amount\": 1 } }")).getOrThrow(GameTestAssertException::new));
+                        + " \"actions\": { \"type\": \"add_var\", \"key\": \"gametest:scene_finished\", \"amount\": 1 } }")).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)));
         CoreDefinitions.EVENTS.serverStore().replace(events);
         StoryEvents.rebuild();
         withScene(helper, "short", ONE_SECOND, () -> {
@@ -298,9 +299,9 @@ public final class SceneGameTests {
     /** Skipping a scene ends it at once, running any remaining cue actions and its on_end. */
     @GameTest(template = "empty", batch = "scene_skip", timeoutTicks = 60)
     public static void aSkippedSceneRunsItsCueActionsAndEnds(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         Map<ResourceLocation, SceneDefinition> scenesBefore = Map.copyOf(SceneRegistries.SCENES.serverStore().all());
-        SceneRegistries.SCENES.serverStore().replace(Map.of(key("skip_me"), parse(helper, ONE_SECOND).getOrThrow(GameTestAssertException::new)));
+        SceneRegistries.SCENES.serverStore().replace(Map.of(key("skip_me"), parse(helper, ONE_SECOND).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         try {
             Scenes.play(player, key("skip_me"));
             expect(helper, Scenes.watching(player), key("skip_me"), "watching it");
@@ -320,7 +321,7 @@ public final class SceneGameTests {
     /** A scene with skippable: false ignores a player skip request, while a server-side force skip still ends it. */
     @GameTest(template = "empty", batch = "scene_unskippable", timeoutTicks = 60)
     public static void anUnskippableSceneRefusesPlayerSkip(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         Map<ResourceLocation, SceneDefinition> scenesBefore = Map.copyOf(SceneRegistries.SCENES.serverStore().all());
         String locked = """
                 { "skippable": false,
@@ -328,7 +329,7 @@ public final class SceneGameTests {
                                "during": [ { "at": 1.0, "actions": { "type": "add_var", "key": "gametest:locked_cue", "amount": 1 } } ] } ],
                   "on_end": { "type": "add_var", "key": "gametest:locked_end", "amount": 1 } }
                 """;
-        SceneRegistries.SCENES.serverStore().replace(Map.of(key("locked"), parse(helper, locked).getOrThrow(GameTestAssertException::new)));
+        SceneRegistries.SCENES.serverStore().replace(Map.of(key("locked"), parse(helper, locked).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         try {
             Scenes.play(player, key("locked"));
             expect(helper, Scenes.watching(player), key("locked"), "watching locked scene");
@@ -352,7 +353,7 @@ public final class SceneGameTests {
     /** A newer music cue on the timeline immediately switches the active scene track and clears on end. */
     @GameTest(template = "empty", batch = "scene_music_switch", timeoutTicks = 80)
     public static void aLaterMusicCueReplacesThePreviousTrack(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         Map<ResourceLocation, SceneDefinition> scenesBefore = Map.copyOf(SceneRegistries.SCENES.serverStore().all());
         String twoTracks = """
                 { "shots": [ { "camera": { "from": [0, 3, -4], "to": [2, 3, -4], "duration": 1.2 },
@@ -361,10 +362,10 @@ public final class SceneGameTests {
                                  { "at": 0.5, "music": "minecraft:music.game" }
                                ] } ] }
                 """;
-        SceneRegistries.SCENES.serverStore().replace(Map.of(key("music_switch"), parse(helper, twoTracks).getOrThrow(GameTestAssertException::new)));
+        SceneRegistries.SCENES.serverStore().replace(Map.of(key("music_switch"), parse(helper, twoTracks).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         Scenes.play(player, key("music_switch"));
-        expect(helper, Scenes.music(player), Optional.of(ResourceLocation.parse("minecraft:music.menu")), "first track starts at 0s");
-        helper.runAfterDelay(12, () -> expect(helper, Scenes.music(player), Optional.of(ResourceLocation.parse("minecraft:music.game")),
+        expect(helper, Scenes.music(player), Optional.of(new ResourceLocation("minecraft:music.menu")), "first track starts at 0s");
+        helper.runAfterDelay(12, () -> expect(helper, Scenes.music(player), Optional.of(new ResourceLocation("minecraft:music.game")),
                 "second track replaces the first at 0.5s"));
         helper.runAfterDelay(32, () -> {
             try {
@@ -385,14 +386,14 @@ public final class SceneGameTests {
      */
     @GameTest(template = "empty", batch = "scene_queue", timeoutTicks = 100)
     public static void missingAnchorsAreLeftOutAndScenesWaitTheirTurn(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         Map<ResourceLocation, SceneDefinition> scenesBefore = Map.copyOf(SceneRegistries.SCENES.serverStore().all());
         SceneRegistries.SCENES.serverStore().replace(Map.of(
                 key("nobody"), parse(helper, "{ \"shots\": [ { \"anchor\": { \"entity\": { \"tag\": \"gametest_nobody_here\" } },"
                         + " \"camera\": { \"from\": [0, 2, 0], \"duration\": 3 } } ], \"on_end\": { \"type\": \"add_var\", \"key\": \"gametest:nobody_end\", \"amount\": 1 } }")
-                        .getOrThrow(GameTestAssertException::new),
-                key("first"), parse(helper, ONE_SECOND).getOrThrow(GameTestAssertException::new),
-                key("second"), parse(helper, "{ \"shots\": [ { \"camera\": { \"from\": [0, 3, 0], \"duration\": 1 } } ] }").getOrThrow(GameTestAssertException::new)));
+                        .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)),
+                key("first"), parse(helper, ONE_SECOND).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)),
+                key("second"), parse(helper, "{ \"shots\": [ { \"camera\": { \"from\": [0, 3, 0], \"duration\": 1 } } ] }").getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         Scenes.play(player, key("nobody"));
         expect(helper, Scenes.watching(player), null, "nothing to show: over at once");
         expect(helper, stored(player, "nobody_end"), Optional.of(new StoryValue.Int(1)), "and its on_end ran, so nothing waits for ever");
@@ -417,14 +418,14 @@ public final class SceneGameTests {
      */
     @GameTest(template = "empty", batch = "scene_safe", timeoutTicks = 100)
     public static void theWatcherIsSafeAndTheMobsCalm(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 1.5)));
         net.minecraft.world.entity.npc.Villager villager = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 2, 2, 2);
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 4, 2, 4);
         Map<ResourceLocation, SceneDefinition> scenesBefore = Map.copyOf(SceneRegistries.SCENES.serverStore().all());
         SceneRegistries.SCENES.serverStore().replace(Map.of(key("safe"), parse(helper,
                 "{ \"shots\": [ { \"camera\": { \"from\": [0, 3, 0], \"duration\": 3 } } ], \"on_end\": { \"type\": \"add_var\", \"key\": \"gametest:safe_end\", \"amount\": 1 } }")
-                .getOrThrow(GameTestAssertException::new)));
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         try {
             Scenes.play(player, key("safe"));
             float health = player.getHealth();
@@ -450,9 +451,9 @@ public final class SceneGameTests {
     /** A player who left mid-scene sees it again from the start when they come back; no scene_finished meanwhile. */
     @GameTest(template = "empty", batch = "scene_back", timeoutTicks = 100)
     public static void aSceneLeftUnfinishedPlaysAgainOnComingBack(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         Map<ResourceLocation, SceneDefinition> scenesBefore = Map.copyOf(SceneRegistries.SCENES.serverStore().all());
-        SceneRegistries.SCENES.serverStore().replace(Map.of(key("again"), parse(helper, ONE_SECOND).getOrThrow(GameTestAssertException::new)));
+        SceneRegistries.SCENES.serverStore().replace(Map.of(key("again"), parse(helper, ONE_SECOND).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         Scenes.play(player, key("again"));
         Scenes.leaveForTests(player);
         expect(helper, Scenes.watching(player), null, "gone with the player");
@@ -478,7 +479,7 @@ public final class SceneGameTests {
      */
     @GameTest(template = "empty", batch = "scene_talk", timeoutTicks = 120)
     public static void aSceneWaitsForItsTalk(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         var dialogues = dev.dzenthai.storybound.module.dialogue.DialogueRegistries.DIALOGUES.serverStore();
         Map<ResourceLocation, dev.dzenthai.storybound.module.dialogue.DialogueDefinition> before = Map.copyOf(dialogues.all());
         Map<ResourceLocation, SceneDefinition> scenesBefore = Map.copyOf(SceneRegistries.SCENES.serverStore().all());
@@ -486,12 +487,12 @@ public final class SceneGameTests {
         installed.put(key("talk"), dev.dzenthai.storybound.module.dialogue.DialogueDefinition.CODEC.parse(
                 RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()), JsonParser.parseString(
                         "{ \"start\": \"a\", \"nodes\": { \"a\": { \"type\": \"line\", \"speaker\": \"player\", \"text\": { \"literal\": \"Hm.\" } } } }"))
-                .getOrThrow(GameTestAssertException::new));
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)));
         dialogues.replace(installed);
         SceneRegistries.SCENES.serverStore().replace(Map.of(key("talking"), parse(helper, """
                 { "shots": [ { "dialogue": "gametest:talk" }, { "camera": { "from": [0, 2, 0], "duration": 1 } } ],
                   "on_end": { "type": "add_var", "key": "gametest:talk_end", "amount": 1 } }
-                """).getOrThrow(GameTestAssertException::new)));
+                """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         Scenes.play(player, key("talking"));
         expect(helper, Scenes.watching(player), key("talking"), "the scene plays");
         helper.assertTrue(dev.dzenthai.storybound.module.dialogue.Dialogues.state(player).isPresent(), "its talk started inside it");
@@ -516,7 +517,7 @@ public final class SceneGameTests {
     /** A dialogue's scene node: the talk waits while the scene plays, then goes on at the node's next. */
     @GameTest(template = "empty", batch = "scene_in_talk", timeoutTicks = 120)
     public static void aDialogueWaitsForItsScene(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         var dialogues = dev.dzenthai.storybound.module.dialogue.DialogueRegistries.DIALOGUES.serverStore();
         Map<ResourceLocation, dev.dzenthai.storybound.module.dialogue.DialogueDefinition> before = Map.copyOf(dialogues.all());
         Map<ResourceLocation, SceneDefinition> scenesBefore = Map.copyOf(SceneRegistries.SCENES.serverStore().all());
@@ -527,10 +528,10 @@ public final class SceneGameTests {
                           "show": { "type": "scene", "scene": "gametest:memory", "next": "after" },
                           "after": { "type": "action", "actions": { "type": "add_var", "key": "gametest:after_scene", "amount": 1 }, "next": "line" },
                           "line": { "type": "line", "speaker": "player", "text": { "literal": "So that is how it was." } } } }
-                        """)).getOrThrow(GameTestAssertException::new));
+                        """)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)));
         dialogues.replace(installed);
         SceneRegistries.SCENES.serverStore().replace(Map.of(key("memory"), parse(helper,
-                "{ \"shots\": [ { \"camera\": { \"from\": [0, 3, 0], \"duration\": 1 } } ] }").getOrThrow(GameTestAssertException::new)));
+                "{ \"shots\": [ { \"camera\": { \"from\": [0, 3, 0], \"duration\": 1 } } ] }").getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         helper.assertTrue(dev.dzenthai.storybound.module.dialogue.Dialogues.start(player, key("story"), null), "the talk starts");
         expect(helper, Scenes.watching(player), key("memory"), "its scene plays at once");
         expect(helper, stored(player, "after_scene"), Optional.empty(), "the talk waits for it");
@@ -567,7 +568,7 @@ public final class SceneGameTests {
                     { "anchor": { "structure": "gametest:no_such_structure" }, "camera": { "from": [0, 1, 0], "duration": 1 } },
                     { "dialogue": "gametest:no_such_dialogue" } ],
                   "on_end": { "type": "play_scene", "scene": "gametest:no_such_scene" } }
-                """).getOrThrow(GameTestAssertException::new)));
+                """).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         try {
             List<String> errors = ValidationService.validate().issues().stream()
                     .filter(issue -> broken.equals(issue.entry())).map(ValidationIssue::message).toList();
@@ -586,7 +587,7 @@ public final class SceneGameTests {
     }
 
     private static void withScene(GameTestHelper helper, String name, String json, Runnable body) {
-        SceneRegistries.SCENES.serverStore().replace(Map.of(key(name), parse(helper, json).getOrThrow(GameTestAssertException::new)));
+        SceneRegistries.SCENES.serverStore().replace(Map.of(key(name), parse(helper, json).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         body.run();
     }
 
@@ -595,7 +596,7 @@ public final class SceneGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static Optional<StoryValue> stored(ServerPlayer player, String path) {

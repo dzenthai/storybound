@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.core.data;
 
+import dev.dzenthai.storybound.platform.DatapackSync;
 import dev.dzenthai.storybound.core.dev.DevModeServer;
 import dev.dzenthai.storybound.core.text.ConfigTexts;
 import dev.dzenthai.storybound.network.DefinitionSync;
@@ -7,12 +8,12 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 
 /** Data lifecycle: loading, cross-reference validation, sending to clients. */
 public final class StoryboundDataEvents {
@@ -21,10 +22,10 @@ public final class StoryboundDataEvents {
     public static void register(IEventBus gameBus) {
         gameBus.addListener(StoryboundDataEvents::onAddReloadListeners);
         // HIGHEST: the definitions are read again with the tags bound before any module rebuilds from them.
-        gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, StoryboundDataEvents::onTagsBound);
+        gameBus.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, StoryboundDataEvents::onTagsBound);
         gameBus.addListener(StoryboundDataEvents::onTagsUpdated);
         // HIGH: before the headless validation (LOWEST), which validates on its own.
-        gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGH, StoryboundDataEvents::onServerStarted);
+        gameBus.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGH, StoryboundDataEvents::onServerStarted);
         gameBus.addListener(StoryboundDataEvents::onServerAboutToStart);
         gameBus.addListener(StoryboundDataEvents::onDatapackSync);
         gameBus.addListener(StoryboundDataEvents::onPlayerLoggedIn);
@@ -56,7 +57,7 @@ public final class StoryboundDataEvents {
     // Fires after all reload listeners have run, both on world start and after /reload.
     private static void onTagsUpdated(TagsUpdatedEvent event) {
         if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
-            net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            net.minecraft.server.MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
             if (server == null || !server.getAllLevels().iterator().hasNext()) {
                 // On world start: the dimensions are not made yet, and "the Nether has no plains" could not be said.
                 pending = true;
@@ -72,7 +73,7 @@ public final class StoryboundDataEvents {
      * yet, and the definitions and texts load again now, before the worlds are made and anyone joins (only the story's
      * JSON, not a whole {@code /reload}).
      */
-    private static void onServerAboutToStart(net.neoforged.neoforge.event.server.ServerAboutToStartEvent event) {
+    private static void onServerAboutToStart(net.minecraftforge.event.server.ServerAboutToStartEvent event) {
         if (!WorldStory.on()) {
             return;
         }
@@ -92,7 +93,7 @@ public final class StoryboundDataEvents {
         DevModeServer.rebuild();
     }
 
-    private static void onServerStarted(net.neoforged.neoforge.event.server.ServerStartedEvent event) {
+    private static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
         if (pending) {
             pending = false;
             ValidationService.publish(ValidationService.validate());
@@ -101,7 +102,7 @@ public final class StoryboundDataEvents {
 
     // On login only to that player, after /reload to everyone.
     private static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(player -> {
+        DatapackSync.players(event).forEach(player -> {
             DefinitionSync.sendTo(player);
             if (player.hasPermissions(2)) {
                 DevModeServer.sendSnapshot(player);

@@ -7,8 +7,10 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import dev.dzenthai.storybound.platform.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.Mth;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * The scene the player watches, on the client: its shots and its clock (client ticks since it started, so the camera
@@ -102,7 +104,7 @@ public final class ClientScene {
         letterboxImmediate = bars && wasLetterbox;
         skippable = allowSkip;
         shots = List.copyOf(planned);
-        ScenePayloads.Shot last = shots.getLast();
+        ScenePayloads.Shot last = Lists.last(shots);
         total = last.start() + last.ticks();
         tick = 0;
         line = null;
@@ -239,8 +241,8 @@ public final class ClientScene {
         if (!enabled) {
             return 0f;
         }
-        double in = immediate ? 1.0 : Math.clamp(now / LETTERBOX_EASE_TICKS, 0.0, 1.0);
-        double out = totalTicks >= 16 ? Math.clamp((totalTicks - now) / LETTERBOX_EASE_TICKS, 0.0, 1.0) : 1.0;
+        double in = immediate ? 1.0 : Mth.clamp(now / LETTERBOX_EASE_TICKS, 0.0, 1.0);
+        double out = totalTicks >= 16 ? Mth.clamp((totalTicks - now) / LETTERBOX_EASE_TICKS, 0.0, 1.0) : 1.0;
         double raw = Math.min(in, out);
         double inv = 1.0 - raw;
         return (float) (1.0 - inv * inv * inv);
@@ -323,7 +325,7 @@ public final class ClientScene {
                 max = alpha;
             }
         }
-        return (float) Math.clamp(max, 0.0, 1.0);
+        return (float) Mth.clamp(max, 0.0, 1.0);
     }
 
     /**

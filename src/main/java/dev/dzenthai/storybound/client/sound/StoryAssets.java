@@ -9,22 +9,18 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.AbstractPackResources;
-import net.minecraft.server.packs.PackLocationInfo;
-import net.minecraft.server.packs.PackResources;
-import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.IoSupplier;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.AddPackFindersEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -103,19 +99,8 @@ public final class StoryAssets {
         if (event.getPackType() != PackType.CLIENT_RESOURCES) {
             return;
         }
-        PackLocationInfo info = new PackLocationInfo(PACK_ID, Component.translatable("storybound.pack.story_sounds"), PackSource.BUILT_IN, Optional.empty());
-        Pack.ResourcesSupplier resources = new Pack.ResourcesSupplier() {
-            @Override
-            public PackResources openPrimary(PackLocationInfo location) {
-                return new FolderPack(location);
-            }
-
-            @Override
-            public PackResources openFull(PackLocationInfo location, Pack.Metadata metadata) {
-                return new FolderPack(location);
-            }
-        };
-        Pack pack = Pack.readMetaAndCreate(info, resources, PackType.CLIENT_RESOURCES, new PackSelectionConfig(true, Pack.Position.TOP, false));
+        Pack pack = Pack.readMetaAndCreate(PACK_ID, Component.translatable("storybound.pack.story_sounds"), true, FolderPack::new,
+                PackType.CLIENT_RESOURCES, Pack.Position.TOP, PackSource.BUILT_IN);
         if (pack != null) {
             event.addRepositorySource(packs -> packs.accept(pack));
         }
@@ -129,8 +114,8 @@ public final class StoryAssets {
     private static final class FolderPack extends AbstractPackResources {
         private final Map<String, Map<String, IoSupplier<InputStream>>> files = new LinkedHashMap<>();
 
-        FolderPack(PackLocationInfo location) {
-            super(location);
+        FolderPack(String id) {
+            super(id, true);
             Map<String, StorySoundFiles.Sound> soundFiles = new LinkedHashMap<>();
             Map<String, StoryIconFiles.Icon> iconFiles = new LinkedHashMap<>();
             Map<String, StoryImageFiles.Image> imageFiles = new LinkedHashMap<>();
@@ -199,7 +184,7 @@ public final class StoryAssets {
             }
             files.getOrDefault(namespace, Map.of()).forEach((file, supplier) -> {
                 if (file.startsWith(path + "/")) {
-                    output.accept(ResourceLocation.fromNamespaceAndPath(namespace, file), supplier);
+                    output.accept(new ResourceLocation(namespace, file), supplier);
                 }
             });
         }

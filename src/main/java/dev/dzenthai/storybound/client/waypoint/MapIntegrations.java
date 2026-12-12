@@ -2,7 +2,7 @@ package dev.dzenthai.storybound.client.waypoint;
 
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.compat.xaero.XaeroCompat;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /**
  * Hooks up map mods that are installed. Xaero's Minimap is registered here; JourneyMap finds our plugin

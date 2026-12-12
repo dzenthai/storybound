@@ -24,6 +24,7 @@ import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * {@code data/<ns>/storybound/codex/<path>.json}: an entry made of sections the player uncovers one by one,
@@ -40,15 +41,15 @@ public record CodexDefinition(ResourceLocation category, Optional<HolderSet<Enti
                               List<Section> sections, boolean announce, boolean showKills,
                               Optional<Place> place, Optional<ResourceLocation> image, Optional<Boolean> photo) {
     public static final Codec<CodexDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            StoryIds.CODEC.optionalFieldOf("category", Storybound.id("monsters")).forGetter(CodexDefinition::category),
-            RegistryCodecs.homogeneousList(Registries.ENTITY_TYPE).optionalFieldOf("entity").forGetter(CodexDefinition::entity),
+            Codecs.optionalFieldOf(StoryIds.CODEC, "category", Storybound.id("monsters")).forGetter(CodexDefinition::category),
+            Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.ENTITY_TYPE), "entity").forGetter(CodexDefinition::entity),
             StoryText.CODEC.fieldOf("title").forGetter(CodexDefinition::title),
             Section.CODEC.listOf().fieldOf("sections").forGetter(CodexDefinition::sections),
-            Codec.BOOL.optionalFieldOf("notify", true).forGetter(CodexDefinition::announce),
-            Codec.BOOL.optionalFieldOf("show_kills", true).forGetter(CodexDefinition::showKills),
-            Place.CODEC.optionalFieldOf("place").forGetter(CodexDefinition::place),
-            ResourceLocation.CODEC.optionalFieldOf("image").forGetter(CodexDefinition::image),
-            Codec.BOOL.optionalFieldOf("photo").forGetter(CodexDefinition::photo)
+            Codecs.optionalFieldOf(Codec.BOOL, "notify", true).forGetter(CodexDefinition::announce),
+            Codecs.optionalFieldOf(Codec.BOOL, "show_kills", true).forGetter(CodexDefinition::showKills),
+            Codecs.optionalFieldOf(Place.CODEC, "place").forGetter(CodexDefinition::place),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "image").forGetter(CodexDefinition::image),
+            Codecs.optionalFieldOf(Codec.BOOL, "photo").forGetter(CodexDefinition::photo)
     ).apply(instance, CodexDefinition::new));
 
     public CodexDefinition(ResourceLocation category, Optional<HolderSet<EntityType<?>>> entity, StoryText title,
@@ -91,15 +92,15 @@ public record CodexDefinition(ResourceLocation category, Optional<HolderSet<Enti
                         int radius, Optional<Area> area) {
         private static final Codec<List<StructureRef>> STRUCTURES = Codec.either(StructureRef.CODEC, StructureRef.CODEC.listOf())
                 .xmap(either -> either.map(List::of, Function.identity()),
-                        list -> list.size() == 1 ? Either.left(list.getFirst()) : Either.right(list));
+                        list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
         public static final Codec<Place> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(Place::dimension),
-                RegistryCodecs.homogeneousList(Registries.BIOME).optionalFieldOf("biome").forGetter(Place::biome),
-                STRUCTURES.optionalFieldOf("structure").forGetter(Place::structure),
-                RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).optionalFieldOf("poi").forGetter(Place::poi),
-                Codec.intRange(1, 128).optionalFieldOf("radius", 12).forGetter(Place::radius),
-                Area.CODEC.optionalFieldOf("area").forGetter(Place::area)
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension").forGetter(Place::dimension),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.BIOME), "biome").forGetter(Place::biome),
+                Codecs.optionalFieldOf(STRUCTURES, "structure").forGetter(Place::structure),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE), "poi").forGetter(Place::poi),
+                Codecs.optionalFieldOf(Codec.intRange(1, 128), "radius", 12).forGetter(Place::radius),
+                Codecs.optionalFieldOf(Area.CODEC, "area").forGetter(Place::area)
         ).apply(instance, Place::new));
 
         public boolean isEmpty() {
@@ -144,13 +145,13 @@ public record CodexDefinition(ResourceLocation category, Optional<HolderSet<Enti
     public record Section(String id, Optional<StoryText> title, Optional<ResourceLocation> text, Unlock unlock) {
         public static final Codec<Section> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("id").forGetter(Section::id),
-                StoryText.CODEC.optionalFieldOf("title").forGetter(Section::title),
-                ResourceLocation.CODEC.optionalFieldOf("text").forGetter(Section::text),
+                Codecs.optionalFieldOf(StoryText.CODEC, "title").forGetter(Section::title),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "text").forGetter(Section::text),
                 Unlock.CODEC.fieldOf("unlock").forGetter(Section::unlock)
         ).apply(instance, Section::new));
 
         public ResourceLocation textId(ResourceLocation entry) {
-            return text.orElseGet(() -> ResourceLocation.fromNamespaceAndPath(entry.getNamespace(), "codex/" + entry.getPath() + "/" + id));
+            return text.orElseGet(() -> new ResourceLocation(entry.getNamespace(), "codex/" + entry.getPath() + "/" + id));
         }
 
         Section clientView() {

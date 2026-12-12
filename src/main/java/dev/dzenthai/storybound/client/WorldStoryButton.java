@@ -13,8 +13,8 @@ import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameRules;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.MinecraftForge;
 
 /**
  * "Story: Yes / No" on the world creation screen's Game tab, under "Allow Commands": the new world's
@@ -34,8 +34,8 @@ public final class WorldStoryButton {
     private WorldStoryButton() {}
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(WorldStoryButton::onInit);
-        NeoForge.EVENT_BUS.addListener(WorldStoryButton::onRender);
+        MinecraftForge.EVENT_BUS.addListener(WorldStoryButton::onInit);
+        MinecraftForge.EVENT_BUS.addListener(WorldStoryButton::onRender);
     }
 
     private static void onInit(ScreenEvent.Init.Post event) {

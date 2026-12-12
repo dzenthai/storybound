@@ -17,8 +17,9 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Scenes in the story: the action {@code play_scene}, the trigger {@code scene_finished}, the condition {@code in_scene}. */
 public final class SceneLogic {
@@ -26,11 +27,11 @@ public final class SceneLogic {
     static final DeferredRegister<ConditionType<?>> REGISTER_CONDITIONS = DeferredRegister.create(LogicRegistries.CONDITION_TYPE_KEY, Storybound.MOD_ID);
     static final DeferredRegister<TriggerType<?, ?>> REGISTER_TRIGGERS = DeferredRegister.create(LogicRegistries.TRIGGER_TYPE_KEY, Storybound.MOD_ID);
 
-    public static final DeferredHolder<ActionType<?>, ActionType<PlayScene>> PLAY_SCENE =
+    public static final RegistryObject<ActionType<PlayScene>> PLAY_SCENE =
             REGISTER_ACTIONS.register("play_scene", () -> new ActionType<>(PlayScene.CODEC));
-    public static final DeferredHolder<ConditionType<?>, ConditionType<InScene>> IN_SCENE =
+    public static final RegistryObject<ConditionType<InScene>> IN_SCENE =
             REGISTER_CONDITIONS.register("in_scene", () -> new ConditionType<>(InScene.CODEC));
-    public static final DeferredHolder<TriggerType<?, ?>, TriggerType<SceneFinished, Finished>> SCENE_FINISHED =
+    public static final RegistryObject<TriggerType<SceneFinished, Finished>> SCENE_FINISHED =
             REGISTER_TRIGGERS.register("scene_finished", () -> new TriggerType<>(SceneFinished.CODEC));
 
     private SceneLogic() {}
@@ -84,7 +85,7 @@ public final class SceneLogic {
 
     /** {@code { "type": "in_scene", "scene": "mypack:arrival" }}: the player watches it now (any scene without an id). */
     public record InScene(Optional<ResourceLocation> scene) implements Condition {
-        public static final MapCodec<InScene> CODEC = ResourceLocation.CODEC.optionalFieldOf("scene").xmap(InScene::new, InScene::scene);
+        public static final MapCodec<InScene> CODEC = Codecs.optionalFieldOf(ResourceLocation.CODEC, "scene").xmap(InScene::new, InScene::scene);
 
         @Override
         public ConditionType<?> type() {
@@ -111,8 +112,8 @@ public final class SceneLogic {
      */
     public record SceneFinished(Optional<ResourceLocation> scene, Optional<Reason> reason) implements Trigger<Finished> {
         public static final MapCodec<SceneFinished> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("scene").forGetter(SceneFinished::scene),
-                Reason.CODEC.optionalFieldOf("reason").forGetter(SceneFinished::reason)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "scene").forGetter(SceneFinished::scene),
+                Codecs.optionalFieldOf(Reason.CODEC, "reason").forGetter(SceneFinished::reason)
         ).apply(instance, SceneFinished::new));
 
         @Override

@@ -23,6 +23,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * A form for a JSON object, built from its schema ({@link Schemas}): a row per field, one level at a time. Nested
@@ -53,15 +54,15 @@ final class FormView extends FormScenes {
 
     /** Whether the form shows the rest of a short form now ("More settings" of the node's first page). */
     boolean onRestPage() {
-        return !frames.isEmpty() && frames.peek().path().size() == 1 && REST_PAGE.equals(frames.peek().path().getFirst());
+        return !frames.isEmpty() && frames.peek().path().size() == 1 && REST_PAGE.equals(frames.peek().path().get(0));
     }
 
     void page(List<Object> path, Node schema) {
-        if (!path.isEmpty() && REST_PAGE.equals(path.getLast())) {
+        if (!path.isEmpty() && REST_PAGE.equals(Lists.last(path))) {
             objectPage(path.subList(0, path.size() - 1), schema, Set.of(REST_PAGE), null);
             return;
         }
-        if (!path.isEmpty() && MORE_DATA.equals(path.getLast())) {
+        if (!path.isEmpty() && MORE_DATA.equals(Lists.last(path))) {
             moreDataPage(path.subList(0, path.size() - 1));
             return;
         }
@@ -100,19 +101,19 @@ final class FormView extends FormScenes {
         boolean npc = path.isEmpty() && host.npcBinding() != null;
         boolean waypoint = path.isEmpty() && own.containsKey("target") && own.containsKey("show_ring");
         boolean dialogue = path.isEmpty() && isDialogue(schema);
-        boolean participant = path.size() == 2 && "participants".equals(path.getFirst()) && own.containsKey("portrait");
+        boolean participant = path.size() == 2 && "participants".equals(path.get(0)) && own.containsKey("portrait");
         JsonObject inDialogue = host.dialogue();
         String node = inDialogue != null && path.isEmpty() && host.root().get("type") instanceof JsonPrimitive type ? type.getAsString() : null;
-        boolean option = inDialogue != null && path.size() == 2 && "options".equals(path.getFirst()) && own.containsKey("locked");
+        boolean option = inDialogue != null && path.size() == 2 && "options".equals(path.get(0)) && own.containsKey("locked");
         boolean document = path.isEmpty() && own.containsKey("journal") && own.containsKey("kind");
-        boolean lootRule = path.size() == 2 && "loot".equals(path.getFirst()) && own.containsKey("tables") && own.containsKey("once");
-        boolean journal = path.size() == 1 && "journal".equals(path.getFirst()) && own.containsKey("add_on_read");
+        boolean lootRule = path.size() == 2 && "loot".equals(path.get(0)) && own.containsKey("tables") && own.containsKey("once");
+        boolean journal = path.size() == 1 && "journal".equals(path.get(0)) && own.containsKey("add_on_read");
         boolean quest = path.isEmpty() && own.containsKey("stages") && own.containsKey("fail_when");
         String inside = own.containsKey("objectives") || own.containsKey("since_stage") ? insideQuest(path) : null;
         boolean boss = path.isEmpty() && own.containsKey("participation");
         boolean codex = path.isEmpty() && own.containsKey("show_kills");
-        boolean codexPlace = path.size() == 1 && "place".equals(path.getFirst()) && own.containsKey("poi") && own.containsKey("area");
-        boolean section = path.size() == 2 && "sections".equals(path.getFirst()) && own.containsKey("unlock");
+        boolean codexPlace = path.size() == 1 && "place".equals(path.get(0)) && own.containsKey("poi") && own.containsKey("area");
+        boolean section = path.size() == 2 && "sections".equals(path.get(0)) && own.containsKey("unlock");
         boolean unlock = own.containsKey("on") && own.containsKey("count");
         boolean observed = own.containsKey("time") && own.containsKey("distance") && own.containsKey("block");
         String rootForm = path.isEmpty() && inDialogue == null && host.node() != null ? ROOT_FORMS.get(host.node().type()) : null;
@@ -340,7 +341,7 @@ final class FormView extends FormScenes {
             return;
         }
         if (name.equals("id") && host.node() != null && host.node().type().equals(ClientDevStore.TYPE_CODEX)
-                && path.size() == 2 && "sections".equals(path.getFirst())) {
+                && path.size() == 2 && "sections".equals(path.get(0))) {
             JsonObject entry = host.root();
             String current = value instanceof JsonPrimitive id ? id.getAsString() : "";
             nameRow(path.toString(), DevUi.text("rename.section"), DevUi.text("rename.section_tooltip", current), DevUi.text("rename.section_apply"),
@@ -558,7 +559,7 @@ final class FormView extends FormScenes {
         };
         // Lines of text: each edited in its row, in the active language, under a key of its own.
         boolean texts = itemKind == Kind.TEXT;
-        String field = path.getLast() instanceof String name ? name : "";
+        String field = Lists.last(path) instanceof String name ? name : "";
         // A phrases node's lines: each a text written in its row, with the text window at its right.
         boolean phraseLines = field.equals("lines") && path.size() == 1 && host.node() != null && host.node().type().equals(ClientDevStore.TYPE_PHRASES);
         Picker picker = primitive ? picker(field.equals("waypoints") ? "waypoint" : field, items) : null;
@@ -700,7 +701,7 @@ final class FormView extends FormScenes {
                 }
                 int rowY = rowY(CONTROL_H);
                 // A dialogue's participant says who it is: "narrator (no entity «Narrator»)".
-                String shown = path.size() == 1 && "participants".equals(path.getFirst()) && Schemas.properties(values).containsKey("portrait")
+                String shown = path.size() == 1 && "participants".equals(path.get(0)) && Schemas.properties(values).containsKey("portrait")
                         ? participantSummary(key, map.get(key)) : key;
                 screen.add(DevButton.value(Button.builder(Component.literal(shown + " ▸"), b -> push(with(path, key), values, key, false))
                         .bounds(x, rowY, w - 20, CONTROL_H).build()));
@@ -723,7 +724,7 @@ final class FormView extends FormScenes {
             if (!key.isEmpty() && (map == null || !map.has(key))) {
                 JsonObject created = Schemas.kind(values) == Kind.OBJECT ? Schemas.skeleton(values) : new JsonObject();
                 // Only one participant can be "bound": once one exists, default new participants to a live nearby NPC.
-                boolean participants = path.size() == 1 && "participants".equals(path.getFirst()) && Schemas.properties(values).containsKey("portrait");
+                boolean participants = path.size() == 1 && "participants".equals(path.get(0)) && Schemas.properties(values).containsKey("portrait");
                 if (participants && map != null && map.asMap().values().stream().anyMatch(
                         el -> el instanceof JsonObject p && p.get("type") instanceof JsonPrimitive t && t.getAsString().equals("bound"))) {
                     created.addProperty("type", "entity");
@@ -793,7 +794,7 @@ final class FormView extends FormScenes {
         }
         int current = Schemas.variantOf(schema, get(path));
         // A waypoint's target: "Points at: a point / one entity / the nearest structure / the nearest mob".
-        boolean target = path.size() == 1 && "target".equals(path.getFirst()) && host.root().has("name") && Schemas.properties(variants.get(0)).containsKey("pos");
+        boolean target = path.size() == 1 && "target".equals(path.get(0)) && host.root().has("name") && Schemas.properties(variants.get(0)).containsKey("pos");
         if (target && !Schemas.required(variants.get(current)).isEmpty()) {
             waypointTargetPage(path, variants, current);
             return;

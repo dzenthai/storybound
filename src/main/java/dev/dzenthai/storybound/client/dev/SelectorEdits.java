@@ -49,7 +49,7 @@ final class SelectorEdits {
             next.add(variant);
             return next;
         }
-        if (entity instanceof JsonObject one && !one.isEmpty()) {
+        if (entity instanceof JsonObject one && !one.entrySet().isEmpty()) {
             JsonArray next = new JsonArray();
             next.add(one.deepCopy());
             next.add(variant);
@@ -106,13 +106,13 @@ final class SelectorEdits {
         if (values.isEmpty()) {
             data.remove(path);
         } else if (values.size() == 1) {
-            data.add(path, values.getFirst());
+            data.add(path, values.get(0));
         } else {
             JsonArray list = new JsonArray();
             values.forEach(list::add);
             data.add(path, list);
         }
-        if (data.isEmpty()) {
+        if (data.entrySet().isEmpty()) {
             selector.remove("data");
         } else {
             selector.add("data", data);
@@ -132,7 +132,7 @@ final class SelectorEdits {
         boolean toHand = !byHand(entity);
         JsonObject next = new JsonObject();
         List<JsonObject> variants = variants(entity);
-        JsonElement type = variants.isEmpty() ? null : variants.getFirst().get("type");
+        JsonElement type = variants.isEmpty() ? null : variants.get(0).get("type");
         if (type != null) {
             next.add("type", type.deepCopy());
         }

@@ -26,13 +26,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
+import net.minecraftforge.event.TickEvent;
+import dev.dzenthai.storybound.platform.SavedDataFactory;
 
 /**
  * NPCs that come back ({@code "respawn": true} in a binding file that matches them): when such an entity dies or
@@ -51,7 +52,7 @@ public final class NpcRespawns extends SavedData {
     /** What the copy does not keep from the moment it was gone: it comes back still, unhurt and on its own. */
     private static final List<String> RESET = List.of("Health", "DeathTime", "HurtTime", "HurtByTimestamp", "Fire", "active_effects", "Motion",
             "FallDistance", "Air", "AbsorptionAmount", "Passengers", "leash");
-    private static final Factory<NpcRespawns> FACTORY = new Factory<>(() -> new NpcRespawns(List.of()), NpcRespawns::load, null);
+    private static final SavedDataFactory<NpcRespawns> FACTORY = new SavedDataFactory<>(() -> new NpcRespawns(List.of()), NpcRespawns::load);
 
     /**
      * @param entity the entity's NBT with its id, at the place it was gone from
@@ -94,7 +95,7 @@ public final class NpcRespawns extends SavedData {
     }
 
     private static NpcRespawns get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return FACTORY.get(server.overworld(), NAME);
     }
 
     /** How many NPCs wait to come back, for tests and tools. */
@@ -151,7 +152,10 @@ public final class NpcRespawns extends SavedData {
         }
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % CHECK_INTERVAL != 0) {
             return;
@@ -244,7 +248,7 @@ public final class NpcRespawns extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         Pending.CODEC.listOf().encodeStart(NbtOps.INSTANCE, pending)
                 .resultOrPartial(error -> Storybound.LOGGER.error("Storybound: failed to save the NPCs waiting to come back: {}", error))
                 .ifPresent(list -> tag.put("pending", list));

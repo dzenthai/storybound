@@ -4,11 +4,11 @@ import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.client.dialogue.SpeechBubbles;
 import dev.dzenthai.storybound.core.text.ResolvedText;
 import dev.dzenthai.storybound.module.dialogue.ThinkTime;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * A line someone else's dialogue put above an entity's head; nearby players see it.
@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public record SpeechBubblePayload(int entityId, ResolvedText text, int replyTo, int think) implements CustomPacketPayload {
     public static final Type<SpeechBubblePayload> TYPE = new Type<>(Storybound.id("speech_bubble"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, SpeechBubblePayload> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, SpeechBubblePayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, SpeechBubblePayload::entityId,
             ResolvedText.STREAM_CODEC, SpeechBubblePayload::text,
             ByteBufCodecs.VAR_INT, SpeechBubblePayload::replyTo,

@@ -1,7 +1,7 @@
 package dev.dzenthai.storybound.compat.kubejs;
 
 import dev.dzenthai.storybound.core.event.DialogueEvent;
-import dev.latvian.mods.kubejs.event.KubeEvent;
+import dev.latvian.mods.kubejs.event.EventJS;
 import java.util.Locale;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,7 +9,7 @@ import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 
 /** {@code dialogueStarted} and {@code dialogueEnded}; node and reason are null for a start. */
-public class DialogueKubeEvent implements KubeEvent {
+public class DialogueKubeEvent extends EventJS {
     private final DialogueEvent event;
 
     DialogueKubeEvent(DialogueEvent event) {

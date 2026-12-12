@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /** The local player's quests (from whatever scope each quest uses), pinned quests and waiting rewards, as last sent by the server. */
 public final class ClientQuests {
@@ -54,7 +54,7 @@ public final class ClientQuests {
     /** The main pinned quest (the first). */
     public static Optional<ResourceLocation> tracked() {
         List<ResourceLocation> current = pinned;
-        return current.isEmpty() ? Optional.empty() : Optional.of(current.getFirst());
+        return current.isEmpty() ? Optional.empty() : Optional.of(current.get(0));
     }
 
     /** The quests pinned on the HUD, the main one first. */

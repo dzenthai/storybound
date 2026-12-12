@@ -5,11 +5,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.locale.Language;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ExtraCodecs;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * A {@link StoryText} after the server filled in arguments and the variant value. Stored in player
@@ -18,16 +19,16 @@ import net.minecraft.network.codec.StreamCodec;
 public record ResolvedText(String key, boolean literal, List<Component> args, Optional<String> fallback, Optional<String> variant) {
     public static final Codec<ResolvedText> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("key").forGetter(ResolvedText::key),
-            Codec.BOOL.optionalFieldOf("literal", false).forGetter(ResolvedText::literal),
-            ComponentSerialization.CODEC.listOf().optionalFieldOf("args", List.of()).forGetter(ResolvedText::args),
-            Codec.STRING.optionalFieldOf("fallback").forGetter(ResolvedText::fallback),
-            Codec.STRING.optionalFieldOf("variant").forGetter(ResolvedText::variant)
+            Codecs.optionalFieldOf(Codec.BOOL, "literal", false).forGetter(ResolvedText::literal),
+            Codecs.optionalFieldOf(ExtraCodecs.COMPONENT.listOf(), "args", List.of()).forGetter(ResolvedText::args),
+            Codecs.optionalFieldOf(Codec.STRING, "fallback").forGetter(ResolvedText::fallback),
+            Codecs.optionalFieldOf(Codec.STRING, "variant").forGetter(ResolvedText::variant)
     ).apply(instance, ResolvedText::new));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ResolvedText> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, ResolvedText> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, ResolvedText::key,
             ByteBufCodecs.BOOL, ResolvedText::literal,
-            ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), ResolvedText::args,
+            ByteBufCodecs.COMPONENT.apply(ByteBufCodecs.list()), ResolvedText::args,
             ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), ResolvedText::fallback,
             ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), ResolvedText::variant,
             ResolvedText::new);

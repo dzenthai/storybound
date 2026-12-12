@@ -19,9 +19,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -78,7 +78,7 @@ public final class NpcReputation {
         if (focus != null && focus.scale().equals(scale)) {
             return focus.name();
         }
-        ResourceLocation npc = ResourceLocation.fromNamespaceAndPath(scale.getNamespace(),
+        ResourceLocation npc = new ResourceLocation(scale.getNamespace(),
                 scale.getPath().substring(StoryRenames.RELATIONSHIP_PREFIX.length()));
         NpcBinding binding = DialogueRegistries.NPC_BINDINGS.serverStore().getOrNull(npc);
         if (binding != null && binding.displayName().isPresent()) {
@@ -131,7 +131,7 @@ public final class NpcReputation {
             FlagDeclaration declaration = CoreDefinitions.FLAGS.serverStore().getOrNull(key);
             return declaration != null ? declaration.defaultValue() : new StoryValue.Int(0);
         });
-        return shown instanceof StoryValue.Int(int number) ? number : 0;
+        return shown instanceof StoryValue.Int number ? number.value() : 0;
     }
 
     /** Stars (above 0) or skulls (below) the value shows, 0 to 5: one for every {@link #STEP}, toward zero. */

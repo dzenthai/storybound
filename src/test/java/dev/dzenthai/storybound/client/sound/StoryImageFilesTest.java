@@ -53,11 +53,11 @@ final class StoryImageFilesTest {
     @Test
     void resolvesShortIdsAndExplicitTexturePaths() {
         assertEquals(
-                ResourceLocation.parse("mypack:textures/story_image/ruins.png"),
-                StoryImageFiles.resolveTexture(ResourceLocation.parse("mypack:ruins")));
+                new ResourceLocation("mypack:textures/story_image/ruins.png"),
+                StoryImageFiles.resolveTexture(new ResourceLocation("mypack:ruins")));
         assertEquals(
-                ResourceLocation.parse("mypack:textures/gui/codex/custom.png"),
-                StoryImageFiles.resolveTexture(ResourceLocation.parse("mypack:textures/gui/codex/custom.png")));
+                new ResourceLocation("mypack:textures/gui/codex/custom.png"),
+                StoryImageFiles.resolveTexture(new ResourceLocation("mypack:textures/gui/codex/custom.png")));
     }
 
     private static byte[] fakePngHeader(int width, int height) {

@@ -27,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * A quest's page in the middle of the map, as a quest book's window, sized to its lines: the quest as the player lives
@@ -198,7 +199,7 @@ final class QuestWindow {
         if (!chain.isEmpty()) {
             List<String> names = new ArrayList<>();
             chain.forEach(node -> names.add(StoryCards.title(node)));
-            NodeKey last = chain.getLast();
+            NodeKey last = Lists.last(chain);
             list.add(new Row(Kind.ITEM, String.join(" → ", names), last, StoryCards.icon(last, ClientDevStore.parseObject(
                     ClientDevStore.getJson(last.type(), last.id()))), null, "node:" + last, null, false, DevUi.str("window.gives"), false));
             starts = true;
@@ -727,7 +728,7 @@ final class QuestWindow {
             return;
         }
         entries.sort(Comparator.comparing(Catalog.Entry::label));
-        entries.addFirst(new Catalog.Entry(NEW_NPC, DevUi.str("window.start_new_npc"), new ItemStack(Items.VILLAGER_SPAWN_EGG)));
+        entries.add(0, new Catalog.Entry(NEW_NPC, DevUi.str("window.start_new_npc"), new ItemStack(Items.VILLAGER_SPAWN_EGG)));
         screen.catalog().openList(DevUi.text("window.start_npc"), entries, (kind, entry) -> {
             if (NEW_NPC.equals(entry.id())) {
                 view.assignGiver(screen, questId, null);

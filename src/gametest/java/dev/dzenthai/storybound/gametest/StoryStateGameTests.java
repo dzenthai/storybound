@@ -30,13 +30,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Story State on a real server: player attachment, world and party SavedData, events. */
-// makeMockServerPlayerInLevel is marked for removal in later versions, but it is the standard way in 1.21.1.
+// Mock players come from MockPlayers: the game's own has a connection without a channel, which Forge cannot log in.
 @SuppressWarnings("removal")
 @GameTestHolder(Storybound.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -46,11 +47,11 @@ public final class StoryStateGameTests {
     @GameTest(template = "empty")
     public static void playerValueSurvivesDeath(GameTestHelper helper) {
         PlayerList players = helper.getLevel().getServer().getPlayerList();
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ResourceLocation key = key("player_death");
 
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key, new StoryValue.Int(5)));
-        ServerPlayer respawned = players.respawn(player, false, Entity.RemovalReason.KILLED);
+        ServerPlayer respawned = players.respawn(player, false);
 
         expect(helper, StoryState.getStored(respawned, StoryScope.PLAYER, key), Optional.of(new StoryValue.Int(5)), "player value after respawn");
         players.remove(respawned);
@@ -59,8 +60,8 @@ public final class StoryStateGameTests {
 
     @GameTest(template = "empty")
     public static void worldValueIsSharedAndPersisted(GameTestHelper helper) {
-        ServerPlayer first = helper.makeMockServerPlayerInLevel();
-        ServerPlayer second = helper.makeMockServerPlayerInLevel();
+        ServerPlayer first = MockPlayers.inLevel(helper);
+        ServerPlayer second = MockPlayers.inLevel(helper);
         ResourceLocation key = key("world_shared");
 
         ok(() -> StoryState.set(first, StoryScope.WORLD, key, new StoryValue.Bool(true)));
@@ -75,8 +76,8 @@ public final class StoryStateGameTests {
 
     @GameTest(template = "empty")
     public static void partyProgressIsSharedAndCopiedOnLeave(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer member = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer member = MockPlayers.inLevel(helper);
         ResourceLocation key = key("party_progress");
 
         ok(() -> PartyManager.create(leader, "Test party"));
@@ -106,8 +107,8 @@ public final class StoryStateGameTests {
      */
     @GameTest(template = "empty")
     public static void joiningBringsWhatThePartyLacksAndPartyFlagsReachEveryone(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer member = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer member = MockPlayers.inLevel(helper);
         ResourceLocation shared = key("join_shared");
         ResourceLocation brought = key("join_brought");
         ResourceLocation quest = key("join_quest");
@@ -143,7 +144,7 @@ public final class StoryStateGameTests {
         events.put(key("join_gate_opened"), StoryEvent.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()),
                 JsonParser.parseString("{ \"trigger\": { \"type\": \"flag_changed\", \"key\": \"gametest:join_gate\", \"value\": true },"
                         + " \"actions\": { \"type\": \"add_var\", \"key\": \"gametest:join_gate_seen\", \"scope\": \"world\", \"amount\": 1 } }"))
-                .getOrThrow(GameTestAssertException::new));
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)));
         CoreDefinitions.EVENTS.serverStore().replace(events);
         StoryEvents.rebuild();
         try {
@@ -171,7 +172,7 @@ public final class StoryStateGameTests {
         Map<ResourceLocation, FlagDeclaration> withTestFlag = new LinkedHashMap<>(previous);
         withTestFlag.put(key, new FlagDeclaration(new StoryValue.Int(7), StoryScope.WORLD, false, Optional.empty()));
         CoreDefinitions.FLAGS.serverStore().replace(withTestFlag);
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         try {
             expect(helper, StoryState.declaredScope(key), StoryScope.WORLD, "declared scope");
             expect(helper, StoryState.get(player, StoryScope.WORLD, key), Optional.of(new StoryValue.Int(7)), "declared default");
@@ -190,14 +191,14 @@ public final class StoryStateGameTests {
     public static void changesPublishEvents(GameTestHelper helper) {
         ResourceLocation key = key("events");
         Recorder recorder = new Recorder(key);
-        NeoForge.EVENT_BUS.register(recorder);
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        MinecraftForge.EVENT_BUS.register(recorder);
+        ServerPlayer player = MockPlayers.inLevel(helper);
         try {
             ok(() -> StoryState.set(player, StoryScope.PLAYER, key, new StoryValue.Int(1)));
             ok(() -> StoryState.set(player, StoryScope.PLAYER, key, new StoryValue.Int(1)));
             ok(() -> StoryState.clear(player, StoryScope.PLAYER, key));
         } finally {
-            NeoForge.EVENT_BUS.unregister(recorder);
+            MinecraftForge.EVENT_BUS.unregister(recorder);
             removeAll(helper, player);
         }
 
@@ -210,7 +211,7 @@ public final class StoryStateGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static void ok(StoryAction action) {

@@ -198,7 +198,7 @@ final class DialogueGraph {
     static Map<String, int[]> autoLayout(JsonObject dialogue) {
         JsonObject nodes = nodes(dialogue);
         Map<String, int[]> positions = new LinkedHashMap<>();
-        if (nodes.isEmpty()) {
+        if (nodes.entrySet().isEmpty()) {
             return positions;
         }
         String start = start(dialogue);
@@ -357,7 +357,7 @@ final class DialogueGraph {
         JsonObject nodes = nodes(dialogue);
         nodes.remove(id);
         if (id.equals(start(dialogue))) {
-            dialogue.addProperty("start", nodes.isEmpty() ? "" : nodes.keySet().iterator().next());
+            dialogue.addProperty("start", nodes.entrySet().isEmpty() ? "" : nodes.keySet().iterator().next());
         }
     }
 

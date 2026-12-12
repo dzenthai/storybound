@@ -5,7 +5,7 @@ import dev.dzenthai.storybound.module.waypoint.WaypointTrace;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
-import net.minecraft.client.DeltaTracker;
+import dev.dzenthai.storybound.platform.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,8 +14,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.InputEvent;
+import net.minecraftforge.client.event.InputEvent;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.Mth;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * Recording a trail for a {@code trace} waypoint by walking it: the editor steps aside, as for a pick in the world;
@@ -94,7 +96,7 @@ public final class DevTraceRecorder {
             return;
         }
         if ((player.onGround() || player.isInWater()) && walked.size() < RAW_MAX
-                && player.position().distanceTo(walked.getLast()) >= STEP) {
+                && player.position().distanceTo(Lists.last(walked)) >= STEP) {
             walked.add(player.position());
             TraceTrails.preview(walked, dimension);
         }
@@ -113,7 +115,7 @@ public final class DevTraceRecorder {
             return;
         }
         Vec3 here = minecraft.player.position();
-        if (here.distanceTo(walked.getLast()) > 0.3) {
+        if (here.distanceTo(Lists.last(walked)) > 0.3) {
             walked.add(here);
         }
         List<Vec3> trail = thinTo(simplify(walked), WaypointTrace.MAX_POINTS);
@@ -139,7 +141,7 @@ public final class DevTraceRecorder {
         keep[walked.size() - 1] = true;
         List<int[]> spans = new ArrayList<>(List.of(new int[] {0, walked.size() - 1}));
         while (!spans.isEmpty()) {
-            int[] span = spans.removeLast();
+            int[] span = Lists.removeLast(spans);
             int far = -1;
             double farthest = TOLERANCE;
             for (int i = span[0] + 1; i < span[1]; i++) {
@@ -183,7 +185,7 @@ public final class DevTraceRecorder {
         if (length < 1.0e-9) {
             return point.distanceTo(a);
         }
-        double t = Math.clamp(point.subtract(a).dot(ab) / length, 0, 1);
+        double t = Mth.clamp(point.subtract(a).dot(ab) / length, 0, 1);
         return point.distanceTo(a.add(ab.scale(t)));
     }
 

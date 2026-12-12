@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -32,7 +32,7 @@ public final class DevScripts {
     private DevScripts() {}
 
     public static Path folder(MinecraftServer server) {
-        return server.getServerDirectory().resolve("kubejs").resolve("server_scripts").toAbsolutePath().normalize();
+        return server.getServerDirectory().toPath().resolve("kubejs").resolve("server_scripts").toAbsolutePath().normalize();
     }
 
     /**

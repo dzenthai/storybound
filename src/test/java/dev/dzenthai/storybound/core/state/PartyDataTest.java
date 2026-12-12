@@ -11,10 +11,16 @@ import java.util.UUID;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class PartyDataTest {
-    private static final ResourceLocation QUEST_STAGE = ResourceLocation.fromNamespaceAndPath("example", "quest_stage");
+    @BeforeAll
+    static void bootstrap() {
+        dev.dzenthai.storybound.TestBootstrap.ensure();
+    }
+
+    private static final ResourceLocation QUEST_STAGE = new ResourceLocation("example", "quest_stage");
     private static final UUID ALICE = UUID.randomUUID();
     private static final UUID BOB = UUID.randomUUID();
     private static final UUID CAROL = UUID.randomUUID();
@@ -141,7 +147,7 @@ class PartyDataTest {
         data.join(party.id(), BOB);
         data.container(party.id()).put(QUEST_STAGE, new StoryValue.Int(4));
 
-        CompoundTag tag = data.save(new CompoundTag(), RegistryAccess.EMPTY);
+        CompoundTag tag = data.save(new CompoundTag());
         PartyData loaded = PartyData.load(tag, RegistryAccess.EMPTY);
 
         Party loadedParty = loaded.partyOf(BOB).orElseThrow();

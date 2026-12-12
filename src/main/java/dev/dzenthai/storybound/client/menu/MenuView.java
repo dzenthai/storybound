@@ -42,7 +42,7 @@ public abstract class MenuView {
         return false;
     }
 
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         return false;
     }
 

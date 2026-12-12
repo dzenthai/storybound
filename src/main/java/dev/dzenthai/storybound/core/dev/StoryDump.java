@@ -50,7 +50,7 @@ public final class StoryDump {
 
     /** {@code logs/storybound-dump-<name>.json}; a new dump of the same player replaces it. */
     public static Path file(MinecraftServer server, String player) {
-        return server.getServerDirectory().resolve("logs").resolve("storybound-dump-" + player + ".json");
+        return server.getServerDirectory().toPath().resolve("logs").resolve("storybound-dump-" + player + ".json");
     }
 
     public static Path write(ServerPlayer player) throws IOException {
@@ -145,11 +145,13 @@ public final class StoryDump {
 
     /** As written in JSON: {@code true}, {@code 5}, {@code "north"}. */
     private static JsonElement value(StoryValue value) {
-        return switch (value) {
-            case StoryValue.Bool bool -> new JsonPrimitive(bool.value());
-            case StoryValue.Int integer -> new JsonPrimitive(integer.value());
-            case StoryValue.Str string -> new JsonPrimitive(string.value());
-        };
+        if (value instanceof StoryValue.Bool bool) {
+            return new JsonPrimitive(bool.value());
+        }
+        if (value instanceof StoryValue.Int integer) {
+            return new JsonPrimitive(integer.value());
+        }
+        return new JsonPrimitive(((StoryValue.Str) value).value());
     }
 
     private static <T> JsonElement encode(Codec<T> codec, T value, RegistryOps<JsonElement> ops) {

@@ -9,8 +9,8 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class CodexDataTest {
-    private static final ResourceLocation ZOMBIE = ResourceLocation.parse("demo:zombie");
-    private static final ResourceLocation UNDEAD = ResourceLocation.parse("demo:undead");
+    private static final ResourceLocation ZOMBIE = new ResourceLocation("demo:zombie");
+    private static final ResourceLocation UNDEAD = new ResourceLocation("demo:undead");
 
     @Test
     void openSectionsFollowTheirRenamesUnlessTheEntryHasTheOldNameAgain() {

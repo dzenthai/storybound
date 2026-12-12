@@ -3,11 +3,11 @@ package dev.dzenthai.storybound.network;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.module.dialogue.NpcBindings;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * Client intent: the player pressed the talk key while looking at this entity. The server checks the entity is

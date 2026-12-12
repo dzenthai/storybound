@@ -2,49 +2,47 @@ package dev.dzenthai.storybound.compat.kubejs;
 
 import dev.latvian.mods.kubejs.event.EventGroup;
 import dev.latvian.mods.kubejs.event.EventHandler;
-import dev.latvian.mods.kubejs.event.EventTargetType;
-import dev.latvian.mods.kubejs.event.TargetedEventHandler;
-import net.minecraft.resources.ResourceLocation;
+import dev.latvian.mods.kubejs.event.Extra;
 
 /** The {@code StoryboundEvents} group available to server scripts. */
 public interface StoryboundJSEvents {
     EventGroup GROUP = EventGroup.of("StoryboundEvents");
 
     /** {@code StoryboundEvents.flagChanged('mypack:met_elder', e => ...)}; the id is optional. */
-    TargetedEventHandler<ResourceLocation> FLAG_CHANGED = GROUP.server("flagChanged", () -> FlagChangedKubeEvent.class)
-            .supportsTarget(EventTargetType.ID);
+    EventHandler FLAG_CHANGED = GROUP.server("flagChanged", () -> FlagChangedKubeEvent.class)
+            .extra(Extra.ID);
 
     /** {@code StoryboundEvents.customTrigger('mypack:bell_rung', e => ...)}. */
-    TargetedEventHandler<ResourceLocation> CUSTOM_TRIGGER = GROUP.server("customTrigger", () -> CustomTriggerKubeEvent.class)
-            .supportsTarget(EventTargetType.ID);
+    EventHandler CUSTOM_TRIGGER = GROUP.server("customTrigger", () -> CustomTriggerKubeEvent.class)
+            .extra(Extra.ID);
 
     /** {@code StoryboundEvents.questStateChanged('mypack:wolf_hunt', e => e.newState === 'completed' && ...)}. */
-    TargetedEventHandler<ResourceLocation> QUEST_STATE_CHANGED = GROUP.server("questStateChanged", () -> QuestChangedKubeEvent.class)
-            .supportsTarget(EventTargetType.ID);
+    EventHandler QUEST_STATE_CHANGED = GROUP.server("questStateChanged", () -> QuestChangedKubeEvent.class)
+            .extra(Extra.ID);
 
     /** {@code StoryboundEvents.questStageChanged('mypack:wolf_hunt', e => e.newStage ...)}. */
-    TargetedEventHandler<ResourceLocation> QUEST_STAGE_CHANGED = GROUP.server("questStageChanged", () -> QuestChangedKubeEvent.class)
-            .supportsTarget(EventTargetType.ID);
+    EventHandler QUEST_STAGE_CHANGED = GROUP.server("questStageChanged", () -> QuestChangedKubeEvent.class)
+            .extra(Extra.ID);
 
     /** {@code StoryboundEvents.dialogueStarted('mypack:elder', e => ...)}; the id is optional. */
-    TargetedEventHandler<ResourceLocation> DIALOGUE_STARTED = GROUP.server("dialogueStarted", () -> DialogueKubeEvent.class)
-            .supportsTarget(EventTargetType.ID);
+    EventHandler DIALOGUE_STARTED = GROUP.server("dialogueStarted", () -> DialogueKubeEvent.class)
+            .extra(Extra.ID);
 
     /** {@code StoryboundEvents.dialogueEnded('mypack:elder', e => e.aborted ? ... : ...)}, also for interrupted dialogues. */
-    TargetedEventHandler<ResourceLocation> DIALOGUE_ENDED = GROUP.server("dialogueEnded", () -> DialogueKubeEvent.class)
-            .supportsTarget(EventTargetType.ID);
+    EventHandler DIALOGUE_ENDED = GROUP.server("dialogueEnded", () -> DialogueKubeEvent.class)
+            .extra(Extra.ID);
 
     /** {@code StoryboundEvents.npcInteract('mypack:elder', e => Storybound.dialogues(e.player).start('mypack:elder_night', e.entity))}; the binding id is optional. */
-    TargetedEventHandler<ResourceLocation> NPC_INTERACT = GROUP.server("npcInteract", () -> NpcInteractKubeEvent.class)
-            .supportsTarget(EventTargetType.ID);
+    EventHandler NPC_INTERACT = GROUP.server("npcInteract", () -> NpcInteractKubeEvent.class)
+            .extra(Extra.ID);
 
     /** {@code StoryboundEvents.codexUnlocked('mypack:drowner', e => e.section ...)}; once per opened section; the id is optional. */
-    TargetedEventHandler<ResourceLocation> CODEX_UNLOCKED = GROUP.server("codexUnlocked", () -> CodexKubeEvent.class)
-            .supportsTarget(EventTargetType.ID);
+    EventHandler CODEX_UNLOCKED = GROUP.server("codexUnlocked", () -> CodexKubeEvent.class)
+            .extra(Extra.ID);
 
     /** {@code StoryboundEvents.bossDefeated('mypack:drowned_king', e => e.first && ...)}; once per credited player; the id is optional. */
-    TargetedEventHandler<ResourceLocation> BOSS_DEFEATED = GROUP.server("bossDefeated", () -> BossKubeEvent.class)
-            .supportsTarget(EventTargetType.ID);
+    EventHandler BOSS_DEFEATED = GROUP.server("bossDefeated", () -> BossKubeEvent.class)
+            .extra(Extra.ID);
 
     EventHandler PARTY_JOINED = GROUP.server("partyJoined", () -> PartyKubeEvent.class);
     EventHandler PARTY_LEFT = GROUP.server("partyLeft", () -> PartyKubeEvent.class);

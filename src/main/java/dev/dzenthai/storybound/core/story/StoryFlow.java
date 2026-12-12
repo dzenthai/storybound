@@ -108,7 +108,7 @@ public final class StoryFlow {
             for (NodeKey target : reached) {
                 List<NodeKey> via = new ArrayList<>();
                 for (NodeKey step = cameFrom.get(target); step != null && !step.equals(quest); step = cameFrom.get(step)) {
-                    via.addFirst(step);
+                    via.add(0, step);
                 }
                 flows.add(new Flow(quest, target, List.copyOf(via)));
             }

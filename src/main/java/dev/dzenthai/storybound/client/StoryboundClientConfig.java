@@ -1,47 +1,47 @@
 package dev.dzenthai.storybound.client;
 
 import java.util.List;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
 
 /** Per-player display settings ({@code config/storybound-client.toml}). */
 public final class StoryboundClientConfig {
-    public static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec SPEC;
     public static final StoryboundClientConfig INSTANCE;
 
-    public final ModConfigSpec.IntValue hudSize;
-    public final ModConfigSpec.BooleanValue questTracker;
+    public final ForgeConfigSpec.IntValue hudSize;
+    public final ForgeConfigSpec.BooleanValue questTracker;
     /** Whether the player has opened the Adventure Menu once: the menu's tip is learned. */
-    public final ModConfigSpec.BooleanValue menuOpened;
+    public final ForgeConfigSpec.BooleanValue menuOpened;
     /** Whether tip cards show over the hotbar (the mod's own, the story's, quest hints). */
-    public final ModConfigSpec.BooleanValue tips;
+    public final ForgeConfigSpec.BooleanValue tips;
     /** The mod's own tips the player has learned (done what they say, or seen them often enough): never shown again. */
-    public final ModConfigSpec.ConfigValue<List<? extends String>> tipsLearned;
+    public final ForgeConfigSpec.ConfigValue<List<? extends String>> tipsLearned;
     /** The mod's own tips shown and not yet learned, one entry for each time one was shown. */
-    public final ModConfigSpec.ConfigValue<List<? extends String>> tipsShown;
-    public final ModConfigSpec.EnumValue<Corner> questTrackerCorner;
-    public final ModConfigSpec.EnumValue<Corner> reputationCorner;
-    public final ModConfigSpec.IntValue questTrackerOffsetY;
-    public final ModConfigSpec.IntValue textSpeed;
-    public final ModConfigSpec.BooleanValue speechBubbles;
-    public final ModConfigSpec.DoubleValue thinkPause;
-    public final ModConfigSpec.EnumValue<Untracked> untrackedQuestWaypoints;
-    public final ModConfigSpec.BooleanValue waypointMarkers;
-    public final ModConfigSpec.EnumValue<EdgeArrows> waypointEdgeArrows;
-    public final ModConfigSpec.DoubleValue waypointMarkerScale;
-    public final ModConfigSpec.DoubleValue waypointMarkerOpacity;
-    public final ModConfigSpec.BooleanValue waypointAreaRings;
-    public final ModConfigSpec.BooleanValue cameraEnabled;
-    public final ModConfigSpec.BooleanValue cameraFloating;
-    public final ModConfigSpec.ConfigValue<List<? extends String>> cameraDisableWith;
+    public final ForgeConfigSpec.ConfigValue<List<? extends String>> tipsShown;
+    public final ForgeConfigSpec.EnumValue<Corner> questTrackerCorner;
+    public final ForgeConfigSpec.EnumValue<Corner> reputationCorner;
+    public final ForgeConfigSpec.IntValue questTrackerOffsetY;
+    public final ForgeConfigSpec.IntValue textSpeed;
+    public final ForgeConfigSpec.BooleanValue speechBubbles;
+    public final ForgeConfigSpec.DoubleValue thinkPause;
+    public final ForgeConfigSpec.EnumValue<Untracked> untrackedQuestWaypoints;
+    public final ForgeConfigSpec.BooleanValue waypointMarkers;
+    public final ForgeConfigSpec.EnumValue<EdgeArrows> waypointEdgeArrows;
+    public final ForgeConfigSpec.DoubleValue waypointMarkerScale;
+    public final ForgeConfigSpec.DoubleValue waypointMarkerOpacity;
+    public final ForgeConfigSpec.BooleanValue waypointAreaRings;
+    public final ForgeConfigSpec.BooleanValue cameraEnabled;
+    public final ForgeConfigSpec.BooleanValue cameraFloating;
+    public final ForgeConfigSpec.ConfigValue<List<? extends String>> cameraDisableWith;
 
     static {
-        Pair<StoryboundClientConfig, ModConfigSpec> pair = new ModConfigSpec.Builder().configure(StoryboundClientConfig::new);
+        Pair<StoryboundClientConfig, ForgeConfigSpec> pair = new ForgeConfigSpec.Builder().configure(StoryboundClientConfig::new);
         INSTANCE = pair.getLeft();
         SPEC = pair.getRight();
     }
 
-    private StoryboundClientConfig(ModConfigSpec.Builder builder) {
+    private StoryboundClientConfig(ForgeConfigSpec.Builder builder) {
         builder.translation("storybound.configuration.hud").push("hud");
         hudSize = builder.comment("Size of Storybound's HUD (observation bar, quest tracker, waypoint markers): 0 follows Minecraft's GUI scale",
                         "(never under 2 screen pixels to a HUD pixel at 1080p), each step one screen pixel more or less.")
@@ -58,10 +58,10 @@ public final class StoryboundClientConfig {
                 .define("tips", true);
         tipsLearned = builder.comment("Storybound's own tips you have learned; they are not shown again. /storybound_client tips reset empties it.")
                 .translation("storybound.configuration.tipsLearned")
-                .defineListAllowEmpty("tipsLearned", List.of(), () -> "", value -> value instanceof String);
+                .defineListAllowEmpty("tipsLearned", List.of(), value -> value instanceof String);
         tipsShown = builder.comment("Storybound's own tips shown and not learned yet, once for each time; after three a tip counts as learned.")
                 .translation("storybound.configuration.tipsShown")
-                .defineListAllowEmpty("tipsShown", List.of(), () -> "", value -> value instanceof String);
+                .defineListAllowEmpty("tipsShown", List.of(), value -> value instanceof String);
         questTrackerCorner = builder.comment("Screen corner the quest tracker is anchored to.")
                 .translation("storybound.configuration.questTrackerCorner")
                 .defineEnum("questTrackerCorner", Corner.TOP_RIGHT);
@@ -117,7 +117,7 @@ public final class StoryboundClientConfig {
                 .define("floating", true);
         cameraDisableWith = builder.comment("Mod ids: the dialogue camera stays off when any of these is installed, e.g. a camera mod that conflicts with it.")
                 .translation("storybound.configuration.cameraDisableWith")
-                .defineListAllowEmpty("disableWith", List.of(), () -> "", value -> value instanceof String);
+                .defineListAllowEmpty("disableWith", List.of(), value -> value instanceof String);
         builder.pop();
     }
 

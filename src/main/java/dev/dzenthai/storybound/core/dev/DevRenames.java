@@ -154,7 +154,7 @@ final class DevRenames {
                 if (!id.getNamespace().equals(from)) {
                     continue;
                 }
-                ResourceLocation target = ResourceLocation.fromNamespaceAndPath(to, id.getPath());
+                ResourceLocation target = new ResourceLocation(to, id.getPath());
                 if (exists.test(type.id(), target)) {
                     taken.add(type.id().getPath() + " " + target);
                 } else {
@@ -335,7 +335,7 @@ final class DevRenames {
 
     /** The file work of {@link #renameCodexSection}; returns how many references changed. Package-private for tests. */
     static int applyCodexSection(Path root, ResourceLocation entry, JsonObject json, String from, String to) throws IOException {
-        boolean ownText = StoryRenames.codexSection(json, from) instanceof JsonObject section && section.has("text");
+        boolean ownText = (Object) StoryRenames.codexSection(json, from) instanceof JsonObject section && section.has("text");
         StoryRenames.renameCodexSection(json, from, to);
         write(ConfigStorySource.fileFor(root, DevModeServer.findType(StoryLinks.CODEX), entry), json);
         if (!ownText) {
@@ -406,7 +406,7 @@ final class DevRenames {
             return false;
         }
         for (String key : List.copyOf(migrations.keySet())) {
-            if (migrations.get(key) instanceof JsonObject emptied && emptied.isEmpty()) {
+            if (migrations.get(key) instanceof JsonObject emptied && emptied.entrySet().isEmpty()) {
                 migrations.remove(key);
             }
         }
@@ -510,7 +510,7 @@ final class DevRenames {
     }
 
     private static ResourceLocation codexText(ResourceLocation entry, String section) {
-        return ResourceLocation.fromNamespaceAndPath(entry.getNamespace(), "codex/" + entry.getPath() + "/" + section);
+        return new ResourceLocation(entry.getNamespace(), "codex/" + entry.getPath() + "/" + section);
     }
 
     /** Moves a file when it is there; one already at the destination is replaced. */
@@ -583,7 +583,7 @@ final class DevRenames {
             return MIGRATIONS;
         }
         String story = root.toAbsolutePath().normalize().getFileName().toString();
-        return ResourceLocation.tryParse(story + ":dev_renames") != null ? ResourceLocation.fromNamespaceAndPath(story, "dev_renames") : MIGRATIONS;
+        return ResourceLocation.tryParse(story + ":dev_renames") != null ? new ResourceLocation(story, "dev_renames") : MIGRATIONS;
     }
 
     private static JsonObject readMigrations(Path root) throws IOException {

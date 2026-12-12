@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 public record DataFilter(Map<String, List<Value>> fields) {
     /** One value or a list of them, written back as one when it is one. */
     private static final Codec<List<Value>> VALUES = Codec.either(Value.CODEC, Value.CODEC.listOf())
-            .xmap(either -> either.map(List::of, Function.identity()), list -> list.size() == 1 ? Either.left(list.getFirst()) : Either.right(list));
+            .xmap(either -> either.map(List::of, Function.identity()), list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
     public static final Codec<DataFilter> CODEC = Codec.unboundedMap(Codec.STRING, VALUES)
             .xmap(map -> new DataFilter(new LinkedHashMap<>(map)), DataFilter::fields);
@@ -91,7 +91,7 @@ public record DataFilter(Map<String, List<Value>> fields) {
             if (path.equals("VillagerData/profession")) {
                 String actual = String.valueOf(BuiltInRegistries.VILLAGER_PROFESSION.getKey(data.getProfession()));
                 for (int i = 0; i < values.size(); i++) {
-                    if (values.get(i) instanceof Value.Text(String text) && text.equals(actual)) {
+                    if (values.get(i) instanceof Value.Text text && text.text().equals(actual)) {
                         matched = true;
                         break;
                     }
@@ -99,7 +99,7 @@ public record DataFilter(Map<String, List<Value>> fields) {
             } else if (path.equals("VillagerData/type")) {
                 String actual = String.valueOf(BuiltInRegistries.VILLAGER_TYPE.getKey(data.getType()));
                 for (int i = 0; i < values.size(); i++) {
-                    if (values.get(i) instanceof Value.Text(String text) && text.equals(actual)) {
+                    if (values.get(i) instanceof Value.Text text && text.text().equals(actual)) {
                         matched = true;
                         break;
                     }
@@ -108,8 +108,8 @@ public record DataFilter(Map<String, List<Value>> fields) {
                 int level = data.getLevel();
                 for (int i = 0; i < values.size(); i++) {
                     Value v = values.get(i);
-                    if ((v instanceof Value.Number(double num) && num == level)
-                            || (v instanceof Value.Flag(boolean on) && (level != 0) == on)) {
+                    if ((v instanceof Value.Number num && num.value() == level)
+                            || (v instanceof Value.Flag flag && (level != 0) == flag.on())) {
                         matched = true;
                         break;
                     }
@@ -184,11 +184,14 @@ public record DataFilter(Map<String, List<Value>> fields) {
 
             @Override
             public <T> DataResult<T> encode(Value value, DynamicOps<T> ops, T prefix) {
-                return DataResult.success(switch (value) {
-                    case Text text -> ops.createString(text.text());
-                    case Flag flag -> ops.createBoolean(flag.on());
-                    case Number number -> number.whole() ? ops.createLong((long) number.value()) : ops.createDouble(number.value());
-                });
+                if (value instanceof Text text) {
+                    return DataResult.success(ops.createString(text.text()));
+                }
+                if (value instanceof Flag flag) {
+                    return DataResult.success(ops.createBoolean(flag.on()));
+                }
+                Number number = (Number) value;
+                return DataResult.success(number.whole() ? ops.createLong((long) number.value()) : ops.createDouble(number.value()));
             }
         };
 

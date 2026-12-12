@@ -25,14 +25,14 @@ public final class DevPreviewCamera {
     /** The story's first chapter on the map. */
     public static void showFirstChapter(DevModeScreen screen) throws ReflectiveOperationException {
         StoryView story = story();
-        story.showChapter(screen, Chapters.sorted().getFirst().getKey());
+        story.showChapter(screen, Chapters.sorted().get(0).getKey());
     }
 
     /** The quest's window over the map, as a click on the quest opens it. */
     public static void openQuestWindow(DevModeScreen screen, String id) throws ReflectiveOperationException {
         StoryView story = story();
         dev.dzenthai.storybound.core.story.StoryLinks.NodeKey key = new dev.dzenthai.storybound.core.story.StoryLinks.NodeKey(ClientDevStore.TYPE_QUEST,
-                net.minecraft.resources.ResourceLocation.parse(id));
+                new net.minecraft.resources.ResourceLocation(id));
         story.select(screen, key);
         story.questWindow.open(key);
         screen.rebuild();
@@ -55,7 +55,7 @@ public final class DevPreviewCamera {
         shelfField.setAccessible(true);
         shelfField.set(story.library, StoryLibrary.Shelf.valueOf(shelf));
         story.select(screen, type == null ? null : new dev.dzenthai.storybound.core.story.StoryLinks.NodeKey(
-                net.minecraft.resources.ResourceLocation.parse(type), net.minecraft.resources.ResourceLocation.parse(id)));
+                new net.minecraft.resources.ResourceLocation(type), new net.minecraft.resources.ResourceLocation(id)));
         screen.rebuild();
     }
 
@@ -70,9 +70,9 @@ public final class DevPreviewCamera {
         field.setAccessible(true);
         StoryView story = (StoryView) field.get(null);
         story.link(screen, new dev.dzenthai.storybound.core.story.StoryLinks.NodeKey(dev.dzenthai.storybound.Storybound.id(fromType),
-                        net.minecraft.resources.ResourceLocation.parse(fromId)),
+                        new net.minecraft.resources.ResourceLocation(fromId)),
                 new dev.dzenthai.storybound.core.story.StoryLinks.NodeKey(dev.dzenthai.storybound.Storybound.id(toType),
-                        net.minecraft.resources.ResourceLocation.parse(toId)));
+                        new net.minecraft.resources.ResourceLocation(toId)));
     }
 
     /** The map at 100% on the quest with this id, the mouse on its link port (what a drag from it does). */

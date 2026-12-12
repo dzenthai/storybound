@@ -42,7 +42,7 @@ abstract class FormEntities extends FormInputs {
     void variantRows(List<Object> entityPath, @Nullable Node selectorNode, boolean one) {
         JsonElement entity = get(entityPath);
         List<JsonObject> variants = SelectorEdits.variants(entity);
-        if (variants.size() == 1 && variants.getFirst().isEmpty()) {
+        if (variants.size() == 1 && variants.get(0).entrySet().isEmpty()) {
             // An empty one (an older switch of the rule): no variant yet; "+ Add" takes its place.
             variants = List.of();
         }
@@ -206,7 +206,7 @@ abstract class FormEntities extends FormInputs {
             return;
         }
         labelRow(DevUi.text("npc.kind"));
-        String shown = ids.isEmpty() ? DevUi.str("npc.variant.pick_kind") : idName(ids.getFirst(), kinds);
+        String shown = ids.isEmpty() ? DevUi.str("npc.variant.pick_kind") : idName(ids.get(0), kinds);
         Button button = Button.builder(Component.literal(shown + " ▸"), b -> pick(kinds, entry -> writeIds(path, "type", List.of(entry.id()))))
                 .bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
         button.setTooltip(Tooltip.create(DevUi.text(npc ? "npc.variant.kind.tooltip" : "entity.kind.tooltip")));
@@ -231,7 +231,7 @@ abstract class FormEntities extends FormInputs {
             List<Entry> choices = new ArrayList<>();
             choices.add(new Entry("", DevUi.str("place.any_dimension"), ItemStack.EMPTY));
             choices.addAll(Catalog.dimensions());
-            Button button = Button.builder(unknown ? Component.literal("⚠ " + name).withColor(DevUi.ERROR) : Component.literal(name + " ▸"),
+            Button button = Button.builder(unknown ? Component.literal("⚠ " + name).withStyle(style -> style.withColor(DevUi.ERROR)) : Component.literal(name + " ▸"),
                     b -> pick(Picker.rows(choices, DevUi.text("form.pick_title.dimension"), DevUi.text("pick.empty")), entry -> {
                         if (entry.id().isEmpty()) {
                             ensureObject(path).remove("dimension");
@@ -297,7 +297,7 @@ abstract class FormEntities extends FormInputs {
                 int top = rowY(CONTROL_H);
                 String values = String.join(", ", SelectorEdits.dataValues(selector, written).stream().map(FormEntities::writtenLabel).toList());
                 String line = MobFields.label(written, "") + " = " + values + " · " + DevUi.str("mobdata.not_seen");
-                screen.add(Button.builder(Component.literal(screen.font().plainSubstrByWidth(line, w - 30)).withColor(DevUi.ERROR), b -> { })
+                screen.add(Button.builder(Component.literal(screen.font().plainSubstrByWidth(line, w - 30)).withStyle(style -> style.withColor(DevUi.ERROR)), b -> { })
                         .tooltip(Tooltip.create(Component.literal(written + " = " + values))).bounds(x, top, w - 20, CONTROL_H).build());
                 screen.add(removeButton(top, DevUi.text("form.remove"), b -> {
                     SelectorEdits.clearData(ensureObject(path), written);
@@ -539,7 +539,7 @@ abstract class FormEntities extends FormInputs {
      * 🎯 instead.
      */
     void entityPage(List<Object> path) {
-        boolean npcEntity = host.npcBinding() != null && !path.isEmpty() && "entity".equals(path.getFirst());
+        boolean npcEntity = host.npcBinding() != null && !path.isEmpty() && "entity".equals(path.get(0));
         if (npcEntity && SelectorEdits.byHand(host.root().get("entity"))) {
             // One of an NPC's particular entities: its kind and its tag, put on with 🎯.
             JsonObject selector = objectAt(path);

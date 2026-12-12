@@ -86,7 +86,7 @@ final class DevChecks {
         }
         if (waypoint.get("trace") instanceof JsonObject) {
             JsonObject target = waypoint.get("target") instanceof JsonObject written ? written : new JsonObject();
-            if (target.has("pos") || target.has("structure") || target.has("poi") || target.isEmpty()) {
+            if (target.has("pos") || target.has("structure") || target.has("poi") || target.entrySet().isEmpty()) {
                 return Optional.of(DevUi.str("check.waypoint.trace_dynamic"));
             }
         }
@@ -97,7 +97,7 @@ final class DevChecks {
             if (target.has(kind)) {
                 boolean empty = target.get(kind) instanceof com.google.gson.JsonPrimitive value && value.getAsString().isBlank()
                         || target.get(kind) instanceof com.google.gson.JsonArray list && list.isEmpty()
-                        || target.get(kind) instanceof JsonObject selector && selector.isEmpty();
+                        || target.get(kind) instanceof JsonObject selector && selector.entrySet().isEmpty();
                 return empty ? Optional.of(DevUi.str("check.waypoint." + kind)) : Optional.empty();
             }
         }

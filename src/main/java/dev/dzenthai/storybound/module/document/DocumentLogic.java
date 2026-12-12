@@ -21,8 +21,9 @@ import dev.dzenthai.storybound.module.journal.JournalNote;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** The document module's additions to the logic language. */
 public final class DocumentLogic {
@@ -30,13 +31,13 @@ public final class DocumentLogic {
     static final DeferredRegister<ActionType<?>> REGISTER_ACTIONS = DeferredRegister.create(LogicRegistries.ACTION_TYPE_KEY, Storybound.MOD_ID);
     static final DeferredRegister<TriggerType<?, ?>> REGISTER_TRIGGERS = DeferredRegister.create(LogicRegistries.TRIGGER_TYPE_KEY, Storybound.MOD_ID);
 
-    public static final DeferredHolder<ConditionType<?>, ConditionType<HasRead>> DOCUMENT_READ_CONDITION =
+    public static final RegistryObject<ConditionType<HasRead>> DOCUMENT_READ_CONDITION =
             REGISTER_CONDITIONS.register("document_read", () -> new ConditionType<>(HasRead.CODEC));
-    public static final DeferredHolder<ActionType<?>, ActionType<GiveDocument>> GIVE_DOCUMENT =
+    public static final RegistryObject<ActionType<GiveDocument>> GIVE_DOCUMENT =
             REGISTER_ACTIONS.register("give_document", () -> new ActionType<>(GiveDocument.CODEC));
-    public static final DeferredHolder<ActionType<?>, ActionType<JournalEntry>> JOURNAL_ENTRY =
+    public static final RegistryObject<ActionType<JournalEntry>> JOURNAL_ENTRY =
             REGISTER_ACTIONS.register("journal_entry", () -> new ActionType<>(JournalEntry.CODEC));
-    public static final DeferredHolder<TriggerType<?, ?>, TriggerType<Read, DocumentRead>> DOCUMENT_READ =
+    public static final RegistryObject<TriggerType<Read, DocumentRead>> DOCUMENT_READ =
             REGISTER_TRIGGERS.register("document_read", () -> new TriggerType<>(Read.CODEC));
 
     private DocumentLogic() {}
@@ -68,7 +69,7 @@ public final class DocumentLogic {
     public record GiveDocument(ResourceLocation document, int count) implements Action {
         public static final MapCodec<GiveDocument> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("document").forGetter(GiveDocument::document),
-                Codec.intRange(1, 64).optionalFieldOf("count", 1).forGetter(GiveDocument::count)
+                Codecs.optionalFieldOf(Codec.intRange(1, 64), "count", 1).forGetter(GiveDocument::count)
         ).apply(instance, GiveDocument::new));
 
         @Override
@@ -96,7 +97,7 @@ public final class DocumentLogic {
     public record JournalEntry(ResourceLocation id, ResourceLocation category, StoryText title, StoryText text) implements Action {
         public static final MapCodec<JournalEntry> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("id").forGetter(JournalEntry::id),
-                StoryIds.CODEC.optionalFieldOf("category", Storybound.id("notes")).forGetter(JournalEntry::category),
+                Codecs.optionalFieldOf(StoryIds.CODEC, "category", Storybound.id("notes")).forGetter(JournalEntry::category),
                 StoryText.CODEC.fieldOf("title").forGetter(JournalEntry::title),
                 StoryText.CODEC.fieldOf("text").forGetter(JournalEntry::text)
         ).apply(instance, JournalEntry::new));
@@ -115,8 +116,8 @@ public final class DocumentLogic {
     /** Fires on every read; {@code "first_time": true} limits it to the first one. {@code document} omitted means any. */
     public record Read(Optional<ResourceLocation> document, boolean firstTime) implements Trigger<DocumentRead> {
         public static final MapCodec<Read> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("document").forGetter(Read::document),
-                Codec.BOOL.optionalFieldOf("first_time", false).forGetter(Read::firstTime)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "document").forGetter(Read::document),
+                Codecs.optionalFieldOf(Codec.BOOL, "first_time", false).forGetter(Read::firstTime)
         ).apply(instance, Read::new));
 
         @Override

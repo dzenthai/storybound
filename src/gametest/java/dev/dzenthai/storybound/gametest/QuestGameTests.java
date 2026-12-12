@@ -56,8 +56,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
+import dev.dzenthai.storybound.platform.Lists;
 
 /** Quests on a real server: start, objectives, stages, rewards, party sharing, failure and validation. */
 @SuppressWarnings("removal")
@@ -94,23 +96,23 @@ public final class QuestGameTests {
     public static void screenTextIsReadForEachMoment(GameTestHelper helper) {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
         QuestDefinition quest = QuestDefinition.CODEC.parse(ops, JsonParser.parseString(
-                "{ \"title\": \"Q\", \"screen_text\": { \"started\": \"Intro\", \"failed\": \"\" } }")).getOrThrow();
+                "{ \"title\": \"Q\", \"screen_text\": { \"started\": \"Intro\", \"failed\": \"\" } }")).getOrThrow(false, Codecs.THROW);
         expect(helper, quest.screenText().on(dev.dzenthai.storybound.core.notify.NotifyKind.QUEST_STARTED).isPresent(), true, "started");
         expect(helper, quest.screenText().on(dev.dzenthai.storybound.core.notify.NotifyKind.QUEST_COMPLETED).isPresent(), false, "completed not written");
         expect(helper, quest.screenText().on(dev.dzenthai.storybound.core.notify.NotifyKind.QUEST_FAILED).isPresent(), true, "failed, written empty: the title alone");
         expect(helper, quest.screenText().on(dev.dzenthai.storybound.core.notify.NotifyKind.QUEST_UPDATED).isPresent(), false, "none for an advance");
-        JsonElement written = QuestDefinition.CODEC.encodeStart(ops, quest).getOrThrow();
+        JsonElement written = QuestDefinition.CODEC.encodeStart(ops, quest).getOrThrow(false, Codecs.THROW);
         expect(helper, written.getAsJsonObject().has("screen_text"), true, "written back");
-        expect(helper, QuestDefinition.CODEC.parse(ops, written).getOrThrow().screenText(), quest.screenText(), "the same read again");
-        QuestDefinition plain = QuestDefinition.CODEC.parse(ops, JsonParser.parseString("{ \"title\": \"Q\" }")).getOrThrow();
+        expect(helper, QuestDefinition.CODEC.parse(ops, written).getOrThrow(false, Codecs.THROW).screenText(), quest.screenText(), "the same read again");
+        QuestDefinition plain = QuestDefinition.CODEC.parse(ops, JsonParser.parseString("{ \"title\": \"Q\" }")).getOrThrow(false, Codecs.THROW);
         expect(helper, plain.screenText(), QuestDefinition.ScreenText.EMPTY, "none without it");
-        expect(helper, QuestDefinition.CODEC.encodeStart(ops, plain).getOrThrow().getAsJsonObject().has("screen_text"), false, "and none written");
+        expect(helper, QuestDefinition.CODEC.encodeStart(ops, plain).getOrThrow(false, Codecs.THROW).getAsJsonObject().has("screen_text"), false, "and none written");
         helper.succeed();
     }
 
     @GameTest(template = "empty")
     public static void questRunsFromStartToReward(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withQuest(helper, HUNT.formatted("player", "solo"), () -> with(helper, CoreDefinitions.EVENTS.serverStore(), StoryEvent.CODEC, Map.of(
                 key("on_done"), "{ \"trigger\": { \"type\": \"quest_state_changed\", \"quest\": \"gametest:hunt\", \"state\": \"completed\" },"
                         + " \"actions\": { \"type\": \"add_var\", \"key\": \"gametest:done_events\", \"scope\": \"world\", \"amount\": 1 } }",
@@ -158,8 +160,8 @@ public final class QuestGameTests {
 
     @GameTest(template = "empty")
     public static void partyQuestIsSharedAndRewardsEveryMember(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer member = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer member = MockPlayers.inLevel(helper);
         ok(() -> PartyManager.create(leader, "Hunters"));
         ok(() -> PartyManager.invite(leader, member));
         ok(() -> PartyManager.accept(member));
@@ -191,8 +193,8 @@ public final class QuestGameTests {
      */
     @GameTest(template = "empty")
     public static void partyQuestFollowUpsReachEveryMemberAndAbsentOnesArePaidLater(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer member = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer member = MockPlayers.inLevel(helper);
         ok(() -> PartyManager.create(leader, "Followers"));
         ok(() -> PartyManager.invite(leader, member));
         ok(() -> PartyManager.accept(member));
@@ -238,8 +240,8 @@ public final class QuestGameTests {
     /** A world quest's changes reach every player online, as a party quest's do; its own {@code on_complete} runs once. */
     @GameTest(template = "empty")
     public static void worldQuestChangesReachEveryPlayerOnline(GameTestHelper helper) {
-        ServerPlayer first = helper.makeMockServerPlayerInLevel();
-        ServerPlayer second = helper.makeMockServerPlayerInLevel();
+        ServerPlayer first = MockPlayers.inLevel(helper);
+        ServerPlayer second = MockPlayers.inLevel(helper);
         ResourceLocation seen = key("world_fanout_seen");
         withQuest(helper, HUNT.formatted("world", "world_fanout"), () -> with(helper, CoreDefinitions.EVENTS.serverStore(), StoryEvent.CODEC, Map.of(key("world_fanout_done"),
                 "{ \"trigger\": { \"type\": \"quest_state_changed\", \"quest\": \"gametest:hunt\", \"state\": \"completed\" },"
@@ -268,10 +270,10 @@ public final class QuestGameTests {
      */
     @GameTest(template = "empty")
     public static void skippingACompletedPartyQuestByJoiningPaysItsRewardsOnce(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer away = helper.makeMockServerPlayerInLevel();
-        ServerPlayer member = helper.makeMockServerPlayerInLevel();
-        ServerPlayer latecomer = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer away = MockPlayers.inLevel(helper);
+        ServerPlayer member = MockPlayers.inLevel(helper);
+        ServerPlayer latecomer = MockPlayers.inLevel(helper);
         ResourceLocation chore = key("catch_up_chore");
         withQuest(helper, HUNT.formatted("party", "catch_up"), () -> with(helper, QuestRegistries.QUESTS.serverStore(), QuestDefinition.CODEC, Map.of(chore, """
                 { "title": "gametest.quest.chore", "scope": "party", "repeatable": { "cooldown": 1200 },
@@ -323,7 +325,7 @@ public final class QuestGameTests {
     /** A completed quest made active again starts over; a failed one goes on where it failed. */
     @GameTest(template = "empty")
     public static void finishedQuestsMadeActiveAgainStartOverOrGoOn(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         String active = "{ \"type\": \"set_quest_state\", \"quest\": \"gametest:hunt\", \"state\": \"active\" }";
         withQuest(helper, HUNT.formatted("player", "reopen"), () -> {
             fire(player, "begin");
@@ -365,7 +367,7 @@ public final class QuestGameTests {
      */
     @GameTest(template = "empty")
     public static void beingAlreadyInsideCountsAsEntering(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         Vec3 at = player.position();
         String area = "\"area\": { \"center\": [" + at.x + ", " + at.y + ", " + at.z + "], \"radius\": 4 }";
         withQuest(helper, """
@@ -391,7 +393,7 @@ public final class QuestGameTests {
      */
     @GameTest(template = "empty")
     public static void nightCountsWhenItFallsAndWhenItAlreadyHolds(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         net.minecraft.server.level.ServerLevel level = helper.getLevel();
         long before = level.getDayTime();
         withQuest(helper, """
@@ -431,7 +433,7 @@ public final class QuestGameTests {
      */
     @GameTest(template = "empty")
     public static void statesThatAlreadyHoldCountAndStartQuests(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.awardStat(Stats.JUMP);
         ResourceLocation past = key("past");
         ResourceLocation pastAgain = key("past_again");
@@ -480,8 +482,8 @@ public final class QuestGameTests {
      */
     @GameTest(template = "empty")
     public static void changingAQuestsScopeKeepsItsProgress(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer member = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer member = MockPlayers.inLevel(helper);
         ok(() -> PartyManager.create(leader, "Movers"));
         ok(() -> PartyManager.invite(leader, member));
         ok(() -> PartyManager.accept(member));
@@ -519,7 +521,7 @@ public final class QuestGameTests {
     /** An active quest at a stage its definition no longer has is moved to the first stage on joining or reloading. */
     @GameTest(template = "empty")
     public static void aQuestAtALostStageMovesToTheFirstStage(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withQuest(helper, HUNT.formatted("player", "lost"), () -> {
             StoryState.setQuest(player, StoryScope.PLAYER, QUEST, new QuestProgress(QuestStatus.ACTIVE, Optional.of("renamed_away"), Map.of("0", 1), List.of("kill")));
             Quests.repairStages(player);
@@ -537,7 +539,7 @@ public final class QuestGameTests {
 
     @GameTest(template = "empty")
     public static void actionsConditionsAndReset(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withQuest(helper, HUNT.formatted("player", "actions"), () -> {
             helper.assertTrue(test(helper, player, "{ \"type\": \"quest\", \"quest\": \"gametest:hunt\", \"state\": \"unknown\" }"), "unknown condition");
             run(helper, player, "{ \"type\": \"set_quest_stage\", \"quest\": \"gametest:hunt\", \"stage\": \"report\" }");
@@ -562,7 +564,7 @@ public final class QuestGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void failWhenFailsAnActiveQuest(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ResourceLocation escort = key("escort");
         install(helper, QuestRegistries.QUESTS.serverStore(), QuestDefinition.CODEC, Map.of(escort, """
                 { "title": "gametest.quest.escort",
@@ -581,7 +583,7 @@ public final class QuestGameTests {
 
     @GameTest(template = "empty")
     public static void itemObjectivesCountWhatIsHeldAndTakeWhatIsHandedIn(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withQuest(helper, """
                 { "title": "gametest.quest.tanner",
                   "stages": [
@@ -615,7 +617,7 @@ public final class QuestGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void repeatableQuestsWaitForTheirCooldown(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ResourceLocation daily = key("daily");
         install(helper, QuestRegistries.QUESTS.serverStore(), QuestDefinition.CODEC, Map.of(daily, """
                 { "title": "gametest.quest.daily", "repeatable": { "cooldown": 1, "times": 2 },
@@ -647,7 +649,7 @@ public final class QuestGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aQuestFailsWhenItsTimeIsUp(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ResourceLocation hurry = key("hurry");
         install(helper, QuestRegistries.QUESTS.serverStore(), QuestDefinition.CODEC, Map.of(hurry, """
                 { "title": "gametest.quest.hurry", "time_limit": 1, "difficulty": "deadly",
@@ -682,7 +684,7 @@ public final class QuestGameTests {
                 List.of("★☆☆☆☆", "★★☆☆☆", "★★★☆☆", "★★★★☆", "★★★★★"), "1 to 5 stars");
         expect(helper, scale.choices().stream().map(choice -> choice.level().orElse("?")).toList(),
                 List.of("easy", "normal", "hard", "deadly"), "the levels, easiest first");
-        helper.assertTrue(QuestDefinition.Difficulty.CODEC.parse(JsonOps.INSTANCE, new JsonPrimitive(6)).isError(), "no more than 5 stars");
+        helper.assertTrue(QuestDefinition.Difficulty.CODEC.parse(JsonOps.INSTANCE, new JsonPrimitive(6)).error().isPresent(), "no more than 5 stars");
         expect(helper, DifficultyScale.parse(JsonParser.parseString("""
                 { "levels": [ { "id": "a" }, { "id": "b" }, { "id": "c" }, { "id": "d" }, { "id": "e" }, { "id": "f" } ] }
                 """).getAsJsonObject()).levels().size(), 5, "no more than 5 levels");
@@ -691,7 +693,7 @@ public final class QuestGameTests {
 
     @GameTest(template = "empty")
     public static void rewardsWaitToBeClaimedAndNeverDrop(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withQuest(helper, """
                 { "title": "gametest.quest.paid",
                   "stages": [ { "id": "do", "objectives": [ { "trigger": { "type": "custom", "id": "gametest:paid_done" } } ] } ],
@@ -705,7 +707,7 @@ public final class QuestGameTests {
             expect(helper, progress(player).status(), QuestStatus.COMPLETED, "completed");
             helper.assertTrue(QuestRewardData.of(player).pending().size() == 1, "the rewards wait");
             helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 0 && world(helper, "paid").isEmpty(), "nothing given yet");
-            List<ItemStack> loot = QuestRewardData.of(player).pending().getFirst().loot();
+            List<ItemStack> loot = QuestRewardData.of(player).pending().get(0).loot();
             helper.assertTrue(!loot.isEmpty(), "the loot was rolled at completion");
 
             helper.assertTrue(QuestRewards.claim(player, QUEST, -1) != null, "a choice is needed");
@@ -740,7 +742,7 @@ public final class QuestGameTests {
 
     @GameTest(template = "empty")
     public static void rewardsWithoutClaimAreGivenAtOnce(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withQuest(helper, """
                 { "title": "gametest.quest.instant",
                   "stages": [ { "id": "do", "objectives": [ { "trigger": { "type": "custom", "id": "gametest:instant_done" } } ] } ],
@@ -757,21 +759,21 @@ public final class QuestGameTests {
 
     @GameTest(template = "empty")
     public static void severalQuestsArePinnedTheMainOneFirst(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         List<ResourceLocation> quests = new ArrayList<>();
         for (int i = 0; i < Quests.MAX_PINNED + 1; i++) {
             quests.add(key("pin_" + i));
-            Quests.track(player, quests.getLast());
+            Quests.track(player, Lists.last(quests));
         }
         expect(helper, Quests.pinned(player).size(), Quests.MAX_PINNED, "at most " + Quests.MAX_PINNED);
-        expect(helper, Quests.tracked(player), Optional.of(quests.getLast()), "the last pinned is the main one");
-        helper.assertFalse(Quests.pinned(player).contains(quests.getFirst()), "the oldest went");
-        Quests.unpin(player, quests.getLast());
-        helper.assertFalse(Quests.pinned(player).contains(quests.getLast()), "unpinned");
+        expect(helper, Quests.tracked(player), Optional.of(Lists.last(quests)), "the last pinned is the main one");
+        helper.assertFalse(Quests.pinned(player).contains(quests.get(0)), "the oldest went");
+        Quests.unpin(player, Lists.last(quests));
+        helper.assertFalse(Quests.pinned(player).contains(Lists.last(quests)), "unpinned");
         Quests.track(player, null);
         helper.assertTrue(Quests.pinned(player).isEmpty(), "none");
         // A save from before several could be pinned.
-        var old = QuestRegistries.TrackedQuest.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{ \"quest\": \"gametest:old\" }")).getOrThrow();
+        var old = QuestRegistries.TrackedQuest.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{ \"quest\": \"gametest:old\" }")).getOrThrow(false, Codecs.THROW);
         expect(helper, old.quests(), List.of(key("old")), "the old save keeps its quest");
         remove(helper, player);
         helper.succeed();
@@ -783,7 +785,7 @@ public final class QuestGameTests {
      */
     @GameTest(template = "empty")
     public static void aQuestGivenIsTrackedWhenTheStorySaysSo(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         String json = """
                 { "title": "gametest.quest.instant",
                   "stages": [ { "id": "do", "objectives": [ { "trigger": { "type": "custom", "id": "gametest:never_given" } } ] } ] }
@@ -821,7 +823,7 @@ public final class QuestGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 120)
     public static void hintsShowByConditionsAndWhenStuck(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ResourceLocation stuck = key("stuck");
         install(helper, QuestRegistries.QUESTS.serverStore(), QuestDefinition.CODEC, Map.of(stuck, """
                 { "title": "gametest.quest.stuck",
@@ -881,13 +883,13 @@ public final class QuestGameTests {
                     { "items": { "item": "minecraft:emerald", "consume": true }, "count": 12 },
                     { "items": { "tag": "minecraft:logs" }, "count": 4 } ] } ],
                   "rewards": { "items": [ { "item": "minecraft:iron_ingot", "count": 3 } ], "choice": [ "minecraft:bow", "minecraft:shield" ] } }
-                """)).getOrThrow(GameTestAssertException::new);
+                """)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         List<QuestRecipe> recipes = QuestRecipe.of(key("jei"), quest);
         helper.assertTrue(recipes.stream().map(QuestRecipe::kind).toList().equals(List.of(QuestRecipe.Kind.HAND_IN, QuestRecipe.Kind.BRING,
                 QuestRecipe.Kind.REWARD, QuestRecipe.Kind.CHOICE)), "asked for, then given: " + recipes.stream().map(QuestRecipe::kind).toList());
-        helper.assertTrue(recipes.getFirst().count() == 12 && recipes.getFirst().slots().getFirst().getFirst().is(Items.EMERALD), "the emeralds to hand in");
-        helper.assertTrue(recipes.get(1).slots().getFirst().size() > 1, "a tag cycles through its items");
-        ItemStack iron = recipes.get(2).slots().getFirst().getFirst();
+        helper.assertTrue(recipes.get(0).count() == 12 && recipes.get(0).slots().get(0).get(0).is(Items.EMERALD), "the emeralds to hand in");
+        helper.assertTrue(recipes.get(1).slots().get(0).size() > 1, "a tag cycles through its items");
+        ItemStack iron = recipes.get(2).slots().get(0).get(0);
         helper.assertTrue(iron.is(Items.IRON_INGOT) && iron.getCount() == 3, "the reward with its count");
         helper.assertTrue(recipes.get(3).slots().size() == 2, "one slot per item to choose from");
         helper.succeed();
@@ -899,7 +901,7 @@ public final class QuestGameTests {
      */
     @GameTest(template = "empty")
     public static void outdoorsIsTheOpenSkyOrLeavesOnly(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         BlockPos feet = new BlockPos(2, 2, 2);
         BlockPos above = feet.above(3);
         Vec3 at = helper.absoluteVec(Vec3.atBottomCenterOf(feet));
@@ -939,11 +941,11 @@ public final class QuestGameTests {
     }
 
     private static boolean test(GameTestHelper helper, ServerPlayer player, String json) {
-        return LogicCodecs.CONDITION.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new).test(StoryContext.of(player));
+        return LogicCodecs.CONDITION.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)).test(StoryContext.of(player));
     }
 
     private static void run(GameTestHelper helper, ServerPlayer player, String json) {
-        Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new),
+        Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)),
                 StoryContext.of(player), "gametest", OnFail.ABORT);
     }
 
@@ -954,7 +956,7 @@ public final class QuestGameTests {
      */
     @GameTest(template = "empty")
     public static void storyMusicPlaysTheDialoguesThenTheStagesThenThePlaces(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ResourceLocation quest = key("music_quest");
         ResourceLocation talk = key("music_talk");
         with(helper, dev.dzenthai.storybound.module.music.MusicRegistries.MUSIC.serverStore(), dev.dzenthai.storybound.module.music.MusicDefinition.CODEC, Map.of(
@@ -969,17 +971,17 @@ public final class QuestGameTests {
                         "{ \"start\": \"l\", \"music\": \"gametest:talk\", \"participants\": {},"
                                 + " \"nodes\": { \"l\": { \"type\": \"line\", \"speaker\": \"player\", \"text\": \"gametest.music.line\" } } }"
         ), () -> {
-            expect(helper, dev.dzenthai.storybound.module.music.StoryMusic.track(player), Optional.of(ResourceLocation.fromNamespaceAndPath("gametest", "high")),
+            expect(helper, dev.dzenthai.storybound.module.music.StoryMusic.track(player), Optional.of(new ResourceLocation("gametest", "high")),
                     "the place of the highest priority whose conditions hold");
             // Started with nothing pinned, the quest is pinned by itself: its stage's music plays as it starts.
             Quests.setStatus(player, quest, QuestStatus.ACTIVE);
-            expect(helper, dev.dzenthai.storybound.module.music.StoryMusic.track(player), Optional.of(ResourceLocation.fromNamespaceAndPath("gametest", "stage")),
+            expect(helper, dev.dzenthai.storybound.module.music.StoryMusic.track(player), Optional.of(new ResourceLocation("gametest", "stage")),
                     "the just started quest's stage over the places");
             dev.dzenthai.storybound.module.dialogue.Dialogues.start(player, talk, null);
-            expect(helper, dev.dzenthai.storybound.module.music.StoryMusic.track(player), Optional.of(ResourceLocation.fromNamespaceAndPath("gametest", "talk")),
+            expect(helper, dev.dzenthai.storybound.module.music.StoryMusic.track(player), Optional.of(new ResourceLocation("gametest", "talk")),
                     "a dialogue's over the stage");
             dev.dzenthai.storybound.module.dialogue.Dialogues.interrupt(player, dev.dzenthai.storybound.core.event.DialogueEvent.EndReason.STOPPED);
-            expect(helper, dev.dzenthai.storybound.module.music.StoryMusic.track(player), Optional.of(ResourceLocation.fromNamespaceAndPath("gametest", "stage")),
+            expect(helper, dev.dzenthai.storybound.module.music.StoryMusic.track(player), Optional.of(new ResourceLocation("gametest", "stage")),
                     "the dialogue over, the stage's again");
             Quests.setStatus(player, quest, null);
         })));
@@ -1006,7 +1008,7 @@ public final class QuestGameTests {
 
     private static <T> void install(GameTestHelper helper, DefinitionStore<T> store, Codec<T> codec, Map<ResourceLocation, String> definitions) {
         Map<ResourceLocation, T> installed = new LinkedHashMap<>(store.all());
-        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new)));
+        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         store.replace(installed);
     }
 
@@ -1015,7 +1017,7 @@ public final class QuestGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static void ok(ThrowingRunnable action) {

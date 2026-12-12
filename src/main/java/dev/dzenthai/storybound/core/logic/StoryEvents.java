@@ -25,7 +25,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /** Subscribes loaded story events to their triggers and runs them. */
 public final class StoryEvents {
@@ -185,14 +185,17 @@ public final class StoryEvents {
     public static List<String> sharedActions(List<Action> actions) {
         List<String> shared = new ArrayList<>();
         for (Action action : actions) {
-            switch (action) {
-                case SceneActions.SpawnEntity spawn when !spawn.isUnique() -> shared.add("spawn_entity");
-                case SceneActions.SoundAt sound -> shared.add("sound_at");
-                case WorldActions.RunCommand command -> shared.add("run_command");
-                case StateActions.AddVar add when add.scope().orElseGet(() -> StoryState.declaredScope(add.key())) != StoryScope.PLAYER ->
-                        shared.add("add_var " + add.key());
-                case FlowActions.Schedule schedule -> shared.addAll(sharedActions(schedule.actions()));
-                default -> {}
+            if (action instanceof SceneActions.SpawnEntity spawn && !spawn.isUnique()) {
+                shared.add("spawn_entity");
+            } else if (action instanceof SceneActions.SoundAt) {
+                shared.add("sound_at");
+            } else if (action instanceof WorldActions.RunCommand) {
+                shared.add("run_command");
+            } else if (action instanceof StateActions.AddVar add
+                    && add.scope().orElseGet(() -> StoryState.declaredScope(add.key())) != StoryScope.PLAYER) {
+                shared.add("add_var " + add.key());
+            } else if (action instanceof FlowActions.Schedule schedule) {
+                shared.addAll(sharedActions(schedule.actions()));
             }
         }
         return shared;
@@ -211,7 +214,7 @@ public final class StoryEvents {
      * {@code take_item} placed after other actions in a story event: if it aborts, the earlier actions have already happened.
      */
     static void validate(Consumer<ValidationIssue> sink) {
-        net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        net.minecraft.server.MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         // A place's checks need the worlds made (see StoryboundDataEvents).
         boolean worlds = server != null && server.getAllLevels().iterator().hasNext();
         LogicOwners.walkAll((type, id) -> new References() {

@@ -38,7 +38,7 @@ public final class StoryImageFiles {
         }
 
         public ResourceLocation textureLocation() {
-            return ResourceLocation.fromNamespaceAndPath(namespace, texturePath());
+            return new ResourceLocation(namespace, texturePath());
         }
     }
 
@@ -58,7 +58,7 @@ public final class StoryImageFiles {
         if (imageId.getPath().endsWith(".png")) {
             return imageId;
         }
-        return ResourceLocation.fromNamespaceAndPath(imageId.getNamespace(), TEXTURE_PREFIX + imageId.getPath() + ".png");
+        return new ResourceLocation(imageId.getNamespace(), TEXTURE_PREFIX + imageId.getPath() + ".png");
     }
 
     public static Scan scan(Path folder) {

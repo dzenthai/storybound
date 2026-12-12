@@ -80,9 +80,4 @@ public final class BookGuiGraphics extends GuiGraphics {
         super.enableScissor((int) Math.floor(viewport.toGuiX(left)), (int) Math.floor(viewport.toGuiY(top)),
                 (int) Math.ceil(viewport.toGuiX(right)), (int) Math.ceil(viewport.toGuiY(bottom)));
     }
-
-    @Override
-    public boolean containsPointInScissor(int x, int y) {
-        return super.containsPointInScissor((int) viewport.toGuiX(x), (int) viewport.toGuiY(y));
-    }
 }

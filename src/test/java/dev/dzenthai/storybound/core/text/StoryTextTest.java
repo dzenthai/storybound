@@ -10,10 +10,11 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import dev.dzenthai.storybound.platform.Codecs;
 
 class StoryTextTest {
     private static StoryText parse(String json) {
-        return StoryText.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
+        return StoryText.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow(false, Codecs.THROW);
     }
 
     @Test
@@ -28,7 +29,7 @@ class StoryTextTest {
                 """);
 
         assertEquals(new StoryText.Key("mypack.npc.greet", List.of("{player}", "{var:mypack:gold}"), Optional.of("Hello"),
-                Optional.of(ResourceLocation.parse("mypack:gender"))), text);
+                Optional.of(new ResourceLocation("mypack:gender"))), text);
     }
 
     @Test
@@ -38,7 +39,7 @@ class StoryTextTest {
 
     @Test
     void plainKeysEncodeBackToStrings() {
-        JsonElement json = StoryText.CODEC.encodeStart(JsonOps.INSTANCE, StoryText.key("a.b")).getOrThrow();
+        JsonElement json = StoryText.CODEC.encodeStart(JsonOps.INSTANCE, StoryText.key("a.b")).getOrThrow(false, Codecs.THROW);
 
         assertTrue(json.isJsonPrimitive());
         assertEquals("a.b", json.getAsString());
@@ -46,6 +47,6 @@ class StoryTextTest {
 
     @Test
     void rejectsObjectsWithoutKeyOrLiteral() {
-        assertTrue(StoryText.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{ \"args\": [] }")).isError());
+        assertTrue(StoryText.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{ \"args\": [] }")).error().isPresent());
     }
 }

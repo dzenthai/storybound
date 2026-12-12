@@ -21,9 +21,11 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /** The quest module's additions to the logic language. */
 public final class QuestLogic {
@@ -31,17 +33,17 @@ public final class QuestLogic {
     static final DeferredRegister<ActionType<?>> REGISTER_ACTIONS = DeferredRegister.create(LogicRegistries.ACTION_TYPE_KEY, Storybound.MOD_ID);
     static final DeferredRegister<TriggerType<?, ?>> REGISTER_TRIGGERS = DeferredRegister.create(LogicRegistries.TRIGGER_TYPE_KEY, Storybound.MOD_ID);
 
-    public static final DeferredHolder<ConditionType<?>, ConditionType<QuestIs>> QUEST =
+    public static final RegistryObject<ConditionType<QuestIs>> QUEST =
             REGISTER_CONDITIONS.register("quest", () -> new ConditionType<>(QuestIs.CODEC));
-    public static final DeferredHolder<ActionType<?>, ActionType<SetQuestState>> SET_QUEST_STATE =
+    public static final RegistryObject<ActionType<SetQuestState>> SET_QUEST_STATE =
             REGISTER_ACTIONS.register("set_quest_state", () -> new ActionType<>(SetQuestState.CODEC));
-    public static final DeferredHolder<ActionType<?>, ActionType<SetQuestStage>> SET_QUEST_STAGE =
+    public static final RegistryObject<ActionType<SetQuestStage>> SET_QUEST_STAGE =
             REGISTER_ACTIONS.register("set_quest_stage", () -> new ActionType<>(SetQuestStage.CODEC));
-    public static final DeferredHolder<ActionType<?>, ActionType<TrackQuest>> TRACK_QUEST =
+    public static final RegistryObject<ActionType<TrackQuest>> TRACK_QUEST =
             REGISTER_ACTIONS.register("track_quest", () -> new ActionType<>(TrackQuest.CODEC));
-    public static final DeferredHolder<TriggerType<?, ?>, TriggerType<StateChanged, QuestChange>> QUEST_STATE_CHANGED =
+    public static final RegistryObject<TriggerType<StateChanged, QuestChange>> QUEST_STATE_CHANGED =
             REGISTER_TRIGGERS.register("quest_state_changed", () -> new TriggerType<>(StateChanged.CODEC));
-    public static final DeferredHolder<TriggerType<?, ?>, TriggerType<StageChanged, QuestChange>> QUEST_STAGE_CHANGED =
+    public static final RegistryObject<TriggerType<StageChanged, QuestChange>> QUEST_STAGE_CHANGED =
             REGISTER_TRIGGERS.register("quest_stage_changed", () -> new TriggerType<>(StageChanged.CODEC));
 
     private QuestLogic() {}
@@ -94,11 +96,11 @@ public final class QuestLogic {
      * (true while the quest is active at that stage). At least one of {@code state} and {@code stage}.
      */
     public record QuestIs(ResourceLocation quest, Optional<State> state, Optional<String> stage) implements Condition {
-        public static final MapCodec<QuestIs> CODEC = RecordCodecBuilder.<QuestIs>mapCodec(instance -> instance.group(
+        public static final MapCodec<QuestIs> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<QuestIs>mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("quest").forGetter(QuestIs::quest),
-                State.CODEC.optionalFieldOf("state").forGetter(QuestIs::state),
-                Codec.STRING.optionalFieldOf("stage").forGetter(QuestIs::stage)
-        ).apply(instance, QuestIs::new)).validate(condition -> condition.state().isPresent() || condition.stage().isPresent()
+                Codecs.optionalFieldOf(State.CODEC, "state").forGetter(QuestIs::state),
+                Codecs.optionalFieldOf(Codec.STRING, "stage").forGetter(QuestIs::stage)
+        ).apply(instance, QuestIs::new)), condition -> condition.state().isPresent() || condition.stage().isPresent()
                 ? DataResult.success(condition)
                 : DataResult.error(() -> "A quest condition needs 'state' or 'stage'"));
 
@@ -186,8 +188,8 @@ public final class QuestLogic {
      */
     public record TrackQuest(Optional<ResourceLocation> quest, boolean pinned) implements Action {
         public static final MapCodec<TrackQuest> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("quest").forGetter(TrackQuest::quest),
-                Codec.BOOL.optionalFieldOf("pinned", true).forGetter(TrackQuest::pinned)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "quest").forGetter(TrackQuest::quest),
+                Codecs.optionalFieldOf(Codec.BOOL, "pinned", true).forGetter(TrackQuest::pinned)
         ).apply(instance, TrackQuest::new));
 
         @Override
@@ -213,8 +215,8 @@ public final class QuestLogic {
     /** Fires when a quest's state changes (to {@code state}, if given). */
     public record StateChanged(Optional<ResourceLocation> quest, Optional<State> state) implements Trigger<QuestChange> {
         public static final MapCodec<StateChanged> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("quest").forGetter(StateChanged::quest),
-                State.CODEC.optionalFieldOf("state").forGetter(StateChanged::state)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "quest").forGetter(StateChanged::quest),
+                Codecs.optionalFieldOf(State.CODEC, "state").forGetter(StateChanged::state)
         ).apply(instance, StateChanged::new));
 
         @Override
@@ -254,8 +256,8 @@ public final class QuestLogic {
     /** Fires when a quest moves to another stage (to {@code stage}, if given). */
     public record StageChanged(Optional<ResourceLocation> quest, Optional<String> stage) implements Trigger<QuestChange> {
         public static final MapCodec<StageChanged> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("quest").forGetter(StageChanged::quest),
-                Codec.STRING.optionalFieldOf("stage").forGetter(StageChanged::stage)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "quest").forGetter(StageChanged::quest),
+                Codecs.optionalFieldOf(Codec.STRING, "stage").forGetter(StageChanged::stage)
         ).apply(instance, StageChanged::new));
 
         @Override

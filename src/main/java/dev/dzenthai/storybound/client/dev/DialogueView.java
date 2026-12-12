@@ -584,7 +584,7 @@ final class DialogueView extends GraphView {
             return;
         }
         int w = DevUi.LEFT_PANEL_W - 12;
-        String npc = speakers().getFirst();
+        String npc = speakers().get(0);
         screen.add(Button.builder(DevUi.text("dialogue.add_npc_line"), b -> createNode(screen, "line", npc, 60, 60, null))
                 .bounds(6, screen.height - 90, w, 18).build());
         screen.add(Button.builder(DevUi.text("dialogue.add_player_line"), b -> createNode(screen, "line", "player", 60, 60, null))
@@ -828,12 +828,12 @@ final class DialogueView extends GraphView {
         }
         if (hovered != null) {
             List<Component> lines = new ArrayList<>();
-            lines.add(Component.literal(hovered.badge()).withColor(DevUi.LABEL));
+            lines.add(Component.literal(hovered.badge()).withStyle(style -> style.withColor(DevUi.LABEL)));
             for (FormattedCharSequence line : font.split(Component.literal(hovered.title()), 240)) {
-                lines.add(Component.literal(toString(line)).withColor(DevUi.TEXT));
+                lines.add(Component.literal(toString(line)).withStyle(style -> style.withColor(DevUi.TEXT)));
             }
             if (!hovered.id().equals(START)) {
-                lines.add(Component.literal(hovered.id()).withColor(DevUi.HINT));
+                lines.add(Component.literal(hovered.id()).withStyle(style -> style.withColor(DevUi.HINT)));
             }
             graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
         }
@@ -975,7 +975,7 @@ final class DialogueView extends GraphView {
     }
 
     private List<MenuItem> menu(DevModeScreen screen, @Nullable Card clicked) {
-        String npc = speakers().getFirst();
+        String npc = speakers().get(0);
         List<MenuItem> items = new ArrayList<>();
         if (clicked != null && !clicked.id().equals(START)) {
             String node = clicked.id();

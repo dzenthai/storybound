@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * A scene's own fields, asked as the author asks them rather than as the JSON writes them.
@@ -121,7 +122,7 @@ abstract class FormScenes extends FormStory {
         }
         if (to.equals("none")) {
             JsonObject parent = objectAt(path.subList(0, path.size() - 1));
-            if (parent != null && path.getLast() instanceof String key) {
+            if (parent != null && Lists.last(path) instanceof String key) {
                 parent.remove(key);
             }
             host.changed();
@@ -244,7 +245,7 @@ abstract class FormScenes extends FormStory {
         String kind = CUE_KINDS.stream().filter(candidate -> object != null && object.has(candidate)).findFirst().orElse("none");
         switchRow(DevUi.text("scene.cue"), DevUi.text("scene.cue." + kind),
                 Component.empty().append(DevUi.text("scene.cue.tooltip")).append(" ").append(DevUi.text("form.click_to_switch")),
-                () -> switchCue(path, kind, kind.equals("none") ? CUE_KINDS.getFirst() : CUE_KINDS.get((CUE_KINDS.indexOf(kind) + 1) % CUE_KINDS.size())));
+                () -> switchCue(path, kind, kind.equals("none") ? CUE_KINDS.get(0) : CUE_KINDS.get((CUE_KINDS.indexOf(kind) + 1) % CUE_KINDS.size())));
         Set<String> hidden = new HashSet<>(skip);
         hidden.add(SCENE_PAGE);
         CUE_KINDS.stream().filter(candidate -> !candidate.equals(kind)).forEach(hidden::add);

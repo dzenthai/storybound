@@ -46,9 +46,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * A busy server, measured: {@value #PLAYERS} players with {@value #ACTIVE} active quests each (of {@value #QUESTS},
@@ -146,7 +147,7 @@ public final class LoadGameTests {
         }
         List<ServerPlayer> players = new ArrayList<>();
         for (int p = 0; p < PLAYERS; p++) {
-            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            ServerPlayer player = MockPlayers.inLevel(helper);
             player.getInventory().add(new ItemStack(Items.IRON_INGOT, 3));
             for (int q = 0; q < ACTIVE; q++) {
                 Quests.start(player, key("load_q" + ((p * 7 + q) % QUESTS)));
@@ -218,7 +219,7 @@ public final class LoadGameTests {
 
     private static <T> void add(RegistryOps<JsonElement> ops, DefinitionStore<T> store, Codec<T> codec, Map<ResourceLocation, String> definitions) {
         Map<ResourceLocation, T> next = new LinkedHashMap<>(store.all());
-        definitions.forEach((id, json) -> next.put(id, codec.parse(ops, JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new)));
+        definitions.forEach((id, json) -> next.put(id, codec.parse(ops, JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         store.replace(next);
     }
 
@@ -229,6 +230,6 @@ public final class LoadGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 }

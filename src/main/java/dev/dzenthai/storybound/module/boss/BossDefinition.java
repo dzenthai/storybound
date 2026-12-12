@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.module.boss;
 
+import dev.dzenthai.storybound.platform.StackData;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.dzenthai.storybound.core.logic.Action;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * {@code data/<ns>/storybound/bosses/<path>.json}: a boss and its entry in the Bosses tab. The entry has fixed
@@ -31,13 +33,13 @@ public record BossDefinition(EntitySelector entity, StoryText title, Optional<Pa
     public static final Codec<BossDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             EntitySelector.CODEC.fieldOf("entity").forGetter(BossDefinition::entity),
             StoryText.CODEC.fieldOf("title").forGetter(BossDefinition::title),
-            Part.codec(Unlock.Source.SEEN).optionalFieldOf(LORE).forGetter(BossDefinition::lore),
-            Part.codec(Unlock.Source.KILLED).optionalFieldOf(TACTICS).forGetter(BossDefinition::tactics),
-            Rewards.CODEC.optionalFieldOf(REWARDS).forGetter(BossDefinition::rewards),
-            LogicCodecs.ACTIONS.optionalFieldOf("on_first_kill", List.of()).forGetter(BossDefinition::onFirstKill),
-            LogicCodecs.ACTIONS.optionalFieldOf("on_kill", List.of()).forGetter(BossDefinition::onKill),
-            Codec.floatRange(0f, 1f).optionalFieldOf("participation", 0.05f).forGetter(BossDefinition::participation),
-            Codec.BOOL.optionalFieldOf("notify", true).forGetter(BossDefinition::announce)
+            Codecs.optionalFieldOf(Part.codec(Unlock.Source.SEEN), LORE).forGetter(BossDefinition::lore),
+            Codecs.optionalFieldOf(Part.codec(Unlock.Source.KILLED), TACTICS).forGetter(BossDefinition::tactics),
+            Codecs.optionalFieldOf(Rewards.CODEC, REWARDS).forGetter(BossDefinition::rewards),
+            Codecs.optionalFieldOf(LogicCodecs.ACTIONS, "on_first_kill", List.of()).forGetter(BossDefinition::onFirstKill),
+            Codecs.optionalFieldOf(LogicCodecs.ACTIONS, "on_kill", List.of()).forGetter(BossDefinition::onKill),
+            Codecs.optionalFieldOf(Codec.floatRange(0f, 1f), "participation", 0.05f).forGetter(BossDefinition::participation),
+            Codecs.optionalFieldOf(Codec.BOOL, "notify", true).forGetter(BossDefinition::announce)
     ).apply(instance, BossDefinition::new));
 
     /** The unlock of a section, if the boss has that section. */
@@ -52,7 +54,7 @@ public record BossDefinition(EntitySelector entity, StoryText title, Optional<Pa
 
     /** {@code <ns>:bosses/<path>/<section>} unless the section names its own text. */
     public static ResourceLocation defaultText(ResourceLocation boss, String section) {
-        return ResourceLocation.fromNamespaceAndPath(boss.getNamespace(), "bosses/" + boss.getPath() + "/" + section);
+        return new ResourceLocation(boss.getNamespace(), "bosses/" + boss.getPath() + "/" + section);
     }
 
     /** What clients receive: no actions and no unlock rules. */
@@ -65,8 +67,8 @@ public record BossDefinition(EntitySelector entity, StoryText title, Optional<Pa
     public record Part(Optional<ResourceLocation> text, Unlock unlock) {
         static Codec<Part> codec(Unlock.Source defaultSource) {
             return RecordCodecBuilder.create(instance -> instance.group(
-                    ResourceLocation.CODEC.optionalFieldOf("text").forGetter(Part::text),
-                    Unlock.CODEC.optionalFieldOf("unlock", Unlock.on(defaultSource)).forGetter(Part::unlock)
+                    Codecs.optionalFieldOf(ResourceLocation.CODEC, "text").forGetter(Part::text),
+                    Codecs.optionalFieldOf(Unlock.CODEC, "unlock", Unlock.on(defaultSource)).forGetter(Part::unlock)
             ).apply(instance, Part::new));
         }
 
@@ -81,11 +83,11 @@ public record BossDefinition(EntitySelector entity, StoryText title, Optional<Pa
      * @param text an optional long text under the items
      */
     public record Rewards(List<ItemStack> items, Optional<ResourceLocation> text, Unlock unlock) {
-        private static final Codec<ItemStack> ITEM = Codec.withAlternative(ItemStack.CODEC, ItemStack.SIMPLE_ITEM_CODEC);
+        private static final Codec<ItemStack> ITEM = Codecs.withAlternative(StackData.CODEC, StackData.SIMPLE_CODEC);
         public static final Codec<Rewards> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ITEM.listOf().optionalFieldOf("items", List.of()).forGetter(Rewards::items),
-                ResourceLocation.CODEC.optionalFieldOf("text").forGetter(Rewards::text),
-                Unlock.CODEC.optionalFieldOf("unlock", Unlock.on(Unlock.Source.KILLED)).forGetter(Rewards::unlock)
+                Codecs.optionalFieldOf(ITEM.listOf(), "items", List.of()).forGetter(Rewards::items),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "text").forGetter(Rewards::text),
+                Codecs.optionalFieldOf(Unlock.CODEC, "unlock", Unlock.on(Unlock.Source.KILLED)).forGetter(Rewards::unlock)
         ).apply(instance, Rewards::new));
 
         Rewards clientView() {

@@ -183,7 +183,7 @@ abstract class StoryDrawing extends StoryEditing {
         int problems = ClientDevStore.issues().size();
         boolean errors = ClientDevStore.issues().stream().anyMatch(line -> line.startsWith("[ERROR]"));
         Component label = problems == 0 ? Component.literal("✔") : Component.literal("⚠ " + problems)
-                .withColor(errors ? DevUi.ERROR : DevUi.WARN);
+                .withStyle(style -> style.withColor(errors ? DevUi.ERROR : DevUi.WARN));
         return List.of(
                 new DevModeScreen.TopButton(Component.literal("🔒"), DevUi.text("world.restrictions.tab.tooltip"),
                         screen::openRestrictions),
@@ -319,8 +319,8 @@ abstract class StoryDrawing extends StoryEditing {
             mapHint(screen, graphics, font);
         }
         if (port != null && grows(port.key())) {
-            graphics.renderComponentTooltip(font, List.of(DevUi.text("map.port.link").copy().withColor(DevUi.TEXT),
-                    DevUi.text("map.port.drop").copy().withColor(DevUi.TEXT)), mouseX, mouseY);
+            graphics.renderComponentTooltip(font, List.of(DevUi.text("map.port.link").copy().withStyle(style -> style.withColor(DevUi.TEXT)),
+                    DevUi.text("map.port.drop").copy().withStyle(style -> style.withColor(DevUi.TEXT))), mouseX, mouseY);
         } else if (focus != null) {
             graphics.renderComponentTooltip(font, nodeTooltip(focus), mouseX, mouseY);
         }
@@ -423,12 +423,12 @@ abstract class StoryDrawing extends StoryEditing {
     /** What a hovered node is: its whole title, its kind, its id, its first problem. */
     private static List<Component> nodeTooltip(Card card) {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal(card.title()).withColor(DevUi.TEXT));
-        lines.add(Component.literal(card.badge()).withColor(card.color()));
-        lines.add(Component.literal(card.key().id().toString()).withColor(DevUi.HINT));
+        lines.add(Component.literal(card.title()).withStyle(style -> style.withColor(DevUi.TEXT)));
+        lines.add(Component.literal(card.badge()).withStyle(style -> style.withColor(card.color())));
+        lines.add(Component.literal(card.key().id().toString()).withStyle(style -> style.withColor(DevUi.HINT)));
         List<String> issues = ClientDevStore.issuesFor(card.key().type(), card.key().id());
         if (!issues.isEmpty()) {
-            lines.add(Component.literal("⚠ " + issues.getFirst()).withColor(DevUi.ERROR));
+            lines.add(Component.literal("⚠ " + issues.get(0)).withStyle(style -> style.withColor(DevUi.ERROR)));
         }
         return lines;
     }

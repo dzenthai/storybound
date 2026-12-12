@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Consumer;
-import net.minecraft.client.DeltaTracker;
+import dev.dzenthai.storybound.platform.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.Font;
@@ -19,11 +19,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RenderHighlightEvent;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -159,12 +159,12 @@ public final class DevFrameCapture {
         }
     }
 
-    public static void onRenderGuiLayer(RenderGuiLayerEvent.Pre event) {
+    public static void onRenderGuiLayer(RenderGuiOverlayEvent.Pre event) {
         if (!active) {
             return;
         }
         // Hide everything during the clean capture frame; hide vanilla HUD layers while framing.
-        if (captureStage >= 2 || !event.getName().equals(HUD_LAYER)) {
+        if (captureStage >= 2 || !event.getOverlay().id().equals(HUD_LAYER)) {
             event.setCanceled(true);
         }
     }
@@ -181,13 +181,19 @@ public final class DevFrameCapture {
         }
     }
 
-    public static void onRenderFramePre(RenderFrameEvent.Pre event) {
+    public static void onRenderFramePre(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) {
+            return;
+        }
         if (active && captureStage == 1) {
             captureStage = 2;
         }
     }
 
-    public static void onRenderFramePost(RenderFrameEvent.Post event) {
+    public static void onRenderFramePost(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         if (!active || captureStage != 2) {
             return;
         }

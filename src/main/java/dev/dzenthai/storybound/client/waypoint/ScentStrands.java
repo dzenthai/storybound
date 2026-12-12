@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 
 /**
  * A scent's strands: thin glowing lines in the waypoint's colour that run along a trail the way it leads, quicker than
@@ -109,7 +109,7 @@ public final class ScentStrands {
         if (minecraft.options.hideGui || ShaderPacks.renderingShadowPass()) {
             return;
         }
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float partialTick = event.getPartialTick();
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
@@ -200,10 +200,10 @@ public final class ScentStrands {
             az *= scale;
             int alpha0 = (int) (SCRATCH_ALPHA[k] * 255);
             int alpha1 = (int) (SCRATCH_ALPHA[k + 1] * 255);
-            out.addVertex(last, (float) (fx - ax - camX), (float) (fy - ay - camY), (float) (fz - az - camZ)).setColor(r, g, b, alpha0);
-            out.addVertex(last, (float) (fx + ax - camX), (float) (fy + ay - camY), (float) (fz + az - camZ)).setColor(r, g, b, alpha0);
-            out.addVertex(last, (float) (tx + ax - camX), (float) (ty + ay - camY), (float) (tz + az - camZ)).setColor(r, g, b, alpha1);
-            out.addVertex(last, (float) (tx - ax - camX), (float) (ty - ay - camY), (float) (tz - az - camZ)).setColor(r, g, b, alpha1);
+            out.vertex(last.pose(), (float) (fx - ax - camX), (float) (fy - ay - camY), (float) (fz - az - camZ)).color(r, g, b, alpha0).endVertex();
+            out.vertex(last.pose(), (float) (fx + ax - camX), (float) (fy + ay - camY), (float) (fz + az - camZ)).color(r, g, b, alpha0).endVertex();
+            out.vertex(last.pose(), (float) (tx + ax - camX), (float) (ty + ay - camY), (float) (tz + az - camZ)).color(r, g, b, alpha1).endVertex();
+            out.vertex(last.pose(), (float) (tx - ax - camX), (float) (ty - ay - camY), (float) (tz - az - camZ)).color(r, g, b, alpha1).endVertex();
         }
     }
 }

@@ -62,10 +62,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
+import dev.dzenthai.storybound.platform.Lists;
 
 /** The logic language end to end: JSON parsing, story events, trigger chains, actions and the world conditions and place triggers. */
 @SuppressWarnings("removal")
@@ -80,7 +82,7 @@ public final class LogicGameTests {
      */
     @GameTest(template = "empty")
     public static void aVanillaScriptRunsAtAnEntityAndIsChecked(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         net.minecraft.world.entity.LivingEntity pig = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, 2, 2, 2);
         pig.addTag("gametest_camp");
         // Near the pig: the selector looks within 64 blocks of the player, and test plots are far apart.
@@ -90,7 +92,7 @@ public final class LogicGameTests {
         var previous = store.all();
         Map<ResourceLocation, dev.dzenthai.storybound.core.data.VanillaScriptDefinition> installed = new LinkedHashMap<>(previous);
         java.util.function.BiConsumer<String, String> install = (path, json) -> installed.put(key(path), dev.dzenthai.storybound.core.data.VanillaScriptDefinition.CODEC
-                .parse(ops, JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new));
+                .parse(ops, JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)));
         install.accept("camp", "{ \"lines\": [ \"# the merchant's camp\", \"\", \"setblock ~1 ~ ~ minecraft:campfire keep\" ] }");
         install.accept("typo", "{ \"lines\": [ \"weathr thunder\", \"wait soon\" ] }");
         install.accept("empty", "{ \"lines\": [ \"# nothing yet\" ] }");
@@ -100,13 +102,13 @@ public final class LogicGameTests {
             helper.getLevel().setBlockAndUpdate(fire, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             Actions.runAll(LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString(
                     "{ \"type\": \"run_script\", \"script\": \"gametest:camp\", \"at\": { \"type\": \"minecraft:pig\", \"tag\": \"gametest_camp\" } }"))
-                    .getOrThrow(GameTestAssertException::new), StoryContext.of(player), "gametest", OnFail.ABORT);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)), StoryContext.of(player), "gametest", OnFail.ABORT);
             helper.assertTrue(helper.getLevel().getBlockState(fire).is(net.minecraft.world.level.block.Blocks.CAMPFIRE),
                     "a campfire a block east of the pig, at " + fire);
             helper.getLevel().setBlockAndUpdate(fire, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             Actions.runAll(LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString(
                     "{ \"type\": \"run_script\", \"script\": \"gametest:camp\", \"at\": { \"type\": \"minecraft:pig\", \"tag\": \"gametest_nobody\" } }"))
-                    .getOrThrow(GameTestAssertException::new), StoryContext.of(player), "gametest", OnFail.ABORT);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)), StoryContext.of(player), "gametest", OnFail.ABORT);
             helper.assertTrue(helper.getLevel().getBlockState(fire).isAir(), "nobody with that tag near: nothing runs");
 
             List<String> typo = dev.dzenthai.storybound.core.logic.VanillaScripts.problems(helper.getLevel().getServer(), installed.get(key("typo")).lines());
@@ -133,22 +135,22 @@ public final class LogicGameTests {
                   "actions": { "type": "set_var", "key": "gametest:road", "value": "north" },
                   "once": "party"
                 }
-                """).getOrThrow(message -> new GameTestAssertException("Parse failed: " + message));
+                """).getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException("Parse failed: " + message)));
 
         helper.assertTrue(event.trigger() instanceof CoreTriggers.Custom custom && custom.id().equals(key("bell")), "custom trigger");
         helper.assertTrue(event.conditions() instanceof LogicConditions.All all && all.conditions().size() == 2, "array of conditions means all");
         helper.assertTrue(event.actions().size() == 1, "a single action object is a list of one");
         expect(helper, event.once(), Optional.of(StoryScope.PARTY), "once scope");
 
-        helper.assertTrue(parse(helper, "{ \"trigger\": { \"type\": \"no_such_trigger\" }, \"actions\": [] }").isError(), "unknown trigger type must fail");
-        helper.assertTrue(parse(helper, "{ \"trigger\": { \"type\": \"custom\", \"id\": \"a:b\" }, \"actions\": [ { \"type\": \"var\" } ] }").isError(),
+        helper.assertTrue(parse(helper, "{ \"trigger\": { \"type\": \"no_such_trigger\" }, \"actions\": [] }").error().isPresent(), "unknown trigger type must fail");
+        helper.assertTrue(parse(helper, "{ \"trigger\": { \"type\": \"custom\", \"id\": \"a:b\" }, \"actions\": [ { \"type\": \"var\" } ] }").error().isPresent(),
                 "a condition type used as an action must fail");
         helper.succeed();
     }
 
     @GameTest(template = "empty")
     public static void varConditionComparesLooseValues(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key("gold"), new StoryValue.Int(7)));
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key("road"), new StoryValue.Str("north")));
         StoryContext context = StoryContext.of(player);
@@ -164,7 +166,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void storyEventRespectsConditionsAndOnce(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withEvents(helper, Map.of(key("bell_event"), """
                 {
                   "trigger": { "type": "custom", "id": "gametest:bell" },
@@ -188,7 +190,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void flagChangedChainsEvents(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withEvents(helper, Map.of(key("chain"), """
                 {
                   "trigger": { "type": "flag_changed", "key": "gametest:chain_a", "value": true },
@@ -204,7 +206,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void selfTriggeringEventStops(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withEvents(helper, Map.of(key("loop"), """
                 {
                   "trigger": { "type": "flag_changed", "key": "gametest:loop" },
@@ -221,7 +223,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void itemActionsAndCondition(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         StoryContext context = StoryContext.of(player);
         StoryEvent event = parse(helper, """
                 {
@@ -231,7 +233,7 @@ public final class LogicGameTests {
                     { "type": "take_item", "item": "minecraft:emerald", "count": 65 }
                   ]
                 }
-                """).getOrThrow(message -> new GameTestAssertException("Parse failed: " + message));
+                """).getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException("Parse failed: " + message)));
 
         Actions.runAll(event.actions().subList(0, 1), context, "gametest", OnFail.ABORT);
         expect(helper, condition(helper, "{ \"type\": \"has_item\", \"item\": \"minecraft:emerald\", \"count\": 70 }").test(context), true, "70 emeralds given");
@@ -243,7 +245,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void rewardIsNotPaidWithoutPrice(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withEvents(helper, Map.of(key("trade"), """
                 {
                   "trigger": { "type": "custom", "id": "gametest:trade" },
@@ -274,7 +276,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void onFailContinueRunsTheRest(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withEvents(helper, Map.of(key("lenient"), """
                 {
                   "trigger": { "type": "custom", "id": "gametest:lenient" },
@@ -294,7 +296,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void areaEnteredFiresOnLoginOnlyWhenAsked(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         Vec3 spawn = player.position();
         String area = "\"area\": { \"center\": [" + spawn.x + ", " + spawn.y + ", " + spawn.z + "], \"radius\": 3 }";
         withEvents(helper, Map.of(
@@ -320,7 +322,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void timeAndWeatherConditions(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         StoryContext context = StoryContext.of(player);
         ServerLevel level = helper.getLevel();
         long dayTime = level.getDayTime();
@@ -353,14 +355,14 @@ public final class LogicGameTests {
             level.setThunderLevel(thunder);
         }
         helper.assertTrue(LogicCodecs.CONDITION.parse(RegistryOps.create(JsonOps.INSTANCE, level.registryAccess()),
-                JsonParser.parseString("{ \"type\": \"time\" }")).isError(), "time without period, min or max must fail");
+                JsonParser.parseString("{ \"type\": \"time\" }")).error().isPresent(), "time without period, min or max must fail");
         level.getServer().getPlayerList().remove(player);
         helper.succeed();
     }
 
     @GameTest(template = "empty")
     public static void biomeEnteredFiresWhereThePlayerStands(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         String here = helper.getLevel().getBiome(player.blockPosition()).unwrapKey().orElseThrow().location().toString();
         String elsewhere = here.equals("minecraft:desert") ? "minecraft:jungle" : "minecraft:desert";
         withEvents(helper, Map.of(
@@ -383,7 +385,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void poiEnteredFiresNearAPointOfInterest(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         PoiManager pois = helper.getLevel().getPoiManager();
         BlockPos bell = player.blockPosition().offset(3, 0, 0);
         Holder<PoiType> meeting = BuiltInRegistries.POINT_OF_INTEREST_TYPE.getHolderOrThrow(PoiTypes.MEETING);
@@ -418,11 +420,11 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void cutscenesWorkWithAndWithoutTheMod(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         StoryContext context = StoryContext.of(player);
         var ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
         var play = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString("{ \"type\": \"play_cutscene\", \"cutscene\": \"gametest:no_such_cutscene\" }"))
-                .getOrThrow(GameTestAssertException::new);
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         // Without the mod: not installed; with it: no such cutscene. Either way the action fails and says why.
         helper.assertFalse(Actions.runAll(play, context, "gametest cutscene", OnFail.ABORT), "an unknown or impossible cutscene fails");
         expect(helper, condition(helper, "{ \"type\": \"in_cutscene\" }").test(context), false, "watching nothing");
@@ -444,11 +446,11 @@ public final class LogicGameTests {
         withEvents(helper, Map.of(
                 key("on_login"), "{ \"trigger\": { \"type\": \"logged_in\" }, \"actions\": { \"type\": \"add_var\", \"key\": \"gametest:logins\", \"amount\": 1 } }",
                 key("on_first"), "{ \"trigger\": { \"type\": \"logged_in\", \"first_time\": true }, \"actions\": { \"type\": \"add_var\", \"key\": \"gametest:first_logins\", \"amount\": 1 } }"), () -> {
-            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            ServerPlayer player = MockPlayers.inLevel(helper);
             expect(helper, stored(player, "logins"), Optional.of(new StoryValue.Int(1)), "joining fires it");
             expect(helper, stored(player, "first_logins"), Optional.of(new StoryValue.Int(1)), "a player who never left is here for the first time");
             player.awardStat(Stats.LEAVE_GAME);
-            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
+            MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
             expect(helper, stored(player, "logins"), Optional.of(new StoryValue.Int(2)), "every time");
             expect(helper, stored(player, "first_logins"), Optional.of(new StoryValue.Int(1)), "not after leaving once");
             helper.getLevel().getServer().getPlayerList().remove(player);
@@ -462,7 +464,7 @@ public final class LogicGameTests {
      */
     @GameTest(template = "empty")
     public static void onceEventsRunWhenTheirStateAlreadyHolds(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key("lit_beacon"), new StoryValue.Bool(true)));
         String trigger = "{ \"type\": \"flag_changed\", \"key\": \"gametest:lit_beacon\", \"value\": true }";
         withEvents(helper, Map.of(
@@ -492,7 +494,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void progressTriggersAndConditions(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         MinecraftServer server = helper.getLevel().getServer();
         StoryContext context = StoryContext.of(player);
         player.experienceLevel = 0;
@@ -516,7 +518,7 @@ public final class LogicGameTests {
             TriggerDispatcher.fire(BuiltinTriggers.DIMENSION_CHANGED.get(), context, new ProgressTriggers.Travel(Level.OVERWORLD, Level.END));
             TriggerDispatcher.fire(BuiltinTriggers.DIMENSION_CHANGED.get(), context, new ProgressTriggers.Travel(Level.OVERWORLD, Level.NETHER));
             expect(helper, stored(player, "travels"), Optional.of(new StoryValue.Int(1)), "only into the Nether");
-            var stone = server.getAdvancements().get(ResourceLocation.withDefaultNamespace("story/mine_stone"));
+            var stone = server.getAdvancements().getAdvancement(new ResourceLocation("story/mine_stone"));
             helper.assertTrue(stone != null, "the vanilla advancement is loaded");
             TriggerDispatcher.fire(BuiltinTriggers.ADVANCEMENT_EARNED.get(), context, stone);
             expect(helper, stored(player, "stone"), Optional.of(new StoryValue.Int(1)), "the advancement");
@@ -532,7 +534,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 120)
     public static void waitAndScheduleRunTheRestLater(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         StoryContext context = StoryContext.of(player);
         var ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
         var actions = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString("""
@@ -541,7 +543,7 @@ public final class LogicGameTests {
                   { "type": "add_var", "key": "gametest:scheduled", "amount": 10 },
                   { "type": "wait", "seconds": 0.5 },
                   { "type": "add_var", "key": "gametest:waited", "amount": 1 } ]
-                """)).getOrThrow(GameTestAssertException::new);
+                """)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         // Other tasks may wait for the player (a story event of the test story), so only this list's are counted.
         int before = ScheduledActions.pending(helper.getLevel().getServer(), player.getUUID());
         helper.assertTrue(Actions.runAll(actions, context, "gametest wait", OnFail.ABORT), "the list is done at once");
@@ -560,7 +562,7 @@ public final class LogicGameTests {
     /** A mob spawned by an offset into a hill comes out on top of it, not stuck in it. */
     @GameTest(template = "open")
     public static void aSpawnInBlocksMovesToRoom(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.moveTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
         // A hill two blocks high where the offset lands.
         helper.setBlock(new BlockPos(3, 1, 1), Blocks.STONE);
@@ -569,10 +571,10 @@ public final class LogicGameTests {
         var actions = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString("""
                 [ { "type": "spawn_entity", "entity": "minecraft:zombie", "offset": [2, 0, 0], "tag": "gametest_hill", "nbt": { "NoAI": true } },
                   { "type": "spawn_entity", "entity": "minecraft:zombie", "offset": [0, 0, 2], "tag": "gametest_flat", "nbt": { "NoAI": true } } ]
-                """)).getOrThrow(GameTestAssertException::new);
+                """)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         helper.assertTrue(Actions.runAll(actions, StoryContext.of(player), "gametest spawn", OnFail.ABORT), "both spawn");
-        Zombie hill = helper.getLevel().getEntitiesOfClass(Zombie.class, player.getBoundingBox().inflate(8), zombie -> zombie.getTags().contains("gametest_hill")).getFirst();
-        Zombie flat = helper.getLevel().getEntitiesOfClass(Zombie.class, player.getBoundingBox().inflate(8), zombie -> zombie.getTags().contains("gametest_flat")).getFirst();
+        Zombie hill = helper.getLevel().getEntitiesOfClass(Zombie.class, player.getBoundingBox().inflate(8), zombie -> zombie.getTags().contains("gametest_hill")).get(0);
+        Zombie flat = helper.getLevel().getEntitiesOfClass(Zombie.class, player.getBoundingBox().inflate(8), zombie -> zombie.getTags().contains("gametest_flat")).get(0);
         helper.assertTrue(helper.getLevel().noCollision(hill), "the one in the hill is in no block");
         helper.assertTrue(Math.abs(hill.getY() - (player.getY() + 2)) < 0.01 && Math.abs(hill.getX() - (player.getX() + 2)) < 0.01,
                 "right on top of the hill: " + hill.position() + " from " + player.position());
@@ -585,7 +587,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void sceneActionsStageAScene(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         player.moveTo(origin.getX() + 0.5, origin.getY() + 1, origin.getZ() + 0.5);
         StoryContext context = StoryContext.of(player);
@@ -598,12 +600,12 @@ public final class LogicGameTests {
                   { "type": "sound_at", "sound": "minecraft:entity.wither.spawn", "offset": [0, 2, 0] },
                   { "type": "teleport", "pos": [%d, %d, %d], "yaw": 90 } ]
                 """.formatted(origin.getX() + 3, origin.getY() + 1, origin.getZ() + 3);
-        var actions = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new);
+        var actions = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         helper.assertTrue(Actions.runAll(actions, context, "gametest scene", OnFail.ABORT), "every scene action runs");
 
         var spawned = helper.getLevel().getEntitiesOfClass(Zombie.class, player.getBoundingBox().inflate(16), zombie -> zombie.getTags().contains("gametest_kairen"));
         helper.assertTrue(spawned.size() == 2, "two zombies: " + spawned.size());
-        Zombie kairen = spawned.getFirst();
+        Zombie kairen = spawned.get(0);
         helper.assertTrue(kairen.getTags().contains("gametest_boss") && kairen.isNoAi() && kairen.isPersistenceRequired()
                 && kairen.getCustomName() != null && kairen.getCustomName().getString().equals("Kairen"), "tags, NBT, name, kept from despawning");
         helper.assertTrue(player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && player.getEffect(MobEffects.MOVEMENT_SLOWDOWN).getAmplifier() == 1
@@ -611,12 +613,12 @@ public final class LogicGameTests {
         helper.assertTrue(Math.abs(player.getX() - (origin.getX() + 3)) < 0.01 && Math.abs(player.getYRot() - 90) < 0.01, "teleported and turned");
 
         var clear = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString("{ \"type\": \"effect\", \"effect\": \"minecraft:slowness\", \"clear\": true }"))
-                .getOrThrow(GameTestAssertException::new);
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         Actions.runAll(clear, context, "gametest scene", OnFail.ABORT);
         helper.assertFalse(player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "clear takes it away");
 
         var onEntity = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString("{ \"type\": \"effect\", \"effect\": \"minecraft:glowing\", \"target\": \"entity\" }"))
-                .getOrThrow(GameTestAssertException::new);
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         helper.assertFalse(Actions.runAll(onEntity, context, "gametest scene", OnFail.ABORT), "\"entity\" without one fails");
         helper.assertTrue(Actions.runAll(onEntity, new StoryContext(player, kairen), "gametest scene", OnFail.ABORT) && kairen.hasEffect(MobEffects.GLOWING),
                 "and works on the context entity");
@@ -625,7 +627,7 @@ public final class LogicGameTests {
         var unique = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString(
                         "[ { \"type\": \"spawn_entity\", \"entity\": \"minecraft:zombie\", \"tag\": [\"gametest_kairen\", \"gametest_boss\"], \"unique\": true },"
                                 + " { \"type\": \"add_var\", \"key\": \"gametest:after_unique\", \"amount\": 1 } ]"))
-                .getOrThrow(GameTestAssertException::new);
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         helper.assertTrue(Actions.runAll(unique, context, "gametest scene", OnFail.ABORT), "a unique spawn of one already there is not a failure");
         helper.assertTrue(helper.getLevel().getEntitiesOfClass(Zombie.class, player.getBoundingBox().inflate(64), zombie -> zombie.getTags().contains("gametest_kairen")).size() == 2,
                 "and spawns nothing");
@@ -634,7 +636,7 @@ public final class LogicGameTests {
         var alone = helper.getLevel().getEntitiesOfClass(Zombie.class, player.getBoundingBox().inflate(64), zombie -> zombie.getTags().contains("gametest_kairen"));
         helper.assertTrue(alone.size() == 1, "with none there it spawns one: " + alone.size());
         alone.forEach(Entity::discard);
-        helper.assertTrue(LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString("{ \"type\": \"spawn_entity\", \"entity\": \"minecraft:zombie\", \"unique\": true }")).isError(),
+        helper.assertTrue(LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString("{ \"type\": \"spawn_entity\", \"entity\": \"minecraft:zombie\", \"unique\": true }")).error().isPresent(),
                 "unique without a tag is refused");
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.succeed();
@@ -642,7 +644,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void scriptArgsReachTheHandlerAndSurviveEncoding(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         StoryContext context = StoryContext.of(player);
         List<JsonObject> received = new ArrayList<>();
         ScriptHooks.registerAction(key("spawn"), (ctx, args) -> {
@@ -653,7 +655,7 @@ public final class LogicGameTests {
         ScriptHooks.registerCondition(key("near"), (ctx, args) -> args.has("radius") && args.get("radius").getAsInt() == 8);
         String json = "{ \"type\": \"kubejs\", \"id\": \"gametest:spawn\", \"args\": { \"boss\": \"gametest:wraith\", \"at\": [1, 64, 2] } }";
         var ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
-        var actions = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new);
+        var actions = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         Actions.runAll(actions, context, "gametest", OnFail.ABORT);
         Actions.runAll(actions, context, "gametest", OnFail.ABORT);
         helper.assertTrue(received.size() == 2 && received.get(1).get("boss").getAsString().equals("gametest:wraith")
@@ -661,11 +663,11 @@ public final class LogicGameTests {
         expect(helper, condition(helper, "{ \"type\": \"kubejs\", \"id\": \"gametest:near\", \"args\": { \"radius\": 8 } }").test(context), true, "condition args");
         expect(helper, condition(helper, "{ \"type\": \"kubejs\", \"id\": \"gametest:near\" }").test(context), false, "no args: an empty object");
         // Written back as read (files, the dev mode), and through NBT as definitions are synced.
-        JsonObject written = LogicCodecs.ACTION.encodeStart(ops, actions.getFirst()).getOrThrow().getAsJsonObject();
+        JsonObject written = LogicCodecs.ACTION.encodeStart(ops, actions.get(0)).getOrThrow(false, Codecs.THROW).getAsJsonObject();
         expect(helper, written.get("args"), JsonParser.parseString(json).getAsJsonObject().get("args"), "JSON round trip");
         var nbtOps = RegistryOps.create(NbtOps.INSTANCE, helper.getLevel().registryAccess());
-        var nbt = LogicCodecs.ACTION.encodeStart(nbtOps, actions.getFirst()).getOrThrow();
-        expect(helper, LogicCodecs.ACTION.parse(nbtOps, nbt).getOrThrow(), actions.getFirst(), "NBT round trip");
+        var nbt = LogicCodecs.ACTION.encodeStart(nbtOps, actions.get(0)).getOrThrow(false, Codecs.THROW);
+        expect(helper, LogicCodecs.ACTION.parse(nbtOps, nbt).getOrThrow(false, Codecs.THROW), actions.get(0), "NBT round trip");
         ScriptHooks.clear();
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.succeed();
@@ -673,7 +675,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void scriptHooksAreUsedById(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         StoryContext context = StoryContext.of(player);
         Condition hooked = condition(helper, "{ \"type\": \"kubejs\", \"id\": \"gametest:always\" }");
 
@@ -687,7 +689,7 @@ public final class LogicGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static Optional<StoryValue> stored(ServerPlayer player, String path) {
@@ -696,7 +698,7 @@ public final class LogicGameTests {
 
     @GameTest(template = "empty")
     public static void traceSaysWhichConditionFailedAndWhatRan(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         MinecraftServer server = helper.getLevel().getServer();
         Path file = StoryTrace.file(server);
         long start = io(() -> Files.exists(file) ? Files.size(file) : 0L);
@@ -752,7 +754,7 @@ public final class LogicGameTests {
                 && line.get("type").getAsString().equals("storybound:add_var")), "the action that ran");
         helper.assertTrue(lines.stream().anyMatch(line -> line.get("kind").getAsString().equals("note")
                 && line.get("message").getAsString().contains("no script registers the action")), "the missing script");
-        helper.assertTrue(lines.getLast().get("kind").getAsString().equals("trace_off"), "the end is marked");
+        helper.assertTrue(Lists.last(lines).get("kind").getAsString().equals("trace_off"), "the end is marked");
         server.getPlayerList().remove(player);
         helper.succeed();
     }
@@ -763,7 +765,7 @@ public final class LogicGameTests {
      */
     @GameTest(template = "empty")
     public static void storyEventCooldownWaitsAndAnAbortedRunDoesNotCount(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ResourceLocation id = key("raid_cooldown");
         withEvents(helper, Map.of(id, """
                 {
@@ -796,7 +798,7 @@ public final class LogicGameTests {
             expect(helper, stored(player, "raids"), Optional.of(new StoryValue.Int(2)), "runs again after the cooldown");
         });
         helper.assertTrue(parse(helper, "{ \"trigger\": { \"type\": \"custom\", \"id\": \"gametest:raid\" }, \"actions\": [],"
-                + " \"cooldown\": { \"seconds\": 0 } }").isError(), "a cooldown of 0 seconds is refused");
+                + " \"cooldown\": { \"seconds\": 0 } }").error().isPresent(), "a cooldown of 0 seconds is refused");
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.succeed();
     }
@@ -807,7 +809,7 @@ public final class LogicGameTests {
      */
     @GameTest(template = "empty")
     public static void entitiesConditionCountsWhatIsNear(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         player.moveTo(origin.getX() + 0.5, origin.getY() + 1, origin.getZ() + 0.5);
         StoryContext context = StoryContext.of(player);
@@ -842,7 +844,7 @@ public final class LogicGameTests {
             zombies.forEach(Entity::discard);
         }
         helper.assertTrue(LogicCodecs.CONDITION.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()),
-                JsonParser.parseString("{ \"type\": \"entities\", \"entity\": \"minecraft:zombie\", \"min\": 3, \"max\": 1 }")).isError(),
+                JsonParser.parseString("{ \"type\": \"entities\", \"entity\": \"minecraft:zombie\", \"min\": 3, \"max\": 1 }")).error().isPresent(),
                 "min above max is refused");
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.succeed();
@@ -851,7 +853,7 @@ public final class LogicGameTests {
     /** entity_killed takes a selector: only the tagged zombies count for it; a type alone still counts every zombie. */
     @GameTest(template = "empty")
     public static void entityKilledTakesASelector(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withEvents(helper, Map.of(key("raider_killed"), """
                 {
                   "trigger": { "type": "entity_killed", "entity": { "type": "minecraft:zombie", "tag": "gametest_raider" } },
@@ -883,7 +885,7 @@ public final class LogicGameTests {
      */
     @GameTest(template = "empty")
     public static void aPlaceFindsAnNpcAndLlamasFollowTheirTrader(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         player.moveTo(origin.getX() + 0.5, origin.getY() + 1, origin.getZ() + 0.5);
         StoryContext context = StoryContext.of(player);
@@ -903,10 +905,10 @@ public final class LogicGameTests {
         try {
             var atElder = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString(
                     "{ \"type\": \"spawn_entity\", \"entity\": \"minecraft:pillager\", \"at\": { \"tag\": \"gametest_elder\" }, \"offset\": [2, 0, 0],"
-                            + " \"tag\": \"gametest_near_elder\", \"nbt\": { \"NoAI\": true } }")).getOrThrow(GameTestAssertException::new);
+                            + " \"tag\": \"gametest_near_elder\", \"nbt\": { \"NoAI\": true } }")).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             helper.assertTrue(Actions.runAll(atElder, context, "gametest place", OnFail.ABORT), "spawned by the elder");
             spawned.addAll(helper.getLevel().getEntities((Entity) null, player.getBoundingBox().inflate(64), entity -> entity.getTags().contains("gametest_near_elder")));
-            helper.assertTrue(spawned.size() == 1 && spawned.getFirst().distanceTo(elder) < 3, "two blocks from the elder, 20 from the player: " + spawned);
+            helper.assertTrue(spawned.size() == 1 && spawned.get(0).distanceTo(elder) < 3, "two blocks from the elder, 20 from the player: " + spawned);
 
             elder.discard();
             helper.assertFalse(Actions.runAll(atElder, context, "gametest place", OnFail.ABORT), "no elder near: the spawn fails");
@@ -914,24 +916,24 @@ public final class LogicGameTests {
             var trader = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString(
                     "[ { \"type\": \"spawn_entity\", \"entity\": \"minecraft:wandering_trader\", \"offset\": [3, 0, 0], \"tag\": \"gametest_trader\", \"nbt\": { \"NoAI\": true } },"
                             + " { \"type\": \"spawn_entity\", \"entity\": \"minecraft:trader_llama\", \"count\": 2, \"offset\": [5, 0, 0], \"tag\": \"gametest_llama\","
-                            + " \"leashed_to\": { \"tag\": \"gametest_trader\" } } ]")).getOrThrow(GameTestAssertException::new);
+                            + " \"leashed_to\": { \"tag\": \"gametest_trader\" } } ]")).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             helper.assertTrue(Actions.runAll(trader, context, "gametest leash", OnFail.ABORT), "the trader and his llamas");
             List<Entity> traders = helper.getLevel().getEntities((Entity) null, player.getBoundingBox().inflate(16), entity -> entity.getTags().contains("gametest_trader"));
             List<Entity> llamas = helper.getLevel().getEntities((Entity) null, player.getBoundingBox().inflate(16), entity -> entity.getTags().contains("gametest_llama"));
             spawned.addAll(traders);
             spawned.addAll(llamas);
             helper.assertTrue(traders.size() == 1 && llamas.size() == 2, "one trader, two llamas: " + traders + " " + llamas);
-            helper.assertTrue(llamas.stream().allMatch(llama -> llama instanceof net.minecraft.world.entity.Leashable leashable && leashable.getLeashHolder() == traders.getFirst()),
+            helper.assertTrue(llamas.stream().allMatch(llama -> llama instanceof net.minecraft.world.entity.Mob leashable && leashable.getLeashHolder() == traders.get(0)),
                     "both on his leads");
 
-            traders.getFirst().discard();
+            traders.get(0).discard();
             var loose = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString(
                     "{ \"type\": \"spawn_entity\", \"entity\": \"minecraft:trader_llama\", \"offset\": [5, 0, 0], \"tag\": \"gametest_loose\","
-                            + " \"leashed_to\": { \"tag\": \"gametest_trader\" } }")).getOrThrow(GameTestAssertException::new);
+                            + " \"leashed_to\": { \"tag\": \"gametest_trader\" } }")).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             helper.assertTrue(Actions.runAll(loose, context, "gametest leash", OnFail.ABORT), "no holder is not a failure");
             List<Entity> looseOnes = helper.getLevel().getEntities((Entity) null, player.getBoundingBox().inflate(16), entity -> entity.getTags().contains("gametest_loose"));
             spawned.addAll(looseOnes);
-            helper.assertTrue(looseOnes.size() == 1 && looseOnes.getFirst() instanceof net.minecraft.world.entity.Leashable leashable && !leashable.isLeashed(),
+            helper.assertTrue(looseOnes.size() == 1 && looseOnes.get(0) instanceof net.minecraft.world.entity.Mob leashable && !leashable.isLeashed(),
                     "spawned loose");
         } finally {
             spawned.forEach(Entity::discard);
@@ -944,10 +946,10 @@ public final class LogicGameTests {
     /** has_item counts the armour slots too; with "worn" only what is on, so armour in the bag does not count. */
     @GameTest(template = "empty")
     public static void hasItemTellsWornArmourFromCarried(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         StoryContext context = StoryContext.of(player);
-        Condition carried = condition(helper, "{ \"type\": \"has_item\", \"tag\": \"minecraft:chest_armor\" }");
-        Condition worn = condition(helper, "{ \"type\": \"has_item\", \"tag\": \"minecraft:chest_armor\", \"worn\": true }");
+        Condition carried = condition(helper, "{ \"type\": \"has_item\", \"item\": \"minecraft:leather_chestplate\" }");
+        Condition worn = condition(helper, "{ \"type\": \"has_item\", \"item\": \"minecraft:leather_chestplate\", \"worn\": true }");
         Condition sword = condition(helper, "{ \"type\": \"has_item\", \"tag\": \"minecraft:swords\" }");
         expect(helper, List.of(carried.test(context), worn.test(context), sword.test(context)), List.of(false, false, false), "nothing yet");
         player.getInventory().add(new ItemStack(Items.LEATHER_CHESTPLATE));
@@ -970,14 +972,14 @@ public final class LogicGameTests {
 
     private static Condition condition(GameTestHelper helper, String json) {
         return LogicCodecs.CONDITION.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()), JsonParser.parseString(json))
-                .getOrThrow(message -> new GameTestAssertException("Condition parse failed: " + message));
+                .getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException("Condition parse failed: " + message)));
     }
 
     /** Installs story events for the duration of {@code body}, then restores the loaded ones. */
     private static void withEvents(GameTestHelper helper, Map<ResourceLocation, String> events, Runnable body) {
         Map<ResourceLocation, StoryEvent> previous = CoreDefinitions.EVENTS.serverStore().all();
         Map<ResourceLocation, StoryEvent> installed = new LinkedHashMap<>(previous);
-        events.forEach((id, json) -> installed.put(id, parse(helper, json).getOrThrow(message -> new GameTestAssertException("Parse failed: " + message))));
+        events.forEach((id, json) -> installed.put(id, parse(helper, json).getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException("Parse failed: " + message)))));
         CoreDefinitions.EVENTS.serverStore().replace(installed);
         StoryEvents.rebuild();
         try {

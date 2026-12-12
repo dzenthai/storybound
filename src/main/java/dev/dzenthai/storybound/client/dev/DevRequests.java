@@ -6,9 +6,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
+import dev.dzenthai.storybound.platform.PacketDistributor;
 
 /** What the dev mode asks the server to do; the server checks permissions and answers with a new snapshot. */
 final class DevRequests {

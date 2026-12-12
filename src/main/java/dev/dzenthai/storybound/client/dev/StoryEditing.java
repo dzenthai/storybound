@@ -376,7 +376,7 @@ abstract class StoryEditing extends StoryChapters {
         if (bindingBefore == null) {
             return;
         }
-        NodeTemplates.Created dialogue = fresh(Template.DIALOGUE_SCREEN).getFirst();
+        NodeTemplates.Created dialogue = fresh(Template.DIALOGUE_SCREEN).get(0);
         NodeKey key = dialogue.key();
         String dialogueJson = DevUi.GSON.toJson(dialogue.json());
         JsonObject binding = ClientDevStore.parseObject(bindingBefore);
@@ -410,12 +410,12 @@ abstract class StoryEditing extends StoryChapters {
      */
     void assignGiver(DevModeScreen screen, ResourceLocation quest, @Nullable NodeKey npc) {
         saveEdits(screen);
-        NodeTemplates.Created dialogue = fresh(Template.DIALOGUE_SCREEN).getFirst();
+        NodeTemplates.Created dialogue = fresh(Template.DIALOGUE_SCREEN).get(0);
         NodeKey dialogueKey = dialogue.key();
         StoryEdits.addQuestStart(dialogue.json(), quest);
         String dialogueJson = DevUi.GSON.toJson(dialogue.json());
         if (npc == null) {
-            NodeTemplates.Created createdNpc = fresh(Template.NPC).getFirst();
+            NodeTemplates.Created createdNpc = fresh(Template.NPC).get(0);
             NodeKey npcKey = createdNpc.key();
             QuestGiver.addEntry(createdNpc.json(), dialogueKey.id(), quest, QuestGiver.Phase.BEFORE);
             String npcJson = DevUi.GSON.toJson(createdNpc.json());
@@ -585,7 +585,7 @@ abstract class StoryEditing extends StoryChapters {
             y += 4 * DevUi.GRID;
         }
         int placedY = y;
-        NodeTemplates.Created created = fresh(Template.PHRASES).getFirst();
+        NodeTemplates.Created created = fresh(Template.PHRASES).get(0);
         NodeKey key = created.key();
         String json = DevUi.GSON.toJson(created.json());
         positions.put(key, new int[]{x, placedY});
@@ -795,7 +795,7 @@ abstract class StoryEditing extends StoryChapters {
         rebuildCardsWithout(targets);
         saveChapter();
         if (!deleted.isEmpty()) {
-            String label = deleted.size() == 1 ? DevUi.str("history.delete", deleted.getFirst().key().id().getPath())
+            String label = deleted.size() == 1 ? DevUi.str("history.delete", deleted.get(0).key().id().getPath())
                     : DevUi.str("history.delete_many", deleted.size());
             screen.remember(label,
                     () -> {

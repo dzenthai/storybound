@@ -7,11 +7,12 @@ import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.Event;
+import net.minecraftforge.eventbus.api.Event;
 import org.jetbrains.annotations.Nullable;
+import net.minecraftforge.common.MinecraftForge;
 
 /**
- * A quest's status or stage changed in one scope. Posted on {@code NeoForge.EVENT_BUS}; backs the
+ * A quest's status or stage changed in one scope. Posted on {@code MinecraftForge.EVENT_BUS}; backs the
  * {@code quest_state_changed} / {@code quest_stage_changed} triggers and the KubeJS events.
  * An empty status means the quest became unknown (reset).
  */

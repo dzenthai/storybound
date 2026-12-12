@@ -3,6 +3,7 @@ package dev.dzenthai.storybound.module.scene;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * A shot's 3D camera path through two or more control points ({@code from}, optional {@code via} points, {@code to}).
@@ -21,8 +22,8 @@ public final class ScenePath {
     private ScenePath(List<Vec3> control) {
         this.control = control;
         if (control.size() <= 2) {
-            Vec3 a = control.getFirst();
-            Vec3 b = control.getLast();
+            Vec3 a = control.get(0);
+            Vec3 b = Lists.last(control);
             this.samples = List.of(a, b);
             this.totalLength = a.distanceTo(b);
             this.cumulative = new double[] {0.0, this.totalLength};
@@ -61,7 +62,7 @@ public final class ScenePath {
             return new ScenePath(List.of(Vec3.ZERO, Vec3.ZERO));
         }
         if (points.size() == 1) {
-            return new ScenePath(List.of(points.getFirst(), points.getFirst()));
+            return new ScenePath(List.of(points.get(0), points.get(0)));
         }
         return new ScenePath(List.copyOf(points));
     }
@@ -109,16 +110,16 @@ public final class ScenePath {
     public Vec3 pointAt(double u) {
         double clamped = Math.max(0.0, Math.min(1.0, u));
         if (control.size() <= 2) {
-            return control.getFirst().lerp(control.getLast(), clamped);
+            return control.get(0).lerp(Lists.last(control), clamped);
         }
         if (totalLength < 1.0e-9) {
-            return control.getFirst();
+            return control.get(0);
         }
         if (clamped <= 0.0) {
-            return samples.getFirst();
+            return samples.get(0);
         }
         if (clamped >= 1.0) {
-            return samples.getLast();
+            return Lists.last(samples);
         }
         double target = clamped * totalLength;
         int lo = 0;
@@ -139,7 +140,7 @@ public final class ScenePath {
     /** Direction of travel at arc-length fraction {@code u} in {@code [0, 1]} (not normalized). */
     public Vec3 tangentAt(double u) {
         if (control.size() <= 2) {
-            return control.getLast().subtract(control.getFirst());
+            return Lists.last(control).subtract(control.get(0));
         }
         double clamped = Math.max(0.0, Math.min(1.0, u));
         double h = 0.002;

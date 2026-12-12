@@ -1,6 +1,6 @@
 package dev.dzenthai.storybound.module.document;
 
-import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.core.StoryException;
@@ -27,8 +27,8 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
-import net.neoforged.neoforge.common.loot.LootModifier;
+import net.minecraftforge.common.loot.IGlobalLootModifier;
+import net.minecraftforge.common.loot.LootModifier;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -39,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
 public final class DocumentLootModifier extends LootModifier {
     public static final String ONCE_PREFIX = "doc_loot/";
 
-    public static final MapCodec<DocumentLootModifier> CODEC = RecordCodecBuilder.mapCodec(
+    public static final Codec<DocumentLootModifier> CODEC = RecordCodecBuilder.create(
             instance -> codecStart(instance).apply(instance, DocumentLootModifier::new));
 
     public DocumentLootModifier(LootItemCondition[] conditions) {
@@ -211,7 +211,7 @@ public final class DocumentLootModifier extends LootModifier {
         if (lastDamage instanceof ServerPlayer player) {
             return player;
         }
-        Entity attacker = context.getParamOrNull(LootContextParams.ATTACKING_ENTITY);
+        Entity attacker = context.getParamOrNull(LootContextParams.KILLER_ENTITY);
         if (attacker instanceof ServerPlayer player) {
             return player;
         }
@@ -219,7 +219,7 @@ public final class DocumentLootModifier extends LootModifier {
     }
 
     @Override
-    public MapCodec<? extends IGlobalLootModifier> codec() {
+    public Codec<? extends IGlobalLootModifier> codec() {
         return CODEC;
     }
 }

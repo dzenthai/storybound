@@ -21,8 +21,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 
 public final class StoryboundClientCommands {
     private StoryboundClientCommands() {}

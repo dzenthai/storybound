@@ -5,9 +5,10 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.neoforged.bus.api.Event;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.common.MinecraftForge;
 
-/** Party events on {@code NeoForge.EVENT_BUS}; the basis of the {@code party_joined} / {@code party_left} triggers. */
+/** Party events on {@code MinecraftForge.EVENT_BUS}; the basis of the {@code party_joined} / {@code party_left} triggers. */
 public abstract class PartyEvent extends Event {
     private final MinecraftServer server;
     private final UUID partyId;

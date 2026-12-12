@@ -15,6 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.util.Mth;
 
 /** A paper conversation overlay. Session state, replies and camera remain owned by ClientDialogue. */
 public final class DialogueScreen extends Screen {
@@ -139,8 +140,8 @@ public final class DialogueScreen extends Screen {
             targetX = Math.max(width * 60 / 100, charScreenX + 96);
             targetTop = charScreenY - viewHeight / 4;
         }
-        choicesX = Math.clamp(targetX, MARGIN, Math.max(MARGIN, width - choicesWidth - MARGIN));
-        choicesTop = Math.clamp(targetTop, MARGIN + 8, Math.max(MARGIN + 8, bottomLimit - viewHeight));
+        choicesX = Mth.clamp(targetX, MARGIN, Math.max(MARGIN, width - choicesWidth - MARGIN));
+        choicesTop = Mth.clamp(targetTop, MARGIN + 8, Math.max(MARGIN + 8, bottomLimit - viewHeight));
         choicesBottom = choicesTop + viewHeight;
         positionChoices();
     }
@@ -288,7 +289,7 @@ public final class DialogueScreen extends Screen {
                 hint = hint.copy().append(Component.translatable("storybound.dialogue.controls.leave"));
             }
             var lines = font.split(hint, width - MARGIN * 2);
-            cachedFooterLine = lines.isEmpty() ? null : lines.getFirst();
+            cachedFooterLine = lines.isEmpty() ? null : lines.get(0);
             cachedFooterWidth = cachedFooterLine == null ? 0 : font.width(cachedFooterLine);
         }
         if (cachedFooterLine != null) {
@@ -304,7 +305,6 @@ public final class DialogueScreen extends Screen {
         graphics.enableScissor(left, top, right, bottom);
     }
 
-    @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fillGradient(0, height * 2 / 3, width, height, 0x00000000, 0x58000000);
     }
@@ -325,10 +325,10 @@ public final class DialogueScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+    public boolean mouseScrolled(double x, double y, double vertical) {
         if (!optionButtons.isEmpty() && x >= choicesX && x < choicesX + choicesWidth + 6
                 && y >= choicesTop && y < choicesBottom) {
-            choicesScroll = Math.clamp(choicesScroll - (int) (vertical * REPLY_LINE_HEIGHT * 2), 0, Math.max(0, choicesHeight - (choicesBottom - choicesTop)));
+            choicesScroll = Mth.clamp(choicesScroll - (int) (vertical * REPLY_LINE_HEIGHT * 2), 0, Math.max(0, choicesHeight - (choicesBottom - choicesTop)));
             positionChoices();
         } else if (x >= textX && x < textX + textWidth + 6 && y >= textY && y < textY + textHeight) {
             scrollText(-(int) vertical * LINE_HEIGHT * 2);
@@ -337,7 +337,7 @@ public final class DialogueScreen extends Screen {
     }
 
     private void scrollText(int amount) {
-        textScroll = Math.clamp(textScroll + amount, 0, Math.max(0, textLines.size() * LINE_HEIGHT - textHeight));
+        textScroll = Mth.clamp(textScroll + amount, 0, Math.max(0, textLines.size() * LINE_HEIGHT - textHeight));
         manualTextScroll = true;
     }
 
@@ -392,7 +392,7 @@ public final class DialogueScreen extends Screen {
         if (button.getHeight() > choicesBottom - choicesTop) choicesScroll += button.getY() - choicesTop;
         else if (button.getY() < choicesTop) choicesScroll -= choicesTop - button.getY();
         else if (button.getY() + button.getHeight() > choicesBottom) choicesScroll += button.getY() + button.getHeight() - choicesBottom;
-        choicesScroll = Math.clamp(choicesScroll, 0, Math.max(0, choicesHeight - (choicesBottom - choicesTop)));
+        choicesScroll = Mth.clamp(choicesScroll, 0, Math.max(0, choicesHeight - (choicesBottom - choicesTop)));
         positionChoices();
     }
 

@@ -10,15 +10,15 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.minecraftforge.eventbus.api.IEventBus;
+import dev.dzenthai.storybound.platform.AttachmentType;
+import net.minecraftforge.registries.DeferredRegister;
+import dev.dzenthai.storybound.platform.Attachments;
+import dev.dzenthai.storybound.platform.AttachmentRegister;
 
 /** Server side of the Journal: reading marks, archive, notes and their sync to the owner. */
 public final class Journal {
-    private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES =
-            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Storybound.MOD_ID);
+    private static final AttachmentRegister ATTACHMENT_TYPES = AttachmentRegister.create(Storybound.MOD_ID);
 
     public static final Supplier<AttachmentType<JournalData>> DATA = ATTACHMENT_TYPES.register("journal",
             () -> AttachmentType.builder(() -> new JournalData()).serialize(JournalData.CODEC).copyOnDeath().build());
@@ -27,7 +27,7 @@ public final class Journal {
 
     public static void register(IEventBus modBus) {
         ATTACHMENT_TYPES.register(modBus);
-        StoryMigrations.registerPlayer((player, renames) -> player.getData(DATA).migrate(renames));
+        StoryMigrations.registerPlayer((player, renames) -> Attachments.getData(player, DATA).migrate(renames));
     }
 
     /** {@code modules.journal}; a disabled Journal still tracks reading, it just keeps no archive. */
@@ -36,7 +36,7 @@ public final class Journal {
     }
 
     public static JournalData of(ServerPlayer player) {
-        return player.getData(DATA);
+        return Attachments.getData(player, DATA);
     }
 
     /**

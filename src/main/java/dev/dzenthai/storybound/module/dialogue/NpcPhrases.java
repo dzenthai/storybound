@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.Mth;
 
 /**
  * An NPC's voice for its phrases: which of a {@link PhrasesDefinition}'s lines comes next. Chatter waits until the NPC
@@ -96,7 +97,7 @@ public final class NpcPhrases {
      * enough.
      */
     static long bubbleTicks(String text) {
-        return Math.clamp(2500L + 60L * text.length(), 3000L, 10000L) / 50L;
+        return Math.max(3000L, Math.min(10000L, 2500L + 60L * text.length())) / 50L;
     }
 
     /** Whether the NPC is still saying a phrase: its bubble has not faded yet. */

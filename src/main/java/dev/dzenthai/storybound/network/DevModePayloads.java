@@ -10,18 +10,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 public final class DevModePayloads {
     private static final int MAX_JSON = 1 << 20;
     private static final StreamCodec<ByteBuf, String> LONG_STRING = ByteBufCodecs.stringUtf8(MAX_JSON);
     private static final StreamCodec<ByteBuf, Map<ResourceLocation, String>> DEFINITION_MAP =
-            ByteBufCodecs.map(HashMap::new, ResourceLocation.STREAM_CODEC, LONG_STRING);
+            ByteBufCodecs.map(HashMap::new, ByteBufCodecs.RESOURCE_LOCATION, LONG_STRING);
     private static final StreamCodec<ByteBuf, Map<String, String>> TRANSLATIONS_MAP =
             ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, LONG_STRING);
 
@@ -51,7 +51,7 @@ public final class DevModePayloads {
                            String namespace, Map<String, List<String>> lists, int received) implements CustomPacketPayload {
         public static final Type<Snapshot> TYPE = new Type<>(Storybound.id("dev_snapshot"));
         private static final StreamCodec<ByteBuf, Map<ResourceLocation, Map<ResourceLocation, String>>> DEFINITIONS =
-                ByteBufCodecs.map(HashMap::new, ResourceLocation.STREAM_CODEC, DEFINITION_MAP);
+                ByteBufCodecs.map(HashMap::new, ByteBufCodecs.RESOURCE_LOCATION, DEFINITION_MAP);
         private static final StreamCodec<ByteBuf, List<String>> STRINGS = ByteBufCodecs.collection(ArrayList::new, ByteBufCodecs.STRING_UTF8);
         private static final StreamCodec<ByteBuf, Map<String, List<String>>> LISTS =
                 ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.collection(ArrayList::new, ByteBufCodecs.STRING_UTF8));
@@ -90,8 +90,8 @@ public final class DevModePayloads {
     public record SaveDefinition(ResourceLocation typeId, ResourceLocation id, String json, Optional<String> sbtText, String language, Map<String, String> translations) implements CustomPacketPayload {
         public static final Type<SaveDefinition> TYPE = new Type<>(Storybound.id("dev_save_definition"));
         public static final StreamCodec<ByteBuf, SaveDefinition> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, SaveDefinition::typeId,
-                ResourceLocation.STREAM_CODEC, SaveDefinition::id,
+                ByteBufCodecs.RESOURCE_LOCATION, SaveDefinition::typeId,
+                ByteBufCodecs.RESOURCE_LOCATION, SaveDefinition::id,
                 LONG_STRING, SaveDefinition::json,
                 ByteBufCodecs.optional(LONG_STRING), SaveDefinition::sbtText,
                 ByteBufCodecs.STRING_UTF8, SaveDefinition::language,
@@ -189,7 +189,7 @@ public final class DevModePayloads {
     public record SaveText(ResourceLocation textId, String language, String content) implements CustomPacketPayload {
         public static final Type<SaveText> TYPE = new Type<>(Storybound.id("dev_save_text"));
         public static final StreamCodec<ByteBuf, SaveText> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, SaveText::textId,
+                ByteBufCodecs.RESOURCE_LOCATION, SaveText::textId,
                 ByteBufCodecs.STRING_UTF8, SaveText::language,
                 LONG_STRING, SaveText::content,
                 SaveText::new);
@@ -209,8 +209,8 @@ public final class DevModePayloads {
     public record DeleteDefinition(ResourceLocation typeId, ResourceLocation id) implements CustomPacketPayload {
         public static final Type<DeleteDefinition> TYPE = new Type<>(Storybound.id("dev_delete_definition"));
         public static final StreamCodec<ByteBuf, DeleteDefinition> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, DeleteDefinition::typeId,
-                ResourceLocation.STREAM_CODEC, DeleteDefinition::id,
+                ByteBufCodecs.RESOURCE_LOCATION, DeleteDefinition::typeId,
+                ByteBufCodecs.RESOURCE_LOCATION, DeleteDefinition::id,
                 DeleteDefinition::new);
 
         @Override
@@ -229,9 +229,9 @@ public final class DevModePayloads {
     public record RenameDefinition(ResourceLocation typeId, ResourceLocation from, ResourceLocation to) implements CustomPacketPayload {
         public static final Type<RenameDefinition> TYPE = new Type<>(Storybound.id("dev_rename_definition"));
         public static final StreamCodec<ByteBuf, RenameDefinition> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, RenameDefinition::typeId,
-                ResourceLocation.STREAM_CODEC, RenameDefinition::from,
-                ResourceLocation.STREAM_CODEC, RenameDefinition::to,
+                ByteBufCodecs.RESOURCE_LOCATION, RenameDefinition::typeId,
+                ByteBufCodecs.RESOURCE_LOCATION, RenameDefinition::from,
+                ByteBufCodecs.RESOURCE_LOCATION, RenameDefinition::to,
                 RenameDefinition::new);
 
         @Override
@@ -250,7 +250,7 @@ public final class DevModePayloads {
     public record RenameInQuest(ResourceLocation quest, String stage, String objective, String to) implements CustomPacketPayload {
         public static final Type<RenameInQuest> TYPE = new Type<>(Storybound.id("dev_rename_in_quest"));
         public static final StreamCodec<ByteBuf, RenameInQuest> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, RenameInQuest::quest,
+                ByteBufCodecs.RESOURCE_LOCATION, RenameInQuest::quest,
                 ByteBufCodecs.STRING_UTF8, RenameInQuest::stage,
                 ByteBufCodecs.STRING_UTF8, RenameInQuest::objective,
                 ByteBufCodecs.STRING_UTF8, RenameInQuest::to,
@@ -272,7 +272,7 @@ public final class DevModePayloads {
     public record RenameCodexSection(ResourceLocation entry, String from, String to) implements CustomPacketPayload {
         public static final Type<RenameCodexSection> TYPE = new Type<>(Storybound.id("dev_rename_codex_section"));
         public static final StreamCodec<ByteBuf, RenameCodexSection> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, RenameCodexSection::entry,
+                ByteBufCodecs.RESOURCE_LOCATION, RenameCodexSection::entry,
                 ByteBufCodecs.STRING_UTF8, RenameCodexSection::from,
                 ByteBufCodecs.STRING_UTF8, RenameCodexSection::to,
                 RenameCodexSection::new);
@@ -313,7 +313,7 @@ public final class DevModePayloads {
     public record RenameInDialogue(ResourceLocation dialogue, String from, String to) implements CustomPacketPayload {
         public static final Type<RenameInDialogue> TYPE = new Type<>(Storybound.id("dev_rename_in_dialogue"));
         public static final StreamCodec<ByteBuf, RenameInDialogue> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, RenameInDialogue::dialogue,
+                ByteBufCodecs.RESOURCE_LOCATION, RenameInDialogue::dialogue,
                 ByteBufCodecs.STRING_UTF8, RenameInDialogue::from,
                 ByteBufCodecs.STRING_UTF8, RenameInDialogue::to,
                 RenameInDialogue::new);
@@ -334,7 +334,7 @@ public final class DevModePayloads {
         public static final Type<QuickAction> TYPE = new Type<>(Storybound.id("dev_quick_action"));
         public static final StreamCodec<ByteBuf, QuickAction> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, QuickAction::action,
-                ResourceLocation.STREAM_CODEC, QuickAction::targetId,
+                ByteBufCodecs.RESOURCE_LOCATION, QuickAction::targetId,
                 QuickAction::new);
 
         @Override
@@ -371,7 +371,7 @@ public final class DevModePayloads {
         public static final Type<Progress> TYPE = new Type<>(Storybound.id("dev_progress"));
         public static final StreamCodec<ByteBuf, Progress> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Progress::player,
-                ByteBufCodecs.map(HashMap::new, ResourceLocation.STREAM_CODEC, QuestProgress.STREAM_CODEC), Progress::quests,
+                ByteBufCodecs.map(HashMap::new, ByteBufCodecs.RESOURCE_LOCATION, QuestProgress.STREAM_CODEC), Progress::quests,
                 Progress::new);
 
         @Override
@@ -420,7 +420,7 @@ public final class DevModePayloads {
     public record CreateScript(ResourceLocation hook, boolean condition) implements CustomPacketPayload {
         public static final Type<CreateScript> TYPE = new Type<>(Storybound.id("dev_create_script"));
         public static final StreamCodec<ByteBuf, CreateScript> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, CreateScript::hook,
+                ByteBufCodecs.RESOURCE_LOCATION, CreateScript::hook,
                 ByteBufCodecs.BOOL, CreateScript::condition,
                 CreateScript::new);
 

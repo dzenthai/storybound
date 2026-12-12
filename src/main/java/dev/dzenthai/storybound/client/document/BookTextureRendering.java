@@ -1,6 +1,7 @@
 package dev.dzenthai.storybound.client.document;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -9,14 +10,14 @@ import dev.dzenthai.storybound.Storybound;
 import java.io.IOException;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.jetbrains.annotations.Nullable;
 
 /** Gives printed reading surfaces a solid pixel contour without translucent cutout fringe. */
-@EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
 public final class BookTextureRendering {
     private static @Nullable ShaderInstance cutout;
 
@@ -39,12 +40,13 @@ public final class BookTextureRendering {
         RenderSystem.setShaderTexture(0, style.texture());
         RenderSystem.setShader(() -> cutout);
         var matrix = graphics.pose().last().pose();
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        buffer.addVertex(matrix, 0, 0, 0).setUv(0, 0);
-        buffer.addVertex(matrix, 0, style.height(), 0).setUv(0, 1);
-        buffer.addVertex(matrix, style.width(), style.height(), 0).setUv(1, 1);
-        buffer.addVertex(matrix, style.width(), 0, 0).setUv(1, 0);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        buffer.vertex(matrix, 0, 0, 0).uv(0, 0).endVertex();
+        buffer.vertex(matrix, 0, style.height(), 0).uv(0, 1).endVertex();
+        buffer.vertex(matrix, style.width(), style.height(), 0).uv(1, 1).endVertex();
+        buffer.vertex(matrix, style.width(), 0, 0).uv(1, 0).endVertex();
+        BufferUploader.drawWithShader(buffer.end());
         if (previous != null) RenderSystem.setShader(() -> previous);
     }
 }

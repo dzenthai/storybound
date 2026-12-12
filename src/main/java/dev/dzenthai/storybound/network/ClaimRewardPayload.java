@@ -5,12 +5,12 @@ import dev.dzenthai.storybound.module.quest.QuestRewards;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * Client intent: claim the quest's waiting rewards with the item chosen (-1: nothing to choose). The server checks
@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record ClaimRewardPayload(ResourceLocation quest, int choice) implements CustomPacketPayload {
     public static final Type<ClaimRewardPayload> TYPE = new Type<>(Storybound.id("claim_reward"));
     public static final StreamCodec<ByteBuf, ClaimRewardPayload> STREAM_CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC, ClaimRewardPayload::quest,
+            ByteBufCodecs.RESOURCE_LOCATION, ClaimRewardPayload::quest,
             ByteBufCodecs.VAR_INT, ClaimRewardPayload::choice,
             ClaimRewardPayload::new);
 

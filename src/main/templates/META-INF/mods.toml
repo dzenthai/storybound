@@ -14,30 +14,25 @@ logoFile = "storybound_logo.png"
 logoBlur = false
 description = '''${mod_description}'''
 
-[[mixins]]
-config = "storybound.mixins.json"
-
-# Optional mixins into other mods (@Pseudo): applied only when that mod is installed.
-[[mixins]]
-config = "storybound.compat.mixins.json"
+# The mixin configs are listed in the jar's manifest (MixinConfigs), as Forge 1.20.1 reads them.
 
 [[dependencies.${mod_id}]]
-modId = "neoforge"
-type = "required"
-versionRange = "${neo_version_range}"
+modId = "forge"
+mandatory = true
+versionRange = "${forge_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "minecraft"
-type = "required"
+mandatory = true
 versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "kubejs"
-type = "optional"
+mandatory = false
 versionRange = "${kubejs_version_range}"
 ordering = "NONE"
 side = "BOTH"
@@ -45,7 +40,7 @@ side = "BOTH"
 # Cutscenes from the story: play_cutscene, cutscene_finished, in_cutscene.
 [[dependencies.${mod_id}]]
 modId = "cutscene_api"
-type = "optional"
+mandatory = false
 versionRange = "${cutscene_api_version_range}"
 ordering = "NONE"
 side = "BOTH"
@@ -54,14 +49,14 @@ side = "BOTH"
 # disables only our renderer, so the range stays open.
 [[dependencies.${mod_id}]]
 modId = "xaerominimap"
-type = "optional"
+mandatory = false
 versionRange = "${xaero_minimap_version_range}"
 ordering = "NONE"
 side = "CLIENT"
 
 [[dependencies.${mod_id}]]
 modId = "journeymap"
-type = "optional"
+mandatory = false
 versionRange = "[0,)"
 ordering = "NONE"
 side = "CLIENT"
@@ -69,22 +64,22 @@ side = "CLIENT"
 # The dialogue camera pauses these through their APIs.
 [[dependencies.${mod_id}]]
 modId = "shouldersurfing"
-type = "optional"
-versionRange = "[1.21.1-5.0,)"
+mandatory = false
+versionRange = "[1.20.1-5.0,)"
 ordering = "NONE"
 side = "CLIENT"
 
 [[dependencies.${mod_id}]]
 modId = "epicfight"
-type = "optional"
-versionRange = "[21.17,)"
+mandatory = false
+versionRange = "[20.15,)"
 ordering = "NONE"
 side = "BOTH"
 
 # Items quests ask for and give show as recipes of a "Storybound quests" category.
 [[dependencies.${mod_id}]]
 modId = "jei"
-type = "optional"
+mandatory = false
 versionRange = "${jei_version_range}"
 ordering = "NONE"
 side = "CLIENT"

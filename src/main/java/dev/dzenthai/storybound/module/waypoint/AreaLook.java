@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.StringRepresentable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * How a waypoint's marker shows. {@code marker}: a point's icon, {@code event}, three animated "!" for something
@@ -15,9 +16,9 @@ import net.minecraft.util.StringRepresentable;
 public record AreaLook(boolean showRadius, boolean showRing, Marker marker) {
     public static final AreaLook DEFAULT = new AreaLook(true, true, Marker.POINT);
     public static final MapCodec<AreaLook> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            Codec.BOOL.optionalFieldOf("show_radius", true).forGetter(AreaLook::showRadius),
-            Codec.BOOL.optionalFieldOf("show_ring", true).forGetter(AreaLook::showRing),
-            Marker.CODEC.optionalFieldOf("marker", Marker.POINT).forGetter(AreaLook::marker)
+            Codecs.optionalFieldOf(Codec.BOOL, "show_radius", true).forGetter(AreaLook::showRadius),
+            Codecs.optionalFieldOf(Codec.BOOL, "show_ring", true).forGetter(AreaLook::showRing),
+            Codecs.optionalFieldOf(Marker.CODEC, "marker", Marker.POINT).forGetter(AreaLook::marker)
     ).apply(instance, AreaLook::new));
 
     /** Whether the search area's switches are not their defaults. */

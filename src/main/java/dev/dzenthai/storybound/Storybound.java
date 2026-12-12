@@ -29,20 +29,26 @@ import dev.dzenthai.storybound.module.waypoint.WaypointEvents;
 import dev.dzenthai.storybound.module.waypoint.WaypointRegistries;
 import dev.dzenthai.storybound.network.StoryboundNetwork;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.common.MinecraftForge;
 import org.slf4j.Logger;
+import dev.dzenthai.storybound.platform.Attachments;
 
 @Mod(Storybound.MOD_ID)
 public final class Storybound {
     public static final String MOD_ID = "storybound";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public Storybound(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, StoryboundConfig.COMMON_SPEC);
+    public Storybound() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, StoryboundConfig.COMMON_SPEC);
+        Attachments.register(modBus);
 
         LogicRegistries.register(modBus);
         CoreDefinitions.bootstrap();
@@ -64,29 +70,32 @@ public final class Storybound {
         ValidationService.registerValidator(StoryFolder::validate);
         dev.dzenthai.storybound.core.logic.VanillaScripts.register();
 
-        modBus.addListener(StoryboundNetwork::register);
-        StoryboundDataEvents.register(NeoForge.EVENT_BUS);
-        HeadlessValidation.register(NeoForge.EVENT_BUS);
-        StoryDebug.register(NeoForge.EVENT_BUS);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) ->
+        StoryboundNetwork.register();
+        StoryboundDataEvents.register(MinecraftForge.EVENT_BUS);
+        HeadlessValidation.register(MinecraftForge.EVENT_BUS);
+        StoryDebug.register(MinecraftForge.EVENT_BUS);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) ->
                 dev.dzenthai.storybound.core.dev.DevModeServer.forget(event.getEntity().getUUID()));
-        StateEvents.register(NeoForge.EVENT_BUS);
-        dev.dzenthai.storybound.core.state.PartySync.register(NeoForge.EVENT_BUS);
-        LogicEvents.register(NeoForge.EVENT_BUS);
-        DocumentEvents.register(NeoForge.EVENT_BUS);
-        dev.dzenthai.storybound.module.journal.JournalBooks.register(NeoForge.EVENT_BUS);
-        QuestEvents.register(NeoForge.EVENT_BUS);
-        DialogueEvents.register(NeoForge.EVENT_BUS);
-        CodexEvents.register(NeoForge.EVENT_BUS);
-        BossEvents.register(NeoForge.EVENT_BUS);
-        WaypointEvents.register(NeoForge.EVENT_BUS);
-        dev.dzenthai.storybound.module.scene.Scenes.register(NeoForge.EVENT_BUS);
-        dev.dzenthai.storybound.module.music.MusicRegistries.register(NeoForge.EVENT_BUS);
-        dev.dzenthai.storybound.module.world.WorldRuleEvents.register(NeoForge.EVENT_BUS);
-        NeoForge.EVENT_BUS.addListener(StoryboundCommands::register);
+        StateEvents.register(MinecraftForge.EVENT_BUS);
+        dev.dzenthai.storybound.core.state.PartySync.register(MinecraftForge.EVENT_BUS);
+        LogicEvents.register(MinecraftForge.EVENT_BUS);
+        DocumentEvents.register(MinecraftForge.EVENT_BUS);
+        dev.dzenthai.storybound.module.journal.JournalBooks.register(MinecraftForge.EVENT_BUS);
+        QuestEvents.register(MinecraftForge.EVENT_BUS);
+        DialogueEvents.register(MinecraftForge.EVENT_BUS);
+        CodexEvents.register(MinecraftForge.EVENT_BUS);
+        BossEvents.register(MinecraftForge.EVENT_BUS);
+        WaypointEvents.register(MinecraftForge.EVENT_BUS);
+        dev.dzenthai.storybound.module.scene.Scenes.register(MinecraftForge.EVENT_BUS);
+        dev.dzenthai.storybound.module.music.MusicRegistries.register(MinecraftForge.EVENT_BUS);
+        dev.dzenthai.storybound.module.world.WorldRuleEvents.register(MinecraftForge.EVENT_BUS);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundCommands::register);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            dev.dzenthai.storybound.client.StoryboundClient.init(modBus);
+        }
     }
 
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+        return new ResourceLocation(MOD_ID, path);
     }
 }

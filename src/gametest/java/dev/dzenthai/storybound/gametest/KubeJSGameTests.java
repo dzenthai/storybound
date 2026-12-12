@@ -37,13 +37,13 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * The KubeJS integration against {@code src/gametest/kubejs/server_scripts/storybound_test.js}.
@@ -62,18 +62,18 @@ public final class KubeJSGameTests {
         }
         // Not logged in through PlayerList: KubeJS would send its sync packet to the fake connection and crash.
         ServerPlayer player = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(),
-                new GameProfile(UUID.randomUUID(), "kubejs-test"), ClientInformation.createDefault());
+                new GameProfile(UUID.randomUUID(), "kubejs-test"));
         StoryContext context = StoryContext.of(player);
 
         helper.assertTrue(ScriptHooks.hasCondition(key("script_condition")), "registerConditions ran");
         helper.assertTrue(ScriptHooks.hasAction(key("script_action")), "registerActions ran");
 
         Condition condition = LogicCodecs.CONDITION.parse(ops(helper), JsonParser.parseString("{ \"type\": \"kubejs\", \"id\": \"gametest:script_condition\" }"))
-                .getOrThrow(message -> new GameTestAssertException(message));
+                .getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException(message)));
         helper.assertTrue(condition.test(context), "script condition returns true");
 
         List<Action> actions = LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString("{ \"type\": \"kubejs\", \"id\": \"gametest:script_action\" }"))
-                .getOrThrow(message -> new GameTestAssertException(message));
+                .getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException(message)));
         Actions.runAll(actions, context, "gametest", OnFail.ABORT);
         expect(helper, stored(player, "script_action_ran"), Optional.of(new StoryValue.Bool(true)), "script action wrote a flag");
 
@@ -92,7 +92,7 @@ public final class KubeJSGameTests {
         Map<ResourceLocation, QuestDefinition> installed = new LinkedHashMap<>(previous);
         installed.put(quest, QuestDefinition.CODEC.parse(ops(helper), JsonParser.parseString(
                 "{ \"title\": \"gametest.quest\", \"stages\": [ { \"id\": \"a\" }, { \"id\": \"b\" } ] }"))
-                .getOrThrow(message -> new GameTestAssertException(message)));
+                .getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException(message))));
         QuestRegistries.QUESTS.serverStore().replace(installed);
         try {
             Quests.start(player, quest);
@@ -112,7 +112,7 @@ public final class KubeJSGameTests {
         Map<ResourceLocation, DialogueDefinition> dialogues = new LinkedHashMap<>(previousDialogues);
         dialogues.put(dialogue, DialogueDefinition.CODEC.parse(ops(helper), JsonParser.parseString(
                 "{ \"participants\": {}, \"start\": \"a\", \"nodes\": { \"a\": { \"type\": \"line\", \"speaker\": \"player\", \"text\": \"gametest.a\" } } }"))
-                .getOrThrow(message -> new GameTestAssertException(message)));
+                .getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException(message))));
         DialogueRegistries.DIALOGUES.serverStore().replace(dialogues);
         try {
             TriggerDispatcher.fireCustom(player, key("kjs_talk_start"));
@@ -123,7 +123,7 @@ public final class KubeJSGameTests {
             DialogueRegistries.DIALOGUES.serverStore().replace(previousDialogues);
         }
 
-        NeoForge.EVENT_BUS.post(new NpcInteractEvent(player, player, key("kjs_npc")));
+        MinecraftForge.EVENT_BUS.post(new NpcInteractEvent(player, player, key("kjs_npc")));
         expect(helper, stored(player, "kjs_npc_binding"), Optional.of(new StoryValue.Str("gametest:kjs_npc")), "npcInteract listener got the binding");
 
         ResourceLocation entry = key("kjs_entry");
@@ -131,7 +131,7 @@ public final class KubeJSGameTests {
         Map<ResourceLocation, CodexDefinition> codex = new LinkedHashMap<>(previousCodex);
         codex.put(entry, CodexDefinition.CODEC.parse(ops(helper), JsonParser.parseString(
                 "{ \"title\": \"gametest.entry\", \"sections\": [ { \"id\": \"base\", \"unlock\": { \"on\": [\"manual\"] } } ] }"))
-                .getOrThrow(message -> new GameTestAssertException(message)));
+                .getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException(message))));
         CodexRegistries.CODEX.serverStore().replace(codex);
         try {
             TriggerDispatcher.fireCustom(player, key("kjs_codex"));
@@ -159,7 +159,7 @@ public final class KubeJSGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static Optional<StoryValue> stored(ServerPlayer player, String path) {

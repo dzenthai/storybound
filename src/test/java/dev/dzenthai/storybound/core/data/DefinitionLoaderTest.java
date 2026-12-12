@@ -14,10 +14,10 @@ import org.junit.jupiter.api.Test;
 
 class DefinitionLoaderTest {
     private static final DefinitionType<FlagDeclaration> FLAGS = DefinitionType.synced(
-            ResourceLocation.fromNamespaceAndPath("test", "flag"), "storybound/flags", FlagDeclaration.CODEC, FlagDeclaration::sync);
+            new ResourceLocation("test", "flag"), "storybound/flags", FlagDeclaration.CODEC, FlagDeclaration::sync);
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath("example", path);
+        return new ResourceLocation("example", path);
     }
 
     @Test
@@ -31,7 +31,7 @@ class DefinitionLoaderTest {
         assertEquals(1, result.definitions().size());
         assertTrue(result.definitions().containsKey(id("met_ciri")));
         assertEquals(1, result.issues().size());
-        ValidationIssue issue = result.issues().getFirst();
+        ValidationIssue issue = result.issues().get(0);
         assertTrue(issue.isError());
         assertEquals(id("gold"), issue.entry());
         assertEquals(FLAGS.id(), issue.type());

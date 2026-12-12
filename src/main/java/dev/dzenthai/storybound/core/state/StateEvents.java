@@ -1,8 +1,9 @@
 package dev.dzenthai.storybound.core.state;
 
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import dev.dzenthai.storybound.platform.DatapackSync;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.OnDatapackSyncEvent;
 
 public final class StateEvents {
     private StateEvents() {}
@@ -15,6 +16,6 @@ public final class StateEvents {
 
     // On login only to that player, after /reload to everyone: the set of sync flags may have changed.
     private static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(StateSync::sendFull);
+        DatapackSync.players(event).forEach(StateSync::sendFull);
     }
 }

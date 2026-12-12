@@ -5,12 +5,12 @@ import dev.dzenthai.storybound.client.world.ClientWorldRules;
 import dev.dzenthai.storybound.core.text.ResolvedText;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * Active item locks currently enforced for this player: drives item tooltips, client-side crafting slot preview,
@@ -27,14 +27,14 @@ public record WorldLocksPayload(List<Entry> locks) implements CustomPacketPayloa
     public static final Type<WorldLocksPayload> TYPE = new Type<>(Storybound.id("world_locks"));
 
     public record Entry(List<ResourceLocation> items, byte flags, Optional<ResolvedText> message) {
-        public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), Entry::items,
+        public static final StreamCodec<FriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.RESOURCE_LOCATION.apply(ByteBufCodecs.list()), Entry::items,
                 ByteBufCodecs.BYTE, Entry::flags,
                 ByteBufCodecs.optional(ResolvedText.STREAM_CODEC), Entry::message,
                 Entry::new);
     }
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, WorldLocksPayload> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, WorldLocksPayload> STREAM_CODEC = StreamCodec.composite(
             Entry.STREAM_CODEC.apply(ByteBufCodecs.list()), WorldLocksPayload::locks,
             WorldLocksPayload::new);
 

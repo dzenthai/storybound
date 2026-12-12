@@ -20,14 +20,15 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
 import org.lwjgl.glfw.GLFW;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Isolated reading-screen checks, excluded from the release jar. */
-@EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
 public final class DocumentPreview {
     private static boolean started;
     private static boolean ready;
@@ -37,7 +38,10 @@ public final class DocumentPreview {
     private DocumentPreview() {}
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         if (!Boolean.getBoolean("storybound.documentPreview")) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.getOverlay() != null) return;
@@ -73,7 +77,7 @@ public final class DocumentPreview {
         if (ticks == 140) show(minecraft, 0, false);
         if (ticks == 160) capture(minecraft, "reader-ru-gui-auto.png");
         if (ticks == 170) {
-            screen(minecraft).mouseScrolled(0, 0, 0, -1);
+            screen(minecraft).mouseScrolled(0, 0, -1);
         }
         if (ticks == 190) capture(minecraft, "reader-ru-next.png");
         if (ticks == 200) show(minecraft, 2, false, true);
@@ -93,7 +97,7 @@ public final class DocumentPreview {
             minecraft.resizeDisplay();
         }
         if (ticks == 330) capture(minecraft, "scroll-en-gui-3.png");
-        if (ticks == 340) screen(minecraft).mouseScrolled(0, 0, 0, -4);
+        if (ticks == 340) screen(minecraft).mouseScrolled(0, 0, -4);
         if (ticks == 360) capture(minecraft, "scroll-wheel.png");
         if (ticks == 370 && !screen(minecraft).keyPressed(GLFW.GLFW_KEY_PAGE_DOWN, 0, 0)) {
             throw new IllegalStateException("Scroll Page Down not handled");
@@ -121,7 +125,7 @@ public final class DocumentPreview {
         if (ticks == 570) capture(minecraft, "letter-en-gui-3.png");
         if (ticks == 580) showLetter(minecraft, 3, true);
         if (ticks == 600) capture(minecraft, "letter-long.png");
-        if (ticks == 610) screen(minecraft).mouseScrolled(0, 0, 0, -3);
+        if (ticks == 610) screen(minecraft).mouseScrolled(0, 0, -3);
         if (ticks == 630) capture(minecraft, "letter-wheel.png");
         if (ticks == 640 && !screen(minecraft).keyPressed(GLFW.GLFW_KEY_PAGE_DOWN, 0, 0)) {
             throw new IllegalStateException("Letter Page Down not handled");
@@ -132,7 +136,7 @@ public final class DocumentPreview {
         if (ticks == 700) capture(minecraft, "letter-ru.png");
         if (ticks == 710) {
             showLetter(minecraft, 2, true);
-            screen(minecraft).mouseScrolled(0, 0, 0, -100000);
+            screen(minecraft).mouseScrolled(0, 0, -100000);
         }
         if (ticks == 730) capture(minecraft, "letter-end.png");
         if (ticks == 750) {
@@ -150,7 +154,7 @@ public final class DocumentPreview {
         if (ticks == 810) capture(minecraft, "note-en-gui-3.png");
         if (ticks == 820) showNote(minecraft, 3, true, false);
         if (ticks == 840) capture(minecraft, "note-long.png");
-        if (ticks == 850) screen(minecraft).mouseScrolled(0, 0, 0, -3);
+        if (ticks == 850) screen(minecraft).mouseScrolled(0, 0, -3);
         if (ticks == 870) capture(minecraft, "note-wheel.png");
         if (ticks == 880 && !screen(minecraft).keyPressed(GLFW.GLFW_KEY_PAGE_DOWN, 0, 0)) {
             throw new IllegalStateException("Note Page Down not handled");
@@ -161,7 +165,7 @@ public final class DocumentPreview {
         if (ticks == 940) capture(minecraft, "note-ru.png");
         if (ticks == 950) {
             showNote(minecraft, 2, true, false);
-            screen(minecraft).mouseScrolled(0, 0, 0, -100000);
+            screen(minecraft).mouseScrolled(0, 0, -100000);
         }
         if (ticks == 970) capture(minecraft, "note-end.png");
         if (ticks == 980) showNote(minecraft, 2, false, true);
@@ -181,7 +185,7 @@ public final class DocumentPreview {
         if (ticks == 1080) capture(minecraft, "contract-en-gui-3.png");
         if (ticks == 1090) showContract(minecraft, 3, true, false, false);
         if (ticks == 1110) capture(minecraft, "contract-long.png");
-        if (ticks == 1120) screen(minecraft).mouseScrolled(0, 0, 0, -3);
+        if (ticks == 1120) screen(minecraft).mouseScrolled(0, 0, -3);
         if (ticks == 1140) capture(minecraft, "contract-wheel.png");
         if (ticks == 1150 && !screen(minecraft).keyPressed(GLFW.GLFW_KEY_PAGE_DOWN, 0, 0)) {
             throw new IllegalStateException("Contract Page Down not handled");
@@ -192,7 +196,7 @@ public final class DocumentPreview {
         if (ticks == 1210) capture(minecraft, "contract-ru.png");
         if (ticks == 1220) {
             showContract(minecraft, 2, true, false, false);
-            screen(minecraft).mouseScrolled(0, 0, 0, -100000);
+            screen(minecraft).mouseScrolled(0, 0, -100000);
         }
         if (ticks == 1240) capture(minecraft, "contract-end.png");
         if (ticks == 1250) showContract(minecraft, 2, false, false, true);
@@ -223,9 +227,9 @@ public final class DocumentPreview {
             var id = Storybound.id("preview_item_" + kinds[i].getSerializedName());
             var json = JsonParser.parseString("{\"kind\":\"" + kinds[i].getSerializedName()
                     + "\",\"title\":{\"literal\":\"" + kinds[i].getSerializedName() + "\"}}");
-            definitions.put(id, DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+            definitions.put(id, DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(false, Codecs.THROW));
             items[i] = new ItemStack(DocumentRegistries.DOCUMENT_ITEM.get());
-            items[i].set(DocumentRegistries.DOCUMENT_COMPONENT.get(), new DocumentRef(id));
+            DocumentRegistries.setDocument(items[i], new DocumentRef(id));
         }
         DocumentRegistries.DOCUMENTS.clientStore().replace(definitions);
         minecraft.setScreen(new Screen(Component.literal("Document item material review")) {
@@ -275,7 +279,7 @@ public final class DocumentPreview {
                 ? "{\"kind\":\"book\",\"title\":\"storybound.preview.reader.title\",\"style\":\"storybound_preview:reader_legacy\"}"
                 : "{\"kind\":\"book\",\"title\":\"storybound.preview.reader.title\"}";
         if (longTitle) json = json.replace("storybound.preview.reader.title", "storybound.preview.reader.long_title");
-        var definition = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
+        var definition = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow(false, Codecs.THROW);
         DocumentRegistries.DOCUMENTS.clientStore().replace(Map.of(id, definition));
         String key = "storybound.preview.reader.body";
         if (!I18n.exists(key)) throw new IllegalStateException("Reader fixture translation missing");
@@ -296,7 +300,7 @@ public final class DocumentPreview {
         var id = Storybound.id("preview_scroll");
         var json = JsonParser.parseString("{\"kind\":\"scroll\",\"title\":\"storybound.preview.scroll.title\"}").getAsJsonObject();
         if (longTitle) json.addProperty("title", "storybound.preview.scroll.long_title");
-        var definition = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        var definition = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(false, Codecs.THROW);
         DocumentRegistries.DOCUMENTS.clientStore().replace(Map.of(id, definition));
         String source = shortText
                 ? I18n.get("storybound.preview.scroll.short")
@@ -310,12 +314,12 @@ public final class DocumentPreview {
         var id = Storybound.id("preview_note_reader");
         String style = legacy ? ",\"style\":\"storybound:note_torn\"" : "";
         var json = JsonParser.parseString("{\"kind\":\"note\",\"title\":\"storybound.preview.note.title\"" + style + "}");
-        var definition = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        var definition = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(false, Codecs.THROW);
         if (!legacy && !definition.styleId().equals(Storybound.id("note"))) {
             throw new IllegalStateException("Default note style missing");
         }
         var contract = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE,
-                JsonParser.parseString("{\"kind\":\"contract\",\"title\":\"Contract\"}")).getOrThrow();
+                JsonParser.parseString("{\"kind\":\"contract\",\"title\":\"Contract\"}")).getOrThrow(false, Codecs.THROW);
         if (!contract.styleId().equals(Storybound.id("contract"))) {
             throw new IllegalStateException("Default contract style missing");
         }
@@ -343,7 +347,7 @@ public final class DocumentPreview {
                 """).getAsJsonObject();
         if (legacy) json.addProperty("style", "storybound:note_torn");
         if (longTitle) json.addProperty("title", "storybound.preview.contract.long_title");
-        var definition = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        var definition = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(false, Codecs.THROW);
         DocumentRegistries.DOCUMENTS.clientStore().replace(Map.of(id, definition));
         String key = "storybound.preview.contract.body";
         if (!I18n.exists(key)) throw new IllegalStateException("Contract fixture translation missing");
@@ -357,7 +361,7 @@ public final class DocumentPreview {
         minecraft.resizeDisplay();
         var id = Storybound.id("preview_letter_reader");
         var json = JsonParser.parseString("{\"kind\":\"letter\",\"title\":\"storybound.preview.letter.title\"}");
-        var definition = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        var definition = DocumentDefinition.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(false, Codecs.THROW);
         DocumentRegistries.DOCUMENTS.clientStore().replace(Map.of(id, definition));
         String key = "storybound.preview.letter.body";
         if (!I18n.exists(key)) throw new IllegalStateException("Letter fixture translation missing");

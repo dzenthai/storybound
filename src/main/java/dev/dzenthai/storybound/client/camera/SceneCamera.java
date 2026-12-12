@@ -14,11 +14,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RenderHighlightEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -151,7 +151,7 @@ public final class SceneCamera {
             activeRoll = pose.roll();
             CameraAccessor accessor = (CameraAccessor) camera;
             accessor.storybound$setDetached(true);
-            accessor.storybound$setRotation(pose.yaw(), pose.pitch(), pose.roll());
+            accessor.storybound$setRotation(pose.yaw(), pose.pitch());
             accessor.storybound$setPosition(pose.pos());
             return true;
         }
@@ -206,7 +206,7 @@ public final class SceneCamera {
         activeRoll = pose.roll() + shakeRoll;
         CameraAccessor accessor = (CameraAccessor) camera;
         accessor.storybound$setDetached(true);
-        accessor.storybound$setRotation(pose.yaw() + shakeYaw, pose.pitch() + shakePitch, activeRoll);
+        accessor.storybound$setRotation(pose.yaw() + shakeYaw, pose.pitch() + shakePitch);
         accessor.storybound$setPosition(pose.pos());
         return true;
     }
@@ -324,9 +324,9 @@ public final class SceneCamera {
             return Vec2.ZERO;
         }
         if (count == 1) {
-            return rotations.getFirst();
+            return rotations.get(0);
         }
-        double u = Math.clamp(gone, 0.0, 1.0);
+        double u = Mth.clamp(gone, 0.0, 1.0);
         int seg = count - 2;
         for (int i = 0; i < count - 1; i++) {
             double u1 = i + 1 < path.controlCount() ? path.parameterOfControl(i + 1) : (i + 1) / (double) (count - 1);
@@ -338,7 +338,7 @@ public final class SceneCamera {
         double u0 = seg < path.controlCount() ? path.parameterOfControl(seg) : seg / (double) (count - 1);
         double u1 = seg + 1 < path.controlCount() ? path.parameterOfControl(seg + 1) : (seg + 1) / (double) (count - 1);
         double span = u1 - u0;
-        double s = span > 1.0e-6 ? Math.clamp((u - u0) / span, 0.0, 1.0) : 0.0;
+        double s = span > 1.0e-6 ? Mth.clamp((u - u0) / span, 0.0, 1.0) : 0.0;
         Vec2 a = rotations.get(seg);
         Vec2 b = rotations.get(seg + 1);
         float yaw = Mth.wrapDegrees((float) (a.x + Mth.wrapDegrees(b.x - a.x) * s));
@@ -383,8 +383,8 @@ public final class SceneCamera {
     }
 
     /** Only the titles and the screen's fade show over a scene. */
-    public static void onRenderGuiLayer(RenderGuiLayerEvent.Pre event) {
-        if (framing() && !event.getName().equals(VanillaGuiLayers.TITLE) && !event.getName().equals(FADE_LAYER)) {
+    public static void onRenderGuiLayer(RenderGuiOverlayEvent.Pre event) {
+        if (framing() && !event.getOverlay().id().equals(VanillaGuiOverlay.TITLE_TEXT.id()) && !event.getOverlay().id().equals(FADE_LAYER)) {
             event.setCanceled(true);
         }
     }
@@ -405,7 +405,7 @@ public final class SceneCamera {
         }
     }
 
-    /** Ensures NeoForge's camera-angle hook preserves the scene's Dutch tilt / bank / shake roll. */
+    /** Keeps the scene's Dutch tilt / bank / shake roll through the camera-angle event. */
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         if (framing() && activeRoll != 0f) {
             event.setRoll(activeRoll);

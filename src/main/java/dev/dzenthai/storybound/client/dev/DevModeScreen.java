@@ -475,7 +475,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
     private List<MenuItem> languageMenu() {
         List<String> languages = new ArrayList<>(ClientDevStore.languages());
         if (!languages.contains(ClientDevStore.sourceLanguage())) {
-            languages.addFirst(ClientDevStore.sourceLanguage());
+            languages.add(0, ClientDevStore.sourceLanguage());
         }
         List<MenuItem> items = new ArrayList<>();
         for (String code : languages) {
@@ -619,7 +619,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         }
         List<FormattedCharSequence> lines = new ArrayList<>();
         for (String issue : issues) {
-            lines.addAll(font.split(Component.literal(issue).withColor(issue.contains("[ERROR]") ? DevUi.ERROR : DevUi.WARN), 280));
+            lines.addAll(font.split(Component.literal(issue).withStyle(style -> style.withColor(issue.contains("[ERROR]") ? DevUi.ERROR : DevUi.WARN)), 280));
         }
         graphics.renderTooltip(font, lines, mouseX, mouseY);
     }
@@ -759,7 +759,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
         List<String> languages = new ArrayList<>(ClientDevStore.languages());
         languages.removeIf(lang -> lang.equalsIgnoreCase(code));
         if (languages.stream().noneMatch(lang -> lang.equalsIgnoreCase(ClientDevStore.sourceLanguage()))) {
-            languages.addFirst(ClientDevStore.sourceLanguage());
+            languages.add(0, ClientDevStore.sourceLanguage());
         }
         ClientDevStore.clearPendingTranslations(code);
         ClientDevStore.setLanguagesLocal(languages);
@@ -872,10 +872,6 @@ public class DevModeScreen extends Screen implements Catalog.Host {
     }
 
     // --- drawing and input
-
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-    }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -1118,9 +1114,9 @@ public class DevModeScreen extends Screen implements Catalog.Host {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (textEditor.isOpen()) {
-            return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+            return super.mouseScrolled(mouseX, mouseY, scrollY);
         }
         if (catalog.isOpen()) {
             catalog.scroll(scrollY);
@@ -1147,7 +1143,7 @@ public class DevModeScreen extends Screen implements Catalog.Host {
             view.wheel(this, mouseX, mouseY, scrollY);
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override

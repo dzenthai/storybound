@@ -11,6 +11,7 @@ import dev.dzenthai.storybound.core.logic.References;
 import dev.dzenthai.storybound.core.logic.ScheduledActions;
 import dev.dzenthai.storybound.core.logic.StoryContext;
 import java.util.List;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Actions about when the others run: later, kept through a restart (see {@link ScheduledActions}). */
 public final class FlowActions {
@@ -52,7 +53,7 @@ public final class FlowActions {
         public static final MapCodec<Schedule> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.doubleRange(0.05, MAX_SECONDS).fieldOf("seconds").forGetter(Schedule::seconds),
                 LogicCodecs.ACTIONS.fieldOf("actions").forGetter(Schedule::actions),
-                OnFail.CODEC.optionalFieldOf("on_fail", OnFail.ABORT).forGetter(Schedule::onFail)
+                Codecs.optionalFieldOf(OnFail.CODEC, "on_fail", OnFail.ABORT).forGetter(Schedule::onFail)
         ).apply(instance, Schedule::new));
 
         @Override

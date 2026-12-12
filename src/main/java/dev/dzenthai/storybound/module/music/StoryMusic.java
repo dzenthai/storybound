@@ -16,10 +16,10 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
 
 /**
  * The story's music for each player: the track of the scene they watch, else of the dialogue they are in, else of the
@@ -57,8 +57,8 @@ public final class StoryMusic {
     }
 
     static void register(IEventBus gameBus) {
-        gameBus.addListener((ServerTickEvent.Post event) -> {
-            if (event.getServer().getTickCount() % CHECK_TICKS == 0) {
+        gameBus.addListener((TickEvent.ServerTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END && event.getServer().getTickCount() % CHECK_TICKS == 0) {
                 event.getServer().getPlayerList().getPlayers().forEach(StoryMusic::update);
             }
         });

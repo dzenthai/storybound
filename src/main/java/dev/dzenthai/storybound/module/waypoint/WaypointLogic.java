@@ -26,16 +26,17 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** The Waypoints module's additions to the logic language. */
 public final class WaypointLogic {
     static final DeferredRegister<ActionType<?>> REGISTER_ACTIONS = DeferredRegister.create(LogicRegistries.ACTION_TYPE_KEY, Storybound.MOD_ID);
 
-    public static final DeferredHolder<ActionType<?>, ActionType<AddWaypoint>> ADD_WAYPOINT =
+    public static final RegistryObject<ActionType<AddWaypoint>> ADD_WAYPOINT =
             REGISTER_ACTIONS.register("add_waypoint", () -> new ActionType<>(AddWaypoint.CODEC));
-    public static final DeferredHolder<ActionType<?>, ActionType<RemoveWaypoint>> REMOVE_WAYPOINT =
+    public static final RegistryObject<ActionType<RemoveWaypoint>> REMOVE_WAYPOINT =
             REGISTER_ACTIONS.register("remove_waypoint", () -> new ActionType<>(RemoveWaypoint.CODEC));
 
     private WaypointLogic() {}
@@ -56,21 +57,21 @@ public final class WaypointLogic {
         public static final MapCodec<AddWaypoint> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("id").forGetter(AddWaypoint::id),
                 StoryText.CODEC.fieldOf("name").forGetter(AddWaypoint::name),
-                Vec3.CODEC.optionalFieldOf("pos").forGetter(AddWaypoint::pos),
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(AddWaypoint::dimension),
-                Codec.BOOL.optionalFieldOf("follow", false).forGetter(AddWaypoint::follow),
-                StructureRef.CODEC.optionalFieldOf("structure").forGetter(AddWaypoint::structure),
-                Codec.intRange(1, 512).optionalFieldOf("search_radius", StructureRef.DEFAULT_SEARCH_RADIUS).forGetter(AddWaypoint::searchRadius),
-                RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).optionalFieldOf("poi").forGetter(AddWaypoint::poi),
+                Codecs.optionalFieldOf(Vec3.CODEC, "pos").forGetter(AddWaypoint::pos),
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension").forGetter(AddWaypoint::dimension),
+                Codecs.optionalFieldOf(Codec.BOOL, "follow", false).forGetter(AddWaypoint::follow),
+                Codecs.optionalFieldOf(StructureRef.CODEC, "structure").forGetter(AddWaypoint::structure),
+                Codecs.optionalFieldOf(Codec.intRange(1, 512), "search_radius", StructureRef.DEFAULT_SEARCH_RADIUS).forGetter(AddWaypoint::searchRadius),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE), "poi").forGetter(AddWaypoint::poi),
                 // An NPC by its node, a boss, the nearest mob of a kind, as a waypoint's own target.
-                ResourceLocation.CODEC.optionalFieldOf("npc").forGetter(AddWaypoint::npc),
-                ResourceLocation.CODEC.optionalFieldOf("boss").forGetter(AddWaypoint::boss),
-                dev.dzenthai.storybound.core.logic.EntitySelector.TYPES_OR_SELECTOR.optionalFieldOf("nearest").forGetter(AddWaypoint::nearest),
-                Codec.intRange(1, 256).optionalFieldOf("range", WaypointTarget.Nearest.DEFAULT_RANGE).forGetter(AddWaypoint::range),
-                ColorCodec.CODEC.optionalFieldOf("color", WaypointDefinition.DEFAULT_COLOR).forGetter(AddWaypoint::color),
-                Codec.floatRange(0f, 1024f).optionalFieldOf("radius", 0f).forGetter(AddWaypoint::radius),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "npc").forGetter(AddWaypoint::npc),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "boss").forGetter(AddWaypoint::boss),
+                Codecs.optionalFieldOf(dev.dzenthai.storybound.core.logic.EntitySelector.TYPES_OR_SELECTOR, "nearest").forGetter(AddWaypoint::nearest),
+                Codecs.optionalFieldOf(Codec.intRange(1, 256), "range", WaypointTarget.Nearest.DEFAULT_RANGE).forGetter(AddWaypoint::range),
+                Codecs.optionalFieldOf(ColorCodec.CODEC, "color", WaypointDefinition.DEFAULT_COLOR).forGetter(AddWaypoint::color),
+                Codecs.optionalFieldOf(Codec.floatRange(0f, 1024f), "radius", 0f).forGetter(AddWaypoint::radius),
                 AreaLook.MAP_CODEC.forGetter(AddWaypoint::look),
-                StoryScope.CODEC.optionalFieldOf("visibility", StoryScope.PLAYER).forGetter(AddWaypoint::visibility)
+                Codecs.optionalFieldOf(StoryScope.CODEC, "visibility", StoryScope.PLAYER).forGetter(AddWaypoint::visibility)
         ).apply(instance, AddWaypoint::new));
 
         @Override
@@ -132,7 +133,7 @@ public final class WaypointLogic {
     public record RemoveWaypoint(ResourceLocation id, StoryScope visibility) implements Action {
         public static final MapCodec<RemoveWaypoint> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("id").forGetter(RemoveWaypoint::id),
-                StoryScope.CODEC.optionalFieldOf("visibility", StoryScope.PLAYER).forGetter(RemoveWaypoint::visibility)
+                Codecs.optionalFieldOf(StoryScope.CODEC, "visibility", StoryScope.PLAYER).forGetter(RemoveWaypoint::visibility)
         ).apply(instance, RemoveWaypoint::new));
 
         @Override

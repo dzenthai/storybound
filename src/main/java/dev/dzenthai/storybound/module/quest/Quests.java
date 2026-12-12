@@ -39,8 +39,9 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
 
 /**
  * The quest rules. Every change goes through here: it is written to the quest's scope, posted as
@@ -605,12 +606,12 @@ public final class Quests {
     /** The main pinned quest (the first). */
     public static Optional<ResourceLocation> tracked(ServerPlayer player) {
         List<ResourceLocation> pinned = pinned(player);
-        return pinned.isEmpty() ? Optional.empty() : Optional.of(pinned.getFirst());
+        return pinned.isEmpty() ? Optional.empty() : Optional.of(pinned.get(0));
     }
 
     /** The quests pinned on the player's HUD, the main one first. */
     public static List<ResourceLocation> pinned(ServerPlayer player) {
-        return player.getData(QuestRegistries.TRACKED).quests();
+        return Attachments.getData(player, QuestRegistries.TRACKED).quests();
     }
 
     /** Pins the quest first (the main one; the oldest beyond {@link #MAX_PINNED} goes); {@code null} unpins every quest. */
@@ -620,14 +621,14 @@ public final class Quests {
             next.add(quest);
             pinned(player).stream().filter(other -> !other.equals(quest)).limit(MAX_PINNED - 1).forEach(next::add);
         }
-        player.setData(QuestRegistries.TRACKED, new QuestRegistries.TrackedQuest(next));
+        Attachments.setData(player, QuestRegistries.TRACKED, new QuestRegistries.TrackedQuest(next));
         sync(player);
     }
 
     public static void unpin(ServerPlayer player, ResourceLocation quest) {
         List<ResourceLocation> next = new ArrayList<>(pinned(player));
         if (next.remove(quest)) {
-            player.setData(QuestRegistries.TRACKED, new QuestRegistries.TrackedQuest(next));
+            Attachments.setData(player, QuestRegistries.TRACKED, new QuestRegistries.TrackedQuest(next));
             sync(player);
         }
     }
@@ -668,7 +669,7 @@ public final class Quests {
             return;
         }
         StoryTrace.event(player, "quest", "quest", quest.toString(), "from", describe(old), "to", describe(Optional.ofNullable(next)));
-        NeoForge.EVENT_BUS.post(new QuestChangedEvent(player.server, quest, definition.scope(), StoryState.owner(player, definition.scope()),
+        MinecraftForge.EVENT_BUS.post(new QuestChangedEvent(player.server, quest, definition.scope(), StoryState.owner(player, definition.scope()),
                 oldStatus, newStatus, oldStage, newStage, player));
         QuestLogic.QuestChange change = new QuestLogic.QuestChange(quest, oldStatus, newStatus, oldStage, newStage);
         TriggerDispatcher.asOne(() -> notifyWitnesses(player, definition, change));

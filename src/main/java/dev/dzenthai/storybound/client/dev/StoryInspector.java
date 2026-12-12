@@ -484,7 +484,9 @@ final class StoryInspector {
         int each = (w - (buttons.size() - 1) * 2) / buttons.size();
         for (int i = 0; i < buttons.size(); i++) {
             Button button = buttons.get(i);
-            button.setRectangle(each, 18, x + i * (each + 2), y);
+            button.setWidth(each);
+            button.setHeight(18);
+            button.setPosition(x + i * (each + 2), y);
             screen.add(button);
         }
         return y + 24;
@@ -620,7 +622,9 @@ final class StoryInspector {
                             b -> screen.openDialogue(dialogue)).tooltip(Tooltip.create(DevUi.text("giver.open", dialogue.toString()))).build()
                     : Button.builder(DevUi.text("giver.create"), b -> view.addGiverDialogue(screen, quest.id(), giver, phase))
                             .tooltip(Tooltip.create(DevUi.text("giver.create_tooltip." + phase.name().toLowerCase(Locale.ROOT)))).build();
-            button.setRectangle(w - labelW, 18, x + labelW, y);
+            button.setWidth(w - labelW);
+            button.setHeight(18);
+            button.setPosition(x + labelW, y);
             screen.add(button);
             giverRows.add(new GiverRow(phase, y));
             y += 20;
@@ -686,7 +690,7 @@ final class StoryInspector {
                 handlers.addAll(file.conditions());
             }
             if (handlers.size() == 1) {
-                setHook(json, handlers.getFirst());
+                setHook(json, handlers.get(0));
             } else if (handlers.size() > 1) {
                 List<Catalog.Entry> choices = new ArrayList<>();
                 file.actions().forEach(hook -> choices.add(new Catalog.Entry(hook, DevUi.str("script.handler_action", hook), new ItemStack(Items.REDSTONE_TORCH))));
@@ -1125,7 +1129,7 @@ final class StoryInspector {
             first = "⚠ " + DevUi.str("vanilla_script.empty");
             color = DevUi.WARN;
         } else if (!problems.isEmpty()) {
-            first = "✗ " + problems.getFirst();
+            first = "✗ " + problems.get(0);
             color = DevUi.ERROR;
         } else {
             first = "✓ " + DevUi.str("vanilla_script.all_parsed", commands);
@@ -1238,15 +1242,15 @@ final class StoryInspector {
             String line = problem.isPresent() && problem.get() != StoryRenames.Problem.SAME
                     ? DevUi.str("rename.problem." + problem.get().name().toLowerCase(Locale.ROOT),
                     StoryRenames.parse(renameText != null ? renameText : "", key.id()).map(StoryRenames::relationshipScale).map(Object::toString).orElse(""))
-                    : issues.isEmpty() ? "" : "⚠ " + issues.getFirst();
+                    : issues.isEmpty() ? "" : "⚠ " + issues.get(0);
             screen.drawCut(graphics, line, left + 8, DevUi.TOP_BAR_H + 34, DevUi.RIGHT_PANEL_W - 16, DevUi.BAD);
         } else if (chapter) {
             // Under the icon and the title: its id, or its first issue.
-            String second = issues.isEmpty() ? key.id().toString() : "⚠ " + issues.getFirst();
+            String second = issues.isEmpty() ? key.id().toString() : "⚠ " + issues.get(0);
             screen.drawCut(graphics, second, left + 8, DevUi.TOP_BAR_H + 34, DevUi.RIGHT_PANEL_W - 16, issues.isEmpty() ? DevUi.MUTED : DevUi.BAD);
         } else {
             // The id line turns into the first issue, in red, when the validator has something to say about this node.
-            String second = issues.isEmpty() ? key.id().toString() : "⚠ " + issues.getFirst();
+            String second = issues.isEmpty() ? key.id().toString() : "⚠ " + issues.get(0);
             screen.drawCut(graphics, second, left + 8, DevUi.TOP_BAR_H + 18, DevUi.RIGHT_PANEL_W - 16, issues.isEmpty() ? DevUi.MUTED : DevUi.BAD);
         }
         if (textLabel != null) {

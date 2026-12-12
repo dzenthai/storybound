@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** A player's Codex: open sections per entry, and sightings and kills counted towards the next ones. Always personal. */
 public final class CodexData {
@@ -118,9 +119,9 @@ public final class CodexData {
     record Progress(ResourceLocation id, List<String> sections, int seen, int kills) {
         static final Codec<Progress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("id").forGetter(Progress::id),
-                Codec.STRING.listOf().optionalFieldOf("sections", List.of()).forGetter(Progress::sections),
-                Codec.INT.optionalFieldOf("seen", 0).forGetter(Progress::seen),
-                Codec.INT.optionalFieldOf("kills", 0).forGetter(Progress::kills)
+                Codecs.optionalFieldOf(Codec.STRING.listOf(), "sections", List.of()).forGetter(Progress::sections),
+                Codecs.optionalFieldOf(Codec.INT, "seen", 0).forGetter(Progress::seen),
+                Codecs.optionalFieldOf(Codec.INT, "kills", 0).forGetter(Progress::kills)
         ).apply(instance, Progress::new));
 
         Progress withId(ResourceLocation id) {

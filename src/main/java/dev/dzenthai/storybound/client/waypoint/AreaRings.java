@@ -27,7 +27,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -76,35 +76,47 @@ public final class AreaRings {
     private static final int MAX_PIECES = 3600;
 
     /** Lines as Minecraft draws them, {@link #WIDTH} times as wide. */
-    private static final RenderType RING_LINES = RenderType.create("storybound_area_ring", DefaultVertexFormat.POSITION_COLOR_NORMAL,
-            VertexFormat.Mode.LINES, 1536, RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.RENDERTYPE_LINES_SHADER)
-                    .setLineState(new RenderStateShard.LineStateShard(OptionalDouble.empty()) {
-                        @Override
-                        public void setupRenderState() {
-                            RenderSystem.lineWidth(Math.max(2.5f, Minecraft.getInstance().getWindow().getWidth() / 1920f * 2.5f) * WIDTH);
-                        }
-                    })
-                    .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setOutputState(RenderStateShard.ITEM_ENTITY_TARGET)
-                    .setWriteMaskState(RenderStateShard.COLOR_DEPTH_WRITE)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .createCompositeState(false));
+    private static final RenderType RING_LINES = Types.RING_LINES;
 
     /**
      * See-through quads in a colour, unlit, not writing depth: the band under the line here, and a scent's strands
      * ({@link ScentStrands}).
      */
-    static final RenderType RING_BAND = RenderType.create("storybound_area_band", DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS, 1536, RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-                    .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setOutputState(RenderStateShard.ITEM_ENTITY_TARGET)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .createCompositeState(false));
+    static final RenderType RING_BAND = Types.RING_BAND;
+
+    /** The render types, built where Minecraft's render states can be reached. */
+    private abstract static class Types extends RenderType {
+        static final RenderType RING_LINES = create("storybound_area_ring", DefaultVertexFormat.POSITION_COLOR_NORMAL,
+                VertexFormat.Mode.LINES, 1536, false, false, CompositeState.builder()
+                        .setShaderState(RENDERTYPE_LINES_SHADER)
+                        .setLineState(new LineStateShard(OptionalDouble.empty()) {
+                            @Override
+                            public void setupRenderState() {
+                                RenderSystem.lineWidth(Math.max(2.5f, Minecraft.getInstance().getWindow().getWidth() / 1920f * 2.5f) * WIDTH);
+                            }
+                        })
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setOutputState(ITEM_ENTITY_TARGET)
+                        .setWriteMaskState(COLOR_DEPTH_WRITE)
+                        .setCullState(NO_CULL)
+                        .createCompositeState(false));
+
+        static final RenderType RING_BAND = create("storybound_area_band", DefaultVertexFormat.POSITION_COLOR,
+                VertexFormat.Mode.QUADS, 1536, false, false, CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_SHADER)
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setOutputState(ITEM_ENTITY_TARGET)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setCullState(NO_CULL)
+                        .createCompositeState(false));
+
+        private Types(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize, boolean crumbling, boolean sort,
+                      Runnable setup, Runnable clear) {
+            super(name, format, mode, bufferSize, crumbling, sort, setup, clear);
+        }
+    }
 
     /** One area's edge to draw this frame. */
     private record Edge(Vec3 center, double radius, int rgb, float alpha) {}
@@ -140,7 +152,7 @@ public final class AreaRings {
             return;
         }
         ClientLevel level = minecraft.level;
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float partialTick = event.getPartialTick();
         Vec3 player = minecraft.player.getPosition(partialTick);
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
@@ -319,10 +331,10 @@ public final class AreaRings {
                     double prevShiftZ = prevSin * halfBand;
                     double currShiftX = cos * halfBand;
                     double currShiftZ = sin * halfBand;
-                    out.addVertex(last, (float) (prevX - prevShiftX - camX), relY, (float) (prevZ - prevShiftZ - camZ)).setColor(r, g, b, fromA);
-                    out.addVertex(last, (float) (prevX + prevShiftX - camX), relY, (float) (prevZ + prevShiftZ - camZ)).setColor(r, g, b, fromA);
-                    out.addVertex(last, (float) (x + currShiftX - camX), relY, (float) (z + currShiftZ - camZ)).setColor(r, g, b, toA);
-                    out.addVertex(last, (float) (x - currShiftX - camX), relY, (float) (z - currShiftZ - camZ)).setColor(r, g, b, toA);
+                    out.vertex(last.pose(), (float) (prevX - prevShiftX - camX), relY, (float) (prevZ - prevShiftZ - camZ)).color(r, g, b, fromA).endVertex();
+                    out.vertex(last.pose(), (float) (prevX + prevShiftX - camX), relY, (float) (prevZ + prevShiftZ - camZ)).color(r, g, b, fromA).endVertex();
+                    out.vertex(last.pose(), (float) (x + currShiftX - camX), relY, (float) (z + currShiftZ - camZ)).color(r, g, b, toA).endVertex();
+                    out.vertex(last.pose(), (float) (x - currShiftX - camX), relY, (float) (z - currShiftZ - camZ)).color(r, g, b, toA).endVertex();
                 } else {
                     float nx = (float) (x - prevX);
                     float nz = (float) (z - prevZ);
@@ -330,10 +342,10 @@ public final class AreaRings {
                     if (length >= 1.0e-4f) {
                         nx /= length;
                         nz /= length;
-                        out.addVertex(last, (float) (prevX - camX), relY, (float) (prevZ - camZ))
-                                .setColor(r, g, b, fromA).setNormal(last, nx, 0f, nz);
-                        out.addVertex(last, (float) (x - camX), relY, (float) (z - camZ))
-                                .setColor(r, g, b, toA).setNormal(last, nx, 0f, nz);
+                        out.vertex(last.pose(), (float) (prevX - camX), relY, (float) (prevZ - camZ))
+                                .color(r, g, b, fromA).normal(last.normal(), nx, 0f, nz).endVertex();
+                        out.vertex(last.pose(), (float) (x - camX), relY, (float) (z - camZ))
+                                .color(r, g, b, toA).normal(last.normal(), nx, 0f, nz).endVertex();
                     }
                 }
             }

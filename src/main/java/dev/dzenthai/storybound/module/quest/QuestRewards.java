@@ -28,7 +28,8 @@ import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.nbt.CompoundTag;
+import dev.dzenthai.storybound.platform.StackData;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * A quest's rewards as in FTB Quests: items, one item of several to choose, a loot table, experience and actions,
@@ -55,28 +57,25 @@ public final class QuestRewards {
      * An item reward: {@code { "item": "minecraft:emerald", "count": 5, "components": { ... } }}, also written as an
      * item stack ({@code "id"}) or just its id. A count above a stack is given as several stacks.
      */
-    public record RewardItem(Holder<Item> item, int count, DataComponentPatch components) {
+    public record RewardItem(Holder<Item> item, int count, CompoundTag components) {
         private static final Codec<RewardItem> ITEM_FORM = RecordCodecBuilder.create(instance -> instance.group(
-                ItemStack.ITEM_NON_AIR_CODEC.fieldOf("item").forGetter(RewardItem::item),
-                Codec.intRange(1, 64 * 36).optionalFieldOf("count", 1).forGetter(RewardItem::count),
-                DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(RewardItem::components)
+                StackData.ITEM_NON_AIR.fieldOf("item").forGetter(RewardItem::item),
+                Codecs.optionalFieldOf(Codec.intRange(1, 64 * 36), "count", 1).forGetter(RewardItem::count),
+                Codecs.optionalFieldOf(StackData.TAG, "components", new CompoundTag()).forGetter(RewardItem::components)
         ).apply(instance, RewardItem::new));
-        private static final Codec<RewardItem> STACK_FORM = Codec.withAlternative(ItemStack.CODEC, ItemStack.SIMPLE_ITEM_CODEC)
-                .xmap(stack -> new RewardItem(stack.getItemHolder(), stack.getCount(), stack.getComponentsPatch()), RewardItem::stack);
-        public static final Codec<RewardItem> CODEC = Codec.withAlternative(ITEM_FORM, STACK_FORM);
+        private static final Codec<RewardItem> STACK_FORM = Codecs.withAlternative(StackData.CODEC, StackData.SIMPLE_CODEC)
+                .xmap(stack -> new RewardItem(stack.getItemHolder(), stack.getCount(), StackData.tag(stack)), RewardItem::stack);
+        public static final Codec<RewardItem> CODEC = Codecs.withAlternative(ITEM_FORM, STACK_FORM);
 
         /** One stack of it, for showing (its count may be above a stack). */
         public ItemStack stack() {
-            ItemStack stack = new ItemStack(item, count);
-            stack.applyComponents(components);
-            return stack;
+            return StackData.stack(item, count, components);
         }
 
         /** Stacks of at most the item's stack size. */
         public List<ItemStack> stacks() {
             List<ItemStack> stacks = new ArrayList<>();
-            ItemStack one = new ItemStack(item, 1);
-            one.applyComponents(components);
+            ItemStack one = StackData.stack(item, 1, components);
             int left = count;
             while (left > 0) {
                 int size = Math.min(left, one.getMaxStackSize());
@@ -95,17 +94,17 @@ public final class QuestRewards {
      * @param claim   whether they wait for the Journal's "Claim" button; otherwise given at once when they fit (and
      *                when nothing is to be chosen), else they wait too
      */
-    public record Rewards(List<Action> actions, List<RewardItem> items, List<RewardItem> choice, Optional<ResourceKey<LootTable>> loot, int xp,
+    public record Rewards(List<Action> actions, List<RewardItem> items, List<RewardItem> choice, Optional<ResourceLocation> loot, int xp,
                           boolean claim) {
         public static final Rewards NONE = new Rewards(List.of(), List.of(), List.of(), Optional.empty(), 0, false);
 
         private static final Codec<Rewards> OBJECT = RecordCodecBuilder.create(instance -> instance.group(
-                LogicCodecs.ACTIONS.optionalFieldOf("actions", List.of()).forGetter(Rewards::actions),
-                RewardItem.CODEC.listOf().optionalFieldOf("items", List.of()).forGetter(Rewards::items),
-                RewardItem.CODEC.listOf().optionalFieldOf("choice", List.of()).forGetter(Rewards::choice),
-                ResourceKey.codec(Registries.LOOT_TABLE).optionalFieldOf("loot").forGetter(Rewards::loot),
-                Codec.intRange(0, 1_000_000).optionalFieldOf("xp", 0).forGetter(Rewards::xp),
-                Codec.BOOL.optionalFieldOf("claim", true).forGetter(Rewards::claim)
+                Codecs.optionalFieldOf(LogicCodecs.ACTIONS, "actions", List.of()).forGetter(Rewards::actions),
+                Codecs.optionalFieldOf(RewardItem.CODEC.listOf(), "items", List.of()).forGetter(Rewards::items),
+                Codecs.optionalFieldOf(RewardItem.CODEC.listOf(), "choice", List.of()).forGetter(Rewards::choice),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "loot").forGetter(Rewards::loot),
+                Codecs.optionalFieldOf(Codec.intRange(0, 1_000_000), "xp", 0).forGetter(Rewards::xp),
+                Codecs.optionalFieldOf(Codec.BOOL, "claim", true).forGetter(Rewards::claim)
         ).apply(instance, Rewards::new));
 
         /** The older form, a list of actions, or the object; a list is given at once, as it always was. */
@@ -298,9 +297,9 @@ public final class QuestRewards {
         if (rewards.loot().isEmpty()) {
             return List.of();
         }
-        LootTable table = player.server.reloadableRegistries().getLootTable(rewards.loot().get());
+        LootTable table = player.server.getLootData().getLootTable(rewards.loot().get());
         if (table == LootTable.EMPTY) {
-            StoryTrace.note(player, "rewards", "the loot table " + rewards.loot().get().location() + " is empty or unknown");
+            StoryTrace.note(player, "rewards", "the loot table " + rewards.loot().get() + " is empty or unknown");
         }
         LootParams params = new LootParams.Builder(player.serverLevel())
                 .withParameter(LootContextParams.ORIGIN, player.position())
@@ -323,7 +322,7 @@ public final class QuestRewards {
         for (ItemStack incoming : stacks) {
             int left = incoming.getCount();
             for (ItemStack slot : slots) {
-                if (left > 0 && !slot.isEmpty() && ItemStack.isSameItemSameComponents(slot, incoming) && slot.getCount() < slot.getMaxStackSize()) {
+                if (left > 0 && !slot.isEmpty() && ItemStack.isSameItemSameTags(slot, incoming) && slot.getCount() < slot.getMaxStackSize()) {
                     int moved = Math.min(left, slot.getMaxStackSize() - slot.getCount());
                     slot.grow(moved);
                     left -= moved;

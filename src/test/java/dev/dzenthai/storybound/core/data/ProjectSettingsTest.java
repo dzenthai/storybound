@@ -63,7 +63,7 @@ class ProjectSettingsTest {
         Files.writeString(root.resolve(ProjectSettings.FILE_NAME), "{ \"source_language\": \"en_us\", \"namespace\": \"scenario\" }");
         List<String> problems = new ArrayList<>();
         assertEquals("storybound", ProjectSettings.load(root, problems::add).namespace(), "the debug scenarios' own namespace is not a story's");
-        assertTrue(problems.size() == 1 && problems.getFirst().contains("namespace \"scenario\""), problems.toString());
+        assertTrue(problems.size() == 1 && problems.get(0).contains("namespace \"scenario\""), problems.toString());
     }
 
     @Test

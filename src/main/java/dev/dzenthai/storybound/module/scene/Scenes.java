@@ -65,15 +65,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
-import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.EntityTeleportEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -206,7 +206,7 @@ public final class Scenes {
      * once the worlds are made); and a scene a story plays must be there.
      */
     private static void validate(Consumer<ValidationIssue> sink) {
-        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         boolean worlds = server != null && server.getAllLevels().iterator().hasNext();
         SceneRegistries.SCENES.serverStore().all().forEach((id, scene) -> {
             for (int index = 0; index < scene.shots().size(); index++) {
@@ -234,15 +234,19 @@ public final class Scenes {
 
     /** Why an anchor can never be found, or empty: an unknown NPC, waypoint or (when {@code server} is given) structure. */
     private static Optional<String> anchorProblem(SceneDefinition.Anchor anchor, @Nullable MinecraftServer server) {
-        return switch (anchor) {
-            case SceneDefinition.NpcAnchor npc -> dev.dzenthai.storybound.module.dialogue.DialogueRegistries.NPC_BINDINGS.serverStore().contains(npc.npc())
+        if (anchor instanceof SceneDefinition.NpcAnchor npc) {
+            return dev.dzenthai.storybound.module.dialogue.DialogueRegistries.NPC_BINDINGS.serverStore().contains(npc.npc())
                     ? Optional.empty() : Optional.of("unknown NPC " + npc.npc());
-            case SceneDefinition.WaypointAnchor waypoint -> dev.dzenthai.storybound.module.waypoint.WaypointRegistries.WAYPOINTS.serverStore().contains(waypoint.waypoint())
+        }
+        if (anchor instanceof SceneDefinition.WaypointAnchor waypoint) {
+            return dev.dzenthai.storybound.module.waypoint.WaypointRegistries.WAYPOINTS.serverStore().contains(waypoint.waypoint())
                     ? Optional.empty() : Optional.of("unknown waypoint " + waypoint.waypoint());
-            case SceneDefinition.StructureAnchor structure -> server != null && structure.structure().holders(server.registryAccess()).isEmpty()
+        }
+        if (anchor instanceof SceneDefinition.StructureAnchor structure) {
+            return server != null && structure.structure().holders(server.registryAccess()).isEmpty()
                     ? Optional.of("unknown structure " + structure.structure()) : Optional.empty();
-            default -> Optional.empty();
-        };
+        }
+        return Optional.empty();
     }
 
     /** The scene the player watches now, or null. */
@@ -499,40 +503,35 @@ public final class Scenes {
         Vec3 point;
         int entity = -1;
         List<Vec2> rotations = List.of();
-        switch (camera.look()) {
-            case SceneDefinition.AlongPath path -> {
-                look = ScenePayloads.LOOK_PATH;
-                Vec3 dir = planned.path().tangentAt(0.0);
-                point = dir.lengthSqr() > 1.0e-6 ? from.add(dir) : anchor.eye();
-            }
-            case SceneDefinition.FreeLook free -> {
-                look = ScenePayloads.LOOK_FREE;
-                point = anchor.eye();
-                List<Vec3> controlPts = planned.controlPoints();
-                List<Vec2> worldRots = new ArrayList<>(controlPts.size());
-                List<SceneDefinition.Rotation> authored = camera.rotations();
-                for (int i = 0; i < controlPts.size(); i++) {
-                    if (i < authored.size()) {
-                        SceneDefinition.Rotation r = authored.get(i);
-                        worldRots.add(new Vec2(Mth.wrapDegrees(planned.yaw() + r.yaw()), Mth.clamp(r.pitch(), -89.9f, 89.9f)));
-                    } else if (!worldRots.isEmpty()) {
-                        worldRots.add(worldRots.getLast());
-                    } else {
-                        worldRots.add(facingAngles(controlPts.get(i), anchor.eye()));
-                    }
+        if (camera.look() instanceof SceneDefinition.AlongPath) {
+            look = ScenePayloads.LOOK_PATH;
+            Vec3 dir = planned.path().tangentAt(0.0);
+            point = dir.lengthSqr() > 1.0e-6 ? from.add(dir) : anchor.eye();
+        } else if (camera.look() instanceof SceneDefinition.FreeLook) {
+            look = ScenePayloads.LOOK_FREE;
+            point = anchor.eye();
+            List<Vec3> controlPts = planned.controlPoints();
+            List<Vec2> worldRots = new ArrayList<>(controlPts.size());
+            List<SceneDefinition.Rotation> authored = camera.rotations();
+            for (int i = 0; i < controlPts.size(); i++) {
+                if (i < authored.size()) {
+                    SceneDefinition.Rotation r = authored.get(i);
+                    worldRots.add(new Vec2(Mth.wrapDegrees(planned.yaw() + r.yaw()), Mth.clamp(r.pitch(), -89.9f, 89.9f)));
+                } else if (!worldRots.isEmpty()) {
+                    worldRots.add(worldRots.get(worldRots.size() - 1));
+                } else {
+                    worldRots.add(facingAngles(controlPts.get(i), anchor.eye()));
                 }
-                rotations = List.copyOf(worldRots);
             }
-            case SceneDefinition.AtOther other -> {
-                look = lookTarget.entity() != null ? ScenePayloads.LOOK_ENTITY : ScenePayloads.LOOK_POINT;
-                point = lookTarget.eye();
-                entity = lookTarget.entity() != null ? lookTarget.entity().getId() : -1;
-            }
-            default -> {
-                look = anchor.entity() != null ? ScenePayloads.LOOK_ENTITY : ScenePayloads.LOOK_POINT;
-                point = anchor.eye();
-                entity = anchor.entity() != null ? anchor.entity().getId() : -1;
-            }
+            rotations = List.copyOf(worldRots);
+        } else if (camera.look() instanceof SceneDefinition.AtOther) {
+            look = lookTarget.entity() != null ? ScenePayloads.LOOK_ENTITY : ScenePayloads.LOOK_POINT;
+            point = lookTarget.eye();
+            entity = lookTarget.entity() != null ? lookTarget.entity().getId() : -1;
+        } else {
+            look = anchor.entity() != null ? ScenePayloads.LOOK_ENTITY : ScenePayloads.LOOK_POINT;
+            point = anchor.eye();
+            entity = anchor.entity() != null ? anchor.entity().getId() : -1;
         }
         double reach = Math.max(2, player.server.getPlayerList().getViewDistance() - MARGIN_CHUNKS) * 16.0;
         List<Vec3> spots = new ArrayList<>(via.size() + 3);
@@ -569,42 +568,50 @@ public final class Scenes {
     }
 
     private static String describe(SceneDefinition.Anchor anchor) {
-        return switch (anchor) {
-            case SceneDefinition.PlayerAnchor player -> "player";
-            case SceneDefinition.NpcAnchor npc -> "npc " + npc.npc();
-            case SceneDefinition.EntityAnchor entity -> "entity " + entity.entity();
-            case SceneDefinition.StructureAnchor structure -> "structure " + structure.structure();
-            case SceneDefinition.WaypointAnchor waypoint -> "waypoint " + waypoint.waypoint();
-            case SceneDefinition.PoiAnchor poi -> "poi " + poi.poi();
-        };
+        if (anchor instanceof SceneDefinition.NpcAnchor npc) {
+            return "npc " + npc.npc();
+        }
+        if (anchor instanceof SceneDefinition.EntityAnchor entity) {
+            return "entity " + entity.entity();
+        }
+        if (anchor instanceof SceneDefinition.StructureAnchor structure) {
+            return "structure " + structure.structure();
+        }
+        if (anchor instanceof SceneDefinition.WaypointAnchor waypoint) {
+            return "waypoint " + waypoint.waypoint();
+        }
+        if (anchor instanceof SceneDefinition.PoiAnchor poi) {
+            return "poi " + poi.poi();
+        }
+        return "player";
     }
 
     /** Where the anchor is for this player, in their dimension; null when it is not there. */
     public static @Nullable Found find(ServerPlayer player, SceneDefinition.Anchor anchor) {
         ServerLevel level = player.serverLevel();
-        return switch (anchor) {
-            case SceneDefinition.PlayerAnchor own -> new Found(player.position(), player.getYRot(), player);
-            case SceneDefinition.EntityAnchor selector -> {
-                Entity entity = SceneActions.nearest(StoryContext.of(player), selector.entity());
-                yield entity != null ? new Found(entity.position(), entity.getYRot(), entity) : null;
-            }
-            case SceneDefinition.NpcAnchor npc -> {
-                Entity entity = npc(player, npc.npc());
-                yield entity != null ? new Found(entity.position(), entity.getYRot(), entity) : null;
-            }
-            case SceneDefinition.StructureAnchor structure -> {
-                Vec3 middle = structure(player, structure.structure());
-                yield middle != null ? new Found(middle, 0, null) : null;
-            }
-            case SceneDefinition.WaypointAnchor waypoint -> {
-                ClientWaypoint shown = Waypoints.visible(player).get(waypoint.waypoint().toString());
-                yield shown != null && shown.placed() && shown.dimension().equals(level.dimension().location())
-                        ? new Found(shown.pos(), 0, shown.entity() >= 0 ? level.getEntity(shown.entity()) : null) : null;
-            }
-            case SceneDefinition.PoiAnchor poi -> PoiLookup.nearest(player, poi.poi(), poi.radius())
+        if (anchor instanceof SceneDefinition.EntityAnchor selector) {
+            Entity entity = SceneActions.nearest(StoryContext.of(player), selector.entity());
+            return entity != null ? new Found(entity.position(), entity.getYRot(), entity) : null;
+        }
+        if (anchor instanceof SceneDefinition.NpcAnchor npc) {
+            Entity entity = npc(player, npc.npc());
+            return entity != null ? new Found(entity.position(), entity.getYRot(), entity) : null;
+        }
+        if (anchor instanceof SceneDefinition.StructureAnchor structure) {
+            Vec3 middle = structure(player, structure.structure());
+            return middle != null ? new Found(middle, 0, null) : null;
+        }
+        if (anchor instanceof SceneDefinition.WaypointAnchor waypoint) {
+            ClientWaypoint shown = Waypoints.visible(player).get(waypoint.waypoint().toString());
+            return shown != null && shown.placed() && shown.dimension().equals(level.dimension().location())
+                    ? new Found(shown.pos(), 0, shown.entity() >= 0 ? level.getEntity(shown.entity()) : null) : null;
+        }
+        if (anchor instanceof SceneDefinition.PoiAnchor poi) {
+            return PoiLookup.nearest(player, poi.poi(), poi.radius())
                     .map(pos -> new Found(Vec3.atCenterOf(pos), 0, null))
                     .orElse(null);
-        };
+        }
+        return new Found(player.position(), player.getYRot(), player);
     }
 
     /** The NPC of a binding near the player: the one the mod picked, or the nearest entity the binding is for. */
@@ -697,7 +704,10 @@ public final class Scenes {
                 && StructureLocator.result(player.server, search(player, structure.structure())) == null;
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         if (SESSIONS.isEmpty() && AWAITING.isEmpty() && REPLAYS.isEmpty() && QUEUED.isEmpty()) {
             return;
         }
@@ -941,7 +951,7 @@ public final class Scenes {
         return false;
     }
 
-    private static void onDamage(LivingIncomingDamageEvent event) {
+    private static void onDamage(LivingAttackEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             Session session = SESSIONS.get(player.getUUID());
             if (session != null && session.definition.invulnerable()) {
@@ -951,13 +961,13 @@ public final class Scenes {
     }
 
     private static void onTarget(LivingChangeTargetEvent event) {
-        LivingEntity target = event.getNewAboutToBeSetTarget();
+        LivingEntity target = event.getNewTarget();
         if (!SESSIONS.isEmpty() && target != null && calmed(target)) {
             event.setCanceled(true);
         }
     }
 
-    private static void onSpawn(FinalizeSpawnEvent event) {
+    private static void onSpawn(MobSpawnEvent.FinalizeSpawn event) {
         if (SESSIONS.isEmpty() || !(event.getEntity() instanceof Enemy)) {
             return;
         }

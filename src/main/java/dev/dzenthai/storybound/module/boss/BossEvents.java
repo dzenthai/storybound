@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.module.boss;
 
+import dev.dzenthai.storybound.platform.DatapackSync;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.core.data.ValidationIssue;
 import dev.dzenthai.storybound.core.data.ValidationService;
@@ -25,15 +26,15 @@ import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 
 public final class BossEvents {
     private static final String SOURCE = Storybound.id("bosses").toString();
@@ -44,7 +45,7 @@ public final class BossEvents {
         gameBus.addListener(EventPriority.HIGH, BossEvents::onTagsUpdated);
         // LOW: the client needs the boss definitions before the records that refer to them.
         gameBus.addListener(EventPriority.LOW, BossEvents::onDatapackSync);
-        gameBus.addListener(BossEvents::onDamage);
+        gameBus.addListener(EventPriority.LOWEST, BossEvents::onDamage);
         gameBus.addListener(BossEvents::onDeath);
         gameBus.addListener(BossEvents::onLeave);
         gameBus.addListener(BossEvents::onServerStopped);
@@ -92,7 +93,7 @@ public final class BossEvents {
     }
 
     private static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(player -> {
+        DatapackSync.players(event).forEach(player -> {
             Bosses.catchUpReads(player);
             Bosses.sync(player);
         });
@@ -104,9 +105,9 @@ public final class BossEvents {
         }
     }
 
-    private static void onDamage(LivingDamageEvent.Post event) {
-        if (event.getSource().getEntity() instanceof ServerPlayer attacker && event.getNewDamage() > 0 && !event.getEntity().level().isClientSide()) {
-            Bosses.damaged(event.getEntity(), attacker, event.getNewDamage());
+    private static void onDamage(LivingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker && event.getAmount() > 0 && !event.getEntity().level().isClientSide()) {
+            Bosses.damaged(event.getEntity(), attacker, event.getAmount());
         }
     }
 

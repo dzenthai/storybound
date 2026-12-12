@@ -14,6 +14,7 @@ import dev.dzenthai.storybound.core.state.StoryValue;
 import dev.dzenthai.storybound.core.state.StoryValues;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Writes to Story State. An omitted scope means the flag's declared scope. */
 public final class StateActions {
@@ -27,8 +28,8 @@ public final class StateActions {
     public record SetFlag(ResourceLocation key, Optional<StoryScope> scope, boolean value) implements Action {
         public static final MapCodec<SetFlag> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("key").forGetter(SetFlag::key),
-                StoryScope.CODEC.optionalFieldOf("scope").forGetter(SetFlag::scope),
-                Codec.BOOL.optionalFieldOf("value", true).forGetter(SetFlag::value)
+                Codecs.optionalFieldOf(StoryScope.CODEC, "scope").forGetter(SetFlag::scope),
+                Codecs.optionalFieldOf(Codec.BOOL, "value", true).forGetter(SetFlag::value)
         ).apply(instance, SetFlag::new));
 
         @Override
@@ -50,7 +51,7 @@ public final class StateActions {
     public record ClearFlag(ResourceLocation key, Optional<StoryScope> scope) implements Action {
         public static final MapCodec<ClearFlag> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("key").forGetter(ClearFlag::key),
-                StoryScope.CODEC.optionalFieldOf("scope").forGetter(ClearFlag::scope)
+                Codecs.optionalFieldOf(StoryScope.CODEC, "scope").forGetter(ClearFlag::scope)
         ).apply(instance, ClearFlag::new));
 
         @Override
@@ -73,7 +74,7 @@ public final class StateActions {
     public record SetVar(ResourceLocation key, Optional<StoryScope> scope, StoryValue value) implements Action {
         public static final MapCodec<SetVar> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("key").forGetter(SetVar::key),
-                StoryScope.CODEC.optionalFieldOf("scope").forGetter(SetVar::scope),
+                Codecs.optionalFieldOf(StoryScope.CODEC, "scope").forGetter(SetVar::scope),
                 StoryValues.LOOSE_CODEC.fieldOf("value").forGetter(SetVar::value)
         ).apply(instance, SetVar::new));
 
@@ -97,7 +98,7 @@ public final class StateActions {
     public record AddVar(ResourceLocation key, Optional<StoryScope> scope, int amount) implements Action {
         public static final MapCodec<AddVar> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("key").forGetter(AddVar::key),
-                StoryScope.CODEC.optionalFieldOf("scope").forGetter(AddVar::scope),
+                Codecs.optionalFieldOf(StoryScope.CODEC, "scope").forGetter(AddVar::scope),
                 Codec.INT.fieldOf("amount").forGetter(AddVar::amount)
         ).apply(instance, AddVar::new));
 

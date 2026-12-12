@@ -6,19 +6,16 @@ import dev.dzenthai.storybound.module.journal.JournalBook;
 import dev.dzenthai.storybound.module.journal.JournalBooks;
 import dev.dzenthai.storybound.module.journal.JournalData;
 import java.util.List;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.Filterable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Signed books into the Journal: read from the hand, a signed book is kept with its pages; another of the same author
@@ -33,7 +30,7 @@ public final class JournalBookGameTests {
 
     @GameTest(template = "empty")
     public static void aSignedBookReadIsKeptInTheJournal(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setGameMode(GameType.SURVIVAL);
         ItemStack book = signed("Notes", "Dev", "first edition");
         player.setItemInHand(InteractionHand.MAIN_HAND, book);
@@ -41,11 +38,11 @@ public final class JournalBookGameTests {
         JournalData data = Journal.of(player);
         String key = new JournalBook("Notes", "Dev", List.of()).key();
         helper.assertTrue(data.book(key).isPresent(), "reading it from the hand keeps it");
-        helper.assertTrue(data.book(key).get().pages().getFirst().getString().equals("first edition"), "with its pages");
+        helper.assertTrue(data.book(key).get().pages().get(0).getString().equals("first edition"), "with its pages");
 
         JournalBooks.keep(player, signed("Notes", "Dev", "second edition"));
         helper.assertTrue(data.books().stream().filter(kept -> kept.key().equals(key)).count() == 1, "the same author and title once");
-        helper.assertTrue(data.book(key).get().pages().getFirst().getString().equals("second edition"), "the last read replaces it");
+        helper.assertTrue(data.book(key).get().pages().get(0).getString().equals("second edition"), "the last read replaces it");
 
         helper.assertTrue(!JournalBooks.keep(player, new ItemStack(Items.WRITABLE_BOOK)), "a book and quill is not kept");
 
@@ -64,8 +61,13 @@ public final class JournalBookGameTests {
 
     private static ItemStack signed(String title, String author, String page) {
         ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
-        stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough(title), author, 0,
-                List.of(Filterable.passThrough(Component.literal(page))), true));
+        net.minecraft.nbt.CompoundTag tag = stack.getOrCreateTag();
+        tag.putString(net.minecraft.world.item.WrittenBookItem.TAG_TITLE, title);
+        tag.putString(net.minecraft.world.item.WrittenBookItem.TAG_AUTHOR, author);
+        net.minecraft.nbt.ListTag pages = new net.minecraft.nbt.ListTag();
+        pages.add(net.minecraft.nbt.StringTag.valueOf(Component.Serializer.toJson(Component.literal(page))));
+        tag.put(net.minecraft.world.item.WrittenBookItem.TAG_PAGES, pages);
+        tag.putBoolean(net.minecraft.world.item.WrittenBookItem.TAG_RESOLVED, true);
         return stack;
     }
 }

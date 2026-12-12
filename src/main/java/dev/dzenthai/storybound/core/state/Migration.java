@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * One migrations file ({@code migrations/<name>.json}): ids renamed since saves were made, by kind, old to new.
@@ -39,9 +40,9 @@ public record Migration(Map<StoryMigrations.Kind, Map<ResourceLocation, Resource
             field(StoryMigrations.Kind.BOSSES),
             field(StoryMigrations.Kind.WAYPOINTS),
             field(StoryMigrations.Kind.WORLD_RULES),
-            INSIDE_QUESTS.optionalFieldOf("stages", Map.of()).forGetter(Migration::stages),
-            INSIDE_QUESTS.optionalFieldOf("objectives", Map.of()).forGetter(Migration::objectives),
-            INSIDE_QUESTS.optionalFieldOf("codex_sections", Map.of()).forGetter(Migration::codexSections)
+            Codecs.optionalFieldOf(INSIDE_QUESTS, "stages", Map.of()).forGetter(Migration::stages),
+            Codecs.optionalFieldOf(INSIDE_QUESTS, "objectives", Map.of()).forGetter(Migration::objectives),
+            Codecs.optionalFieldOf(INSIDE_QUESTS, "codex_sections", Map.of()).forGetter(Migration::codexSections)
     ).apply(instance, (flags, quests, events, dialogues, npcBindings, documents, notes, codex, bosses, waypoints, worldRules, stages, objectives, codexSections) -> {
         Map<StoryMigrations.Kind, Map<ResourceLocation, ResourceLocation>> ids = new EnumMap<>(StoryMigrations.Kind.class);
         ids.put(StoryMigrations.Kind.FLAGS, flags);
@@ -70,7 +71,7 @@ public record Migration(Map<StoryMigrations.Kind, Map<ResourceLocation, Resource
     }
 
     private static RecordCodecBuilder<Migration, Map<ResourceLocation, ResourceLocation>> field(StoryMigrations.Kind kind) {
-        MapCodec<Map<ResourceLocation, ResourceLocation>> field = IDS.optionalFieldOf(kind.field(), Map.of());
+        MapCodec<Map<ResourceLocation, ResourceLocation>> field = Codecs.optionalFieldOf(IDS, kind.field(), Map.of());
         return field.forGetter(migration -> migration.renames(kind));
     }
 }

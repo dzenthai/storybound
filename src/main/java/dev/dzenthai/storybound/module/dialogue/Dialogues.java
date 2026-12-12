@@ -55,8 +55,10 @@ import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.behavior.EntityTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * Runs dialogue sessions on the server. The server walks invisible nodes itself, sends each line or
@@ -162,7 +164,7 @@ public final class Dialogues {
         long now = player.server.getTickCount();
         DialogueSession session = new DialogueSession(nextSession++, player, speaker, dialogueId, dialogue, now);
         resolveAllParticipants(session);
-        NeoForge.EVENT_BUS.post(new DialogueEvent.Started(player, dialogueId, speaker));
+        MinecraftForge.EVENT_BUS.post(new DialogueEvent.Started(player, dialogueId, speaker));
         if (dialogue.pausesForFights() && inFight(session, now)) {
             session.notStarted = true;
             session.pausedAt = now;
@@ -383,7 +385,7 @@ public final class Dialogues {
     static void hit(LivingEntity victim, @Nullable Entity attacker, long now) {
         DialogueCombat.hit(victim, attacker, now);
         for (Entity side : new Entity[] {victim, attacker}) {
-            if (side instanceof ServerPlayer player && SESSIONS.get(player.getUUID()) instanceof DialogueSession session && !session.closed) {
+            if (side instanceof ServerPlayer player && (Object) SESSIONS.get(player.getUUID()) instanceof DialogueSession session && !session.closed) {
                 meetFight(session, now);
             }
         }
@@ -688,73 +690,67 @@ public final class Dialogues {
                 return;
             }
             session.node = target;
-            switch (node) {
-                case Line line -> {
-                    Participant speakerPart = line.speaker().equals(DialogueDefinition.PLAYER)
-                            ? null : session.dialogue.participants().get(line.speaker());
-                    if (speakerPart != null && speakerPart.kind() == Participant.Kind.ENTITY
-                            && resolveParticipant(session, line.speaker(), speakerPart) == null) {
-                        StoryTrace.note(session.player, "dialogue " + session.dialogueId,
-                                "skipped '" + target + "': participant '" + line.speaker() + "' is not nearby");
-                        target = nextAfterLine(session, line);
-                        continue;
-                    }
-                    showLine(session, line);
+            if (node instanceof Line line) {
+                Participant speakerPart = line.speaker().equals(DialogueDefinition.PLAYER)
+                        ? null : session.dialogue.participants().get(line.speaker());
+                if (speakerPart != null && speakerPart.kind() == Participant.Kind.ENTITY
+                        && resolveParticipant(session, line.speaker(), speakerPart) == null) {
+                    StoryTrace.note(session.player, "dialogue " + session.dialogueId,
+                            "skipped '" + target + "': participant '" + line.speaker() + "' is not nearby");
+                    target = nextAfterLine(session, line);
+                    continue;
+                }
+                showLine(session, line);
+                return;
+            } else if (node instanceof Choice choice) {
+                if (showChoice(session, choice)) {
                     return;
                 }
-                case Choice choice -> {
-                    if (showChoice(session, choice)) {
-                        return;
-                    }
-                    Storybound.LOGGER.warn("Storybound: dialogue {} choice '{}' has no option to show to {}; moving on",
-                            session.dialogueId, target, session.player.getGameProfile().getName());
-                    target = choice.timeout().map(DialogueDefinition.Timeout::next).orElse(DialogueDefinition.END);
-                }
-                case DialogueDefinition.Branch branch -> target = Conditions.check(branch.conditions(), context(session), origin(session, target))
+                Storybound.LOGGER.warn("Storybound: dialogue {} choice '{}' has no option to show to {}; moving on",
+                        session.dialogueId, target, session.player.getGameProfile().getName());
+                target = choice.timeout().map(DialogueDefinition.Timeout::next).orElse(DialogueDefinition.END);
+            } else if (node instanceof DialogueDefinition.Branch branch) {
+                target = Conditions.check(branch.conditions(), context(session), origin(session, target))
                         ? branch.then() : branch.otherwise();
-                case DialogueDefinition.Act act -> {
-                    boolean done = Actions.runAll(act.actions(), context(session), origin(session, target), act.onFail());
-                    if (session.closed) {
-                        return;
-                    }
-                    if (!done && act.onFail() == OnFail.ABORT) {
-                        abort(session, EndReason.ERROR);
-                        return;
-                    }
-                    target = act.next();
-                }
-                case DialogueDefinition.RandomNode random -> target = pick(session.player, random);
-                case DialogueDefinition.Jump jump -> {
-                    if (jump.dialogue().isPresent()) {
-                        DialogueDefinition other = definition(jump.dialogue().get());
-                        if (other == null) {
-                            fail(session, "jump to unknown dialogue " + jump.dialogue().get());
-                            return;
-                        }
-                        enter(session, jump.dialogue().get(), other);
-                        target = jump.node().orElse(other.start());
-                    } else {
-                        target = jump.node().orElseThrow();
-                    }
-                }
-                case DialogueDefinition.Call call -> {
-                    DialogueDefinition other = definition(call.dialogue());
-                    if (other == null) {
-                        fail(session, "call to unknown dialogue " + call.dialogue());
-                        return;
-                    }
-                    session.callers.push(new DialogueSession.Frame(session.dialogueId, session.dialogue, call.next(), false));
-                    enter(session, call.dialogue(), other);
-                    target = call.node().orElse(other.start());
-                }
-                case DialogueDefinition.SceneNode scene -> {
-                    playScene(session, scene);
+            } else if (node instanceof DialogueDefinition.Act act) {
+                boolean done = Actions.runAll(act.actions(), context(session), origin(session, target), act.onFail());
+                if (session.closed) {
                     return;
                 }
-                case DialogueDefinition.End end -> {
-                    Actions.runAll(end.actions(), context(session), origin(session, target), OnFail.ABORT);
-                    target = DialogueDefinition.END;
+                if (!done && act.onFail() == OnFail.ABORT) {
+                    abort(session, EndReason.ERROR);
+                    return;
                 }
+                target = act.next();
+            } else if (node instanceof DialogueDefinition.RandomNode random) {
+                target = pick(session.player, random);
+            } else if (node instanceof DialogueDefinition.Jump jump) {
+                if (jump.dialogue().isPresent()) {
+                    DialogueDefinition other = definition(jump.dialogue().get());
+                    if (other == null) {
+                        fail(session, "jump to unknown dialogue " + jump.dialogue().get());
+                        return;
+                    }
+                    enter(session, jump.dialogue().get(), other);
+                    target = jump.node().orElse(other.start());
+                } else {
+                    target = jump.node().orElseThrow();
+                }
+            } else if (node instanceof DialogueDefinition.Call call) {
+                DialogueDefinition other = definition(call.dialogue());
+                if (other == null) {
+                    fail(session, "call to unknown dialogue " + call.dialogue());
+                    return;
+                }
+                session.callers.push(new DialogueSession.Frame(session.dialogueId, session.dialogue, call.next(), false));
+                enter(session, call.dialogue(), other);
+                target = call.node().orElse(other.start());
+            } else if (node instanceof DialogueDefinition.SceneNode scene) {
+                playScene(session, scene);
+                return;
+            } else if (node instanceof DialogueDefinition.End end) {
+                Actions.runAll(end.actions(), context(session), origin(session, target), OnFail.ABORT);
+                target = DialogueDefinition.END;
             }
         }
         fail(session, "more than " + MAX_STEPS + " nodes in a row without showing anything (a loop?)");
@@ -980,7 +976,7 @@ public final class Dialogues {
             return session.bound;
         }
         List<Entity> live = session.liveNpcs();
-        return live.isEmpty() ? null : live.getFirst();
+        return live.isEmpty() ? null : live.get(0);
     }
 
     /** Who the current speaker is addressing: explicit {@code to} if alive, else player (or last NPC for player lines). */
@@ -1149,7 +1145,7 @@ public final class Dialogues {
         String node = session.node;
         StoryTrace.event(session.player, "dialogue_ended", "dialogue", base.toString(), "node", node, "reason", "finished");
         close(session);
-        NeoForge.EVENT_BUS.post(new DialogueEvent.Ended(session.player, base, session.bound, node, EndReason.FINISHED));
+        MinecraftForge.EVENT_BUS.post(new DialogueEvent.Ended(session.player, base, session.bound, node, EndReason.FINISHED));
         TriggerDispatcher.fire(DialogueLogic.DIALOGUE_ENDED.get(), context(session), new DialogueLogic.Ended(base, node));
     }
 
@@ -1162,7 +1158,7 @@ public final class Dialogues {
         String node = session.node;
         StoryTrace.event(session.player, "dialogue_ended", "dialogue", base.toString(), "node", node, "reason", reason.name().toLowerCase(Locale.ROOT));
         close(session);
-        NeoForge.EVENT_BUS.post(new DialogueEvent.Ended(session.player, base, session.bound, node, reason));
+        MinecraftForge.EVENT_BUS.post(new DialogueEvent.Ended(session.player, base, session.bound, node, reason));
         if (!baseDialogue.onAbort().isEmpty()) {
             Actions.runAll(baseDialogue.onAbort(), context(session), "dialogue " + base + " on_abort", OnFail.ABORT);
         }
@@ -1183,7 +1179,7 @@ public final class Dialogues {
         PAUSED.remove(session.player.getUUID(), session);
         // The other one of the player (a callout over a paused dialogue, or the paused one under it) stays open after a crash.
         DialogueSession other = SESSIONS.containsKey(session.player.getUUID()) ? SESSIONS.get(session.player.getUUID()) : PAUSED.get(session.player.getUUID());
-        session.player.setData(DialogueRegistries.OPEN_DIALOGUE, other != null && !other.notStarted ? other.baseId().toString() : "");
+        Attachments.setData(session.player, DialogueRegistries.OPEN_DIALOGUE, other != null && !other.notStarted ? other.baseId().toString() : "");
         if (session.bound != null) {
             ADDRESSED.remove(session.bound.getUUID(), session.player.getUUID());
         }
@@ -1200,8 +1196,8 @@ public final class Dialogues {
     /** Saved with the player while something shows: the dialogue whose {@code on_abort} a crash must not skip. */
     private static void markOpen(DialogueSession session) {
         String base = session.baseId().toString();
-        if (!base.equals(session.player.getData(DialogueRegistries.OPEN_DIALOGUE))) {
-            session.player.setData(DialogueRegistries.OPEN_DIALOGUE, base);
+        if (!base.equals(Attachments.getData(session.player, DialogueRegistries.OPEN_DIALOGUE))) {
+            Attachments.setData(session.player, DialogueRegistries.OPEN_DIALOGUE, base);
         }
     }
 
@@ -1212,11 +1208,11 @@ public final class Dialogues {
      * lost for good. Public for tests.
      */
     public static void recoverOpen(ServerPlayer player) {
-        String open = player.getData(DialogueRegistries.OPEN_DIALOGUE);
+        String open = Attachments.getData(player, DialogueRegistries.OPEN_DIALOGUE);
         if (open.isEmpty() || SESSIONS.containsKey(player.getUUID()) || PAUSED.containsKey(player.getUUID())) {
             return;
         }
-        player.setData(DialogueRegistries.OPEN_DIALOGUE, "");
+        Attachments.setData(player, DialogueRegistries.OPEN_DIALOGUE, "");
         ResourceLocation id = ResourceLocation.tryParse(open);
         DialogueDefinition dialogue = id == null ? null : definition(id);
         Storybound.LOGGER.info("Storybound: {} was in dialogue {} when the game stopped; its on_abort runs now", player.getGameProfile().getName(), open);
@@ -1334,7 +1330,7 @@ public final class Dialogues {
                 return option.next();
             }
         }
-        return random.options().getLast().next();
+        return Lists.last(random.options()).next();
     }
 
     private static StoryContext context(DialogueSession session) {

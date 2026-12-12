@@ -8,11 +8,11 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * Client intent from the party tab: one of {@link PartyManager#act}'s actions, with the player it concerns for invite
@@ -23,7 +23,7 @@ public record PartyActionPayload(String action, Optional<UUID> target, String na
     public static final Type<PartyActionPayload> TYPE = new Type<>(Storybound.id("party_action"));
     public static final StreamCodec<ByteBuf, PartyActionPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, PartyActionPayload::action,
-            ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), PartyActionPayload::target,
+            ByteBufCodecs.optional(ByteBufCodecs.UUID_CODEC), PartyActionPayload::target,
             ByteBufCodecs.stringUtf8(64), PartyActionPayload::name,
             PartyActionPayload::new);
 

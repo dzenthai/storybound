@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
+import dev.dzenthai.storybound.platform.PacketDistributor;
 
 /**
  * The editor's stories: opened by the top bar's 📁 with the edited story's title, or "Stories" in the ⚙ menu. A row per
@@ -105,7 +105,7 @@ final class ProjectsScreen extends Screen {
             failed = false;
             rebuildWidgets();
         });
-        button(Component.literal("🗑 ").append(DevUi.text("projects.delete")).copy().withColor(DevUi.ERROR), left + half + 8, height - 30,
+        button(Component.literal("🗑 ").append(DevUi.text("projects.delete")).copy().withStyle(style -> style.withColor(DevUi.ERROR)), left + half + 8, height - 30,
                 contentWidth - half - 8, () -> request("delete", editingProject, "", false, AfterRequest.LIST)).active = !waiting && deletable();
     }
 
@@ -132,7 +132,7 @@ final class ProjectsScreen extends Screen {
             button(Component.literal("→"), left + contentWidth - 26, pagerY, 26, () -> { page++; rebuildWidgets(); }).active = !waiting && page < lastPage;
         }
         int half = (contentWidth - 8) / 2;
-        button(DevUi.text("projects.new").copy().withColor(DevUi.ACCENT), left, height - 30, half, () -> {
+        button(DevUi.text("projects.new").copy().withStyle(style -> style.withColor(DevUi.ACCENT)), left, height - 30, half, () -> {
             draftTitle = "";
             draftId = StoryProjects.suggestId("", takenIds());
             idEdited = false;
@@ -183,7 +183,7 @@ final class ProjectsScreen extends Screen {
         boolean manage = view == Page.MANAGE;
         int cell = manage ? (contentWidth - 16) / 3 : (contentWidth - 8) / 2;
         int saveX = left + (manage ? 2 * (cell + 8) : cell + 8);
-        Button save = button(DevUi.text(view == Page.CREATE ? "projects.create_open" : "projects.save").copy().withColor(DevUi.ACCENT),
+        Button save = button(DevUi.text(view == Page.CREATE ? "projects.create_open" : "projects.save").copy().withStyle(style -> style.withColor(DevUi.ACCENT)),
                 saveX, height - 30, left + contentWidth - saveX, () -> {
                     if (view == Page.CREATE) {
                         request("create", draftId, draftTitle.trim(), false, AfterRequest.EDITOR);
@@ -216,7 +216,7 @@ final class ProjectsScreen extends Screen {
         }
         button(DevUi.text("text.cancel"), left, height - 30, cell, this::onClose);
         if (manage) {
-            Button delete = button(Component.literal("🗑 ").append(DevUi.text("projects.delete")).copy().withColor(DevUi.ERROR),
+            Button delete = button(Component.literal("🗑 ").append(DevUi.text("projects.delete")).copy().withStyle(style -> style.withColor(DevUi.ERROR)),
                     left + cell + 8, height - 30, cell, () -> {
                         view = Page.DELETE;
                         failed = false;
@@ -258,11 +258,16 @@ final class ProjectsScreen extends Screen {
         rebuildWidgets();
     }
 
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics, mouseX, mouseY, partialTick);
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
     /**
      * The screen's own drawing, under its buttons.
      */
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    private void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, DevUi.BACKGROUND);
         String heading = switch (view) {
             case LIST -> "projects.title";

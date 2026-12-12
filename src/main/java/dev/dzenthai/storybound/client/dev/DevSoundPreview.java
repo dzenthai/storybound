@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class DevSoundPreview {
     private static final Component PLAY_LABEL = Component.literal("▶");
-    private static final Component STOP_LABEL = Component.literal("⏹").withColor(DevUi.ACCENT);
+    private static final Component STOP_LABEL = Component.literal("⏹").withStyle(style -> style.withColor(DevUi.ACCENT));
 
     private static @Nullable SoundInstance current;
     private static @Nullable ResourceLocation currentId;

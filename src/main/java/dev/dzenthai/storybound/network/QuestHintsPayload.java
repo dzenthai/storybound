@@ -5,10 +5,10 @@ import dev.dzenthai.storybound.client.ClientQuests;
 import io.netty.buffer.ByteBuf;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /** The objective hints that show for the player now (keys of {@code QuestHints.key}); replaces what the client had. */
 public record QuestHintsPayload(Set<String> hints) implements CustomPacketPayload {

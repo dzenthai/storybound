@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.module.world;
 
+import dev.dzenthai.storybound.platform.DatapackSync;
 import dev.dzenthai.storybound.core.data.ValidationIssue;
 import dev.dzenthai.storybound.core.data.ValidationService;
 import dev.dzenthai.storybound.core.event.BossDefeatedEvent;
@@ -30,24 +31,23 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.util.TriState;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
  * NeoForge event wiring, reference walking, and validation for {@link WorldRuleDefinition}.
@@ -93,20 +93,17 @@ public final class WorldRuleEvents {
         StoryMigrations.registerKeyPrefix(WorldLootModifier.ONCE_PREFIX, StoryMigrations.Kind.WORLD_RULES, 0);
 
         LogicOwners.register(WorldRuleRegistries.WORLD_RULES, (rule, references) -> {
-            switch (rule) {
-                case ItemLock itemLock -> itemLock.unlock().ifPresent(c -> c.collectReferences(references));
-                case MobLock mobLock -> {
-                    references.place(mobLock.place());
-                    mobLock.unlock().ifPresent(c -> c.collectReferences(references));
-                }
-                case PlaceLock placeLock -> {
-                    references.place(placeLock.place());
-                    placeLock.unlock().ifPresent(c -> c.collectReferences(references));
-                }
-                case LootModifierRule lootRule -> {
-                    references.place(lootRule.place());
-                    lootRule.conditions().ifPresent(c -> c.collectReferences(references));
-                }
+            if (rule instanceof ItemLock itemLock) {
+                itemLock.unlock().ifPresent(c -> c.collectReferences(references));
+            } else if (rule instanceof MobLock mobLock) {
+                references.place(mobLock.place());
+                mobLock.unlock().ifPresent(c -> c.collectReferences(references));
+            } else if (rule instanceof PlaceLock placeLock) {
+                references.place(placeLock.place());
+                placeLock.unlock().ifPresent(c -> c.collectReferences(references));
+            } else if (rule instanceof LootModifierRule lootRule) {
+                references.place(lootRule.place());
+                lootRule.conditions().ifPresent(c -> c.collectReferences(references));
             }
         });
         ValidationService.registerValidator(WorldRuleEvents::validate);
@@ -119,7 +116,7 @@ public final class WorldRuleEvents {
     }
 
     private static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(player -> WorldRules.syncPlayer(player, true));
+        DatapackSync.players(event).forEach(player -> WorldRules.syncPlayer(player, true));
     }
 
     private static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -139,7 +136,10 @@ public final class WorldRuleEvents {
         tickCounter = 0;
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         tickCounter++;
         boolean checkBarriers = WorldRules.hasBarrierPlaceLocks() && (tickCounter % 2 == 0);
         boolean checkHazards = WorldRules.hasHazardPlaceLocks() && (tickCounter % 20 == 0);
@@ -187,7 +187,7 @@ public final class WorldRuleEvents {
         Entry<ItemLock> lock = WorldRules.findItemLock(player, event.getItemStack(), ItemAction.USE);
         if (lock != null) {
             // Block using/placing the locked item while still allowing opening chests, doors, or crafting tables.
-            event.setUseItem(TriState.FALSE);
+            event.setUseItem(Event.Result.DENY);
             if (player.isSecondaryUseActive()
                     || player.serverLevel().getBlockState(event.getPos()).getMenuProvider(player.serverLevel(), event.getPos()) == null) {
                 WorldRules.notifyItemBlocked(player, lock.rule());
@@ -252,13 +252,13 @@ public final class WorldRuleEvents {
         }
     }
 
-    private static void onItemPickup(ItemEntityPickupEvent.Pre event) {
-        if (!WorldRules.hasItemLocks() || !(event.getPlayer() instanceof ServerPlayer player)) {
+    private static void onItemPickup(EntityItemPickupEvent event) {
+        if (!WorldRules.hasItemLocks() || !(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        Entry<ItemLock> lock = WorldRules.findItemLock(player, event.getItemEntity().getItem(), ItemAction.PICKUP);
+        Entry<ItemLock> lock = WorldRules.findItemLock(player, event.getItem().getItem(), ItemAction.PICKUP);
         if (lock != null) {
-            event.setCanPickup(TriState.FALSE);
+            event.setCanceled(true);
             WorldRules.notifyItemBlocked(player, lock.rule());
         }
     }
@@ -285,11 +285,11 @@ public final class WorldRuleEvents {
 
     /**
      * NaturalSpawner and BaseSpawner check {@link MobSpawnEvent.PositionCheck} (NaturalSpawner never fires
-     * {@link FinalizeSpawnEvent} in NeoForge 1.21.1). Failing here blocks natural, chunk-gen, and spawner spawns
+     * {@link MobSpawnEvent.FinalizeSpawn}). Failing here blocks natural, chunk-gen, and spawner spawns
      * before the mob is ever finalized or added to the world.
      */
     private static void onMobPositionCheck(MobSpawnEvent.PositionCheck event) {
-        if (!WorldRules.hasMobLocks() || event.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL) {
+        if (!WorldRules.hasMobLocks() || event.getResult() == Event.Result.DENY) {
             return;
         }
         Mob mob = event.getEntity();
@@ -301,7 +301,7 @@ public final class WorldRuleEvents {
             }
             return;
         }
-        event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+        event.setResult(Event.Result.DENY);
         lock.rule().replaceWith().ifPresent(replacement -> {
             // Only replace on positions where the blocked mob actually passed vanilla spawn rules and obstruction
             boolean wouldSpawn = (event.getSpawner() != null
@@ -314,7 +314,7 @@ public final class WorldRuleEvents {
         });
     }
 
-    private static void onFinalizeSpawn(FinalizeSpawnEvent event) {
+    private static void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         if (!WorldRules.hasMobLocks() || event.isSpawnCancelled()) {
             return;
         }
@@ -411,43 +411,38 @@ public final class WorldRuleEvents {
     private static void validate(Consumer<ValidationIssue> sink) {
         ResourceLocation typeId = WorldRuleRegistries.WORLD_RULES.id();
         WorldRuleRegistries.WORLD_RULES.serverStore().all().forEach((id, def) -> {
-            switch (def) {
-                case ItemLock itemLock -> {
-                    for (EntryRef ref : itemLock.items()) {
-                        if (!ref.existsIn(BuiltInRegistries.ITEM, Registries.ITEM)) {
-                            sink.accept(ValidationIssue.warning(typeId, id, "Unknown item or tag " + ref));
-                        }
-                    }
-                    if (!itemLock.blockUse() && !itemLock.blockAttack() && !itemLock.blockEquip()
-                            && !itemLock.blockCraft() && !itemLock.blockPickup() && !itemLock.hideInJei()) {
-                        sink.accept(ValidationIssue.warning(typeId, id, "Item lock has all restriction options turned off"));
+            if (def instanceof ItemLock itemLock) {
+                for (EntryRef ref : itemLock.items()) {
+                    if (!ref.existsIn(BuiltInRegistries.ITEM, Registries.ITEM)) {
+                        sink.accept(ValidationIssue.warning(typeId, id, "Unknown item or tag " + ref));
                     }
                 }
-                case MobLock mobLock -> {
-                    for (EntryRef ref : mobLock.entities()) {
-                        if (!ref.existsIn(BuiltInRegistries.ENTITY_TYPE, Registries.ENTITY_TYPE)) {
-                            sink.accept(ValidationIssue.warning(typeId, id, "Unknown entity or tag " + ref));
-                        }
+                if (!itemLock.blockUse() && !itemLock.blockAttack() && !itemLock.blockEquip()
+                        && !itemLock.blockCraft() && !itemLock.blockPickup() && !itemLock.hideInJei()) {
+                    sink.accept(ValidationIssue.warning(typeId, id, "Item lock has all restriction options turned off"));
+                }
+            } else if (def instanceof MobLock mobLock) {
+                for (EntryRef ref : mobLock.entities()) {
+                    if (!ref.existsIn(BuiltInRegistries.ENTITY_TYPE, Registries.ENTITY_TYPE)) {
+                        sink.accept(ValidationIssue.warning(typeId, id, "Unknown entity or tag " + ref));
                     }
                 }
-                case PlaceLock placeLock -> {
-                    if (placeLock.mode() == PlaceMode.HAZARD && placeLock.effects().isEmpty() && placeLock.damage() <= 0.0f) {
-                        sink.accept(ValidationIssue.warning(typeId, id, "Hazard place lock has no effects and 0 damage"));
+            } else if (def instanceof PlaceLock placeLock) {
+                if (placeLock.mode() == PlaceMode.HAZARD && placeLock.effects().isEmpty() && placeLock.damage() <= 0.0f) {
+                    sink.accept(ValidationIssue.warning(typeId, id, "Hazard place lock has no effects and 0 damage"));
+                }
+            } else if (def instanceof LootModifierRule lootRule) {
+                if (lootRule.chance() <= 0.0f) {
+                    sink.accept(ValidationIssue.warning(typeId, id, "chance is 0, so this loot modifier never applies"));
+                }
+                for (EntryRef ref : lootRule.target()) {
+                    if (!ref.existsIn(BuiltInRegistries.ITEM, Registries.ITEM)) {
+                        sink.accept(ValidationIssue.warning(typeId, id, "Unknown target item or tag " + ref));
                     }
                 }
-                case LootModifierRule lootRule -> {
-                    if (lootRule.chance() <= 0.0f) {
-                        sink.accept(ValidationIssue.warning(typeId, id, "chance is 0, so this loot modifier never applies"));
-                    }
-                    for (EntryRef ref : lootRule.target()) {
-                        if (!ref.existsIn(BuiltInRegistries.ITEM, Registries.ITEM)) {
-                            sink.accept(ValidationIssue.warning(typeId, id, "Unknown target item or tag " + ref));
-                        }
-                    }
-                    for (EntryRef ref : lootRule.entities()) {
-                        if (!ref.existsIn(BuiltInRegistries.ENTITY_TYPE, Registries.ENTITY_TYPE)) {
-                            sink.accept(ValidationIssue.warning(typeId, id, "Unknown entity or tag " + ref));
-                        }
+                for (EntryRef ref : lootRule.entities()) {
+                    if (!ref.existsIn(BuiltInRegistries.ENTITY_TYPE, Registries.ENTITY_TYPE)) {
+                        sink.accept(ValidationIssue.warning(typeId, id, "Unknown entity or tag " + ref));
                     }
                 }
             }

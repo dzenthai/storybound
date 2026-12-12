@@ -11,6 +11,8 @@ import com.mojang.serialization.JsonOps;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
+import dev.dzenthai.storybound.platform.Codecs;
+import dev.dzenthai.storybound.platform.Lists;
 
 /** Unit tests for dynamic trail origins and surface A* path construction. */
 class WaypointTracePathTest {
@@ -18,17 +20,17 @@ class WaypointTracePathTest {
     void codecReadsAndWritesDynamicOriginsBackwardsCompatibly() {
         WaypointTrace empty = parse("{}");
         assertEquals(new WaypointTrace.Found(WaypointTrace.Origin.TRACKS), empty);
-        JsonElement encodedEmpty = WaypointTrace.CODEC.encodeStart(JsonOps.INSTANCE, empty).getOrThrow();
+        JsonElement encodedEmpty = WaypointTrace.CODEC.encodeStart(JsonOps.INSTANCE, empty).getOrThrow(false, Codecs.THROW);
         assertEquals("{}", encodedEmpty.toString(), "default origin omits 'from' to stay backwards compatible");
 
         WaypointTrace observed = parse("{\"from\":\"observed\"}");
         assertEquals(new WaypointTrace.Found(WaypointTrace.Origin.OBSERVED), observed);
-        assertEquals("{\"from\":\"observed\"}", WaypointTrace.CODEC.encodeStart(JsonOps.INSTANCE, observed).getOrThrow().toString());
+        assertEquals("{\"from\":\"observed\"}", WaypointTrace.CODEC.encodeStart(JsonOps.INSTANCE, observed).getOrThrow(false, Codecs.THROW).toString());
 
         WaypointTrace player = parse("{\"from\":\"player\"}");
         assertEquals(new WaypointTrace.Found(WaypointTrace.Origin.PLAYER), player);
 
-        assertTrue(WaypointTrace.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"from\":\"nowhere\"}")).isError());
+        assertTrue(WaypointTrace.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"from\":\"nowhere\"}")).error().isPresent());
 
         WaypointTrace recorded = parse("[[0,64,0],[4,64,2]]");
         WaypointTrace.Recorded points = assertInstanceOf(WaypointTrace.Recorded.class, recorded);
@@ -44,9 +46,9 @@ class WaypointTracePathTest {
 
         List<Vec3> path = WaypointTracks.buildPath(observedCrop, rabbit, walled);
         assertTrue(path.size() >= 10, "path should wind around the wall, got " + path.size() + " points");
-        assertEquals(0.5, path.getFirst().x, 1e-6);
-        assertEquals(0.5, path.getFirst().z, 1e-6);
-        assertEquals(rabbit, path.getLast());
+        assertEquals(0.5, path.get(0).x, 1e-6);
+        assertEquals(0.5, path.get(0).z, 1e-6);
+        assertEquals(rabbit, Lists.last(path));
 
         for (int i = 1; i < path.size(); i++) {
             assertTrue(path.get(i - 1).distanceTo(path.get(i)) <= 2.0,
@@ -93,8 +95,8 @@ class WaypointTracePathTest {
         List<Vec3> path = WaypointTracks.buildPath(start, trappedRabbit, enclosed);
 
         assertTrue(path.size() >= 8);
-        assertEquals(start, path.getFirst());
-        assertEquals(trappedRabbit, path.getLast());
+        assertEquals(start, path.get(0));
+        assertEquals(trappedRabbit, Lists.last(path));
         for (int i = 1; i < path.size(); i++) {
             assertTrue(path.get(i - 1).distanceTo(path.get(i)) <= 2.5,
                     "fallback bridge must keep short segments below TraceTrails.GAP");
@@ -111,8 +113,8 @@ class WaypointTracePathTest {
         assertTrue(path.size() >= 2, "far bridge must contain at least start and goal");
         assertTrue(path.size() <= WaypointTrace.MAX_POINTS,
                 "far bridge must stay within WaypointTrace.MAX_POINTS, got " + path.size());
-        assertEquals(start, path.getFirst());
-        assertEquals(farGoal, path.getLast());
+        assertEquals(start, path.get(0));
+        assertEquals(farGoal, Lists.last(path));
     }
 
     @Test
@@ -127,6 +129,6 @@ class WaypointTracePathTest {
     }
 
     private static WaypointTrace parse(String json) {
-        return WaypointTrace.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
+        return WaypointTrace.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow(false, Codecs.THROW);
     }
 }

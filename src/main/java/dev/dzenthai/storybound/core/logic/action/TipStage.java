@@ -3,9 +3,9 @@ package dev.dzenthai.storybound.core.logic.action;
 import dev.dzenthai.storybound.core.state.QuestProgress;
 import dev.dzenthai.storybound.core.state.QuestStatus;
 import java.util.Optional;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,8 +16,8 @@ import org.jetbrains.annotations.Nullable;
  * Actions run later ({@code schedule}) belong to nothing.
  */
 public record TipStage(ResourceLocation quest, Optional<String> stage) {
-    public static final StreamCodec<RegistryFriendlyByteBuf, TipStage> STREAM_CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC, TipStage::quest,
+    public static final StreamCodec<FriendlyByteBuf, TipStage> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.RESOURCE_LOCATION, TipStage::quest,
             ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), TipStage::stage,
             TipStage::new);
 

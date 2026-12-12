@@ -5,9 +5,10 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ExtraCodecs;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * A signed book a player read, kept in their Journal under "Your books": its title, author and pages as they were then,
@@ -18,7 +19,7 @@ public record JournalBook(String title, String author, List<Component> pages) {
     public static final Codec<JournalBook> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("title").forGetter(JournalBook::title),
             Codec.STRING.fieldOf("author").forGetter(JournalBook::author),
-            ComponentSerialization.CODEC.listOf().optionalFieldOf("pages", List.of()).forGetter(JournalBook::pages)
+            Codecs.optionalFieldOf(ExtraCodecs.COMPONENT.listOf(), "pages", List.of()).forGetter(JournalBook::pages)
     ).apply(instance, JournalBook::new));
 
     /**

@@ -22,11 +22,11 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.nbt.CompoundTag;
+import dev.dzenthai.storybound.platform.StackData;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -55,10 +55,10 @@ abstract class FormPickers extends FormCore {
             target.addProperty("max_count", stack.getCount());
         }
         Minecraft minecraft = Minecraft.getInstance();
-        DataComponentPatch patch = stack.getComponentsPatch();
-        if (properties.containsKey("components") && !patch.isEmpty() && minecraft.level != null) {
-            DataComponentPatch.CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, minecraft.level.registryAccess()), patch).result()
-                    .filter(element -> element.isJsonObject() && !element.getAsJsonObject().isEmpty())
+        CompoundTag tag = StackData.tag(stack);
+        if (properties.containsKey("components") && !tag.isEmpty() && minecraft.level != null) {
+            StackData.TAG.encodeStart(JsonOps.INSTANCE, tag).result()
+                    .filter(element -> element.isJsonObject() && !element.getAsJsonObject().entrySet().isEmpty())
                     .ifPresent(element -> target.add("components", element));
         }
     }
@@ -84,13 +84,13 @@ abstract class FormPickers extends FormCore {
             }
             entries.add(new Entry(type, typeName(logic, type), new ItemStack(icon(logic))));
         }
-        Registry<?> registry = switch (logic) {
-            case CONDITION -> LogicRegistries.CONDITION_TYPES;
-            case ACTION -> LogicRegistries.ACTION_TYPES;
-            case TRIGGER -> LogicRegistries.TRIGGER_TYPES;
+        java.util.Set<ResourceLocation> registered = switch (logic) {
+            case CONDITION -> LogicRegistries.CONDITION_TYPES.get().getKeys();
+            case ACTION -> LogicRegistries.ACTION_TYPES.get().getKeys();
+            case TRIGGER -> LogicRegistries.TRIGGER_TYPES.get().getKeys();
         };
         // Types other mods and addons registered; they have no schema here, so their fields are JSON.
-        registry.keySet().stream().filter(id -> !id.getNamespace().equals(Storybound.MOD_ID)).sorted().forEach(id ->
+        registered.stream().filter(id -> !id.getNamespace().equals(Storybound.MOD_ID)).sorted().forEach(id ->
                 entries.add(new Entry(id.toString(), typeName(logic, id.toString()), new ItemStack(Items.COMMAND_BLOCK))));
         screen.catalog().openList(DevUi.text("form.pick_type." + logic.name), entries, (kind, entry) -> {
             JsonObject element = ready.containsKey(entry.id()) ? ready.get(entry.id()).deepCopy() : new JsonObject();
@@ -228,7 +228,7 @@ abstract class FormPickers extends FormCore {
             // A waypoint's structure: those of its dimension, picked first.
             ResourceLocation dimension = object != null && object.get("dimension") instanceof JsonPrimitive written
                     ? ResourceLocation.tryParse(written.getAsString()) : null;
-            ResourceLocation in = dimension != null ? dimension : ResourceLocation.withDefaultNamespace("overworld");
+            ResourceLocation in = dimension != null ? dimension : new ResourceLocation("overworld");
             return Picker.rows(Catalog.structuresIn(in), DevUi.text("form.pick_title.structure"), DevUi.text("waypoint.no_structures", in.toString()));
         }
         if (field.equals("stage") && properties.containsKey("quest")) {

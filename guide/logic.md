@@ -153,7 +153,7 @@ depth of 16 and writes an error to the log.
 | --- | --- | --- |
 | `flag` | `key`, `scope?`, `value?` (true) | The flag equals `value`. |
 | `var` | `key`, `scope?`, `op?` (`=`, `!=`, `>`, `>=`, `<`, `<=`), `value` | The variable compares to `value` this way. Texts and true/false values only work with `=` and `!=`. |
-| `has_item` | `item` or `tag`, `count?` (1), `worn?` | The player carries at least that many, armour slots included. With `"worn": true`, only what the player has on: `{ "type": "has_item", "tag": "minecraft:chest_armor", "worn": true }`. |
+| `has_item` | `item` or `tag`, `count?` (1), `worn?` | The player carries at least that many, armour slots included. With `"worn": true`, only what the player has on: `{ "type": "has_item", "item": "minecraft:iron_chestplate", "worn": true }`. |
 | `location` | `dimension?`, `biome?`, `area?`, `structure?`, `poi?`, `poi_radius?` (12), `outdoors?` | The player is in a place where every part you gave matches. `poi` checks that any matching point of interest (an id, `#tag`, or list) is within `poi_radius` blocks (1..128). `"outdoors": true` means only sky and leaves are above the player: not in a cave, under a roof or in water. `false` means the opposite. |
 | `in_party` | `min_size?` (1) | The player is in a real party with at least that many members. |
 | `time` | `period?` (`day`, `sunset`, `night`, `sunrise`), `min?`, `max?` (ticks from 0 to 24000) | The time of day fits. If `min` is larger than `max`, the range goes over midnight. |

@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Story values and quest states of one scope: a player, a party or the world. It may only be
@@ -19,8 +20,8 @@ public final class StoryContainer {
     private static final Codec<Map<ResourceLocation, StoryValue>> VALUES_CODEC = Codec.unboundedMap(ResourceLocation.CODEC, StoryValues.CODEC);
 
     private static final Codec<StoryContainer> OBJECT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            VALUES_CODEC.optionalFieldOf("values", Map.of()).forGetter(container -> container.values),
-            Codec.unboundedMap(ResourceLocation.CODEC, QuestProgress.CODEC).optionalFieldOf("quests", Map.of()).forGetter(container -> container.quests)
+            Codecs.optionalFieldOf(VALUES_CODEC, "values", Map.of()).forGetter(container -> container.values),
+            Codecs.optionalFieldOf(Codec.unboundedMap(ResourceLocation.CODEC, QuestProgress.CODEC), "quests", Map.of()).forGetter(container -> container.quests)
     ).apply(instance, StoryContainer::new));
 
     /**

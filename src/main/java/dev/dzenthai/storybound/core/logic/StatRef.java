@@ -9,6 +9,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.StatType;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /**
  * A vanilla statistic: {@code "stat": "minecraft:mob_kills"} (a custom one, the default {@code stat_type}), or with
@@ -16,11 +18,11 @@ import net.minecraft.stats.StatType;
  * {@code minecraft:used}, {@code minecraft:crafted} (an item) and the others of {@code /scoreboard}.
  */
 public record StatRef(ResourceLocation statType, ResourceLocation stat) {
-    private static final ResourceLocation CUSTOM = ResourceLocation.withDefaultNamespace("custom");
-    public static final MapCodec<StatRef> MAP_CODEC = RecordCodecBuilder.<StatRef>mapCodec(instance -> instance.group(
-            ResourceLocation.CODEC.optionalFieldOf("stat_type", CUSTOM).forGetter(StatRef::statType),
+    private static final ResourceLocation CUSTOM = new ResourceLocation("custom");
+    public static final MapCodec<StatRef> MAP_CODEC = ExtraCodecs.validate(RecordCodecBuilder.<StatRef>mapCodec(instance -> instance.group(
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "stat_type", CUSTOM).forGetter(StatRef::statType),
             ResourceLocation.CODEC.fieldOf("stat").forGetter(StatRef::stat)
-    ).apply(instance, StatRef::new)).validate(ref -> ref.resolve().isPresent()
+    ).apply(instance, StatRef::new)), ref -> ref.resolve().isPresent()
             ? DataResult.success(ref)
             : DataResult.error(() -> "Unknown statistic " + ref.statType() + " " + ref.stat()));
 

@@ -19,8 +19,9 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** The Bosses module's additions to the logic language. */
 public final class BossLogic {
@@ -28,11 +29,11 @@ public final class BossLogic {
     static final DeferredRegister<ActionType<?>> REGISTER_ACTIONS = DeferredRegister.create(LogicRegistries.ACTION_TYPE_KEY, Storybound.MOD_ID);
     static final DeferredRegister<TriggerType<?, ?>> REGISTER_TRIGGERS = DeferredRegister.create(LogicRegistries.TRIGGER_TYPE_KEY, Storybound.MOD_ID);
 
-    public static final DeferredHolder<ConditionType<?>, ConditionType<BossKilled>> BOSS_KILLED =
+    public static final RegistryObject<ConditionType<BossKilled>> BOSS_KILLED =
             REGISTER_CONDITIONS.register("boss_killed", () -> new ConditionType<>(BossKilled.CODEC));
-    public static final DeferredHolder<ActionType<?>, ActionType<UnlockBossSection>> UNLOCK_BOSS_SECTION =
+    public static final RegistryObject<ActionType<UnlockBossSection>> UNLOCK_BOSS_SECTION =
             REGISTER_ACTIONS.register("unlock_boss_section", () -> new ActionType<>(UnlockBossSection.CODEC));
-    public static final DeferredHolder<TriggerType<?, ?>, TriggerType<BossKilledTrigger, Defeated>> BOSS_KILLED_TRIGGER =
+    public static final RegistryObject<TriggerType<BossKilledTrigger, Defeated>> BOSS_KILLED_TRIGGER =
             REGISTER_TRIGGERS.register("boss_killed", () -> new TriggerType<>(BossKilledTrigger.CODEC));
 
     private BossLogic() {}
@@ -43,7 +44,7 @@ public final class BossLogic {
     public record BossKilled(ResourceLocation boss, int count) implements Condition {
         public static final MapCodec<BossKilled> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("boss").forGetter(BossKilled::boss),
-                Codec.intRange(1, 100_000).optionalFieldOf("count", 1).forGetter(BossKilled::count)
+                Codecs.optionalFieldOf(Codec.intRange(1, 100_000), "count", 1).forGetter(BossKilled::count)
         ).apply(instance, BossKilled::new));
 
         @Override
@@ -67,7 +68,7 @@ public final class BossLogic {
         public static final MapCodec<UnlockBossSection> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("boss").forGetter(UnlockBossSection::boss),
                 Codec.STRING.fieldOf("section").forGetter(UnlockBossSection::section),
-                UnlockTarget.CODEC.optionalFieldOf("target", UnlockTarget.PLAYER).forGetter(UnlockBossSection::target)
+                Codecs.optionalFieldOf(UnlockTarget.CODEC, "target", UnlockTarget.PLAYER).forGetter(UnlockBossSection::target)
         ).apply(instance, UnlockBossSection::new));
 
         @Override
@@ -93,8 +94,8 @@ public final class BossLogic {
 
     public record BossKilledTrigger(Optional<ResourceLocation> boss, boolean firstTime) implements Trigger<Defeated> {
         public static final MapCodec<BossKilledTrigger> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("boss").forGetter(BossKilledTrigger::boss),
-                Codec.BOOL.optionalFieldOf("first_time", false).forGetter(BossKilledTrigger::firstTime)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "boss").forGetter(BossKilledTrigger::boss),
+                Codecs.optionalFieldOf(Codec.BOOL, "first_time", false).forGetter(BossKilledTrigger::firstTime)
         ).apply(instance, BossKilledTrigger::new));
 
         @Override

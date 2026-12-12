@@ -6,6 +6,7 @@ import dev.dzenthai.storybound.core.logic.Condition;
 import dev.dzenthai.storybound.core.logic.LogicCodecs;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * {@code data/<ns>/storybound/music/<path>.json}: a place's music, a track played while its conditions hold for the
@@ -19,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 public record MusicDefinition(ResourceLocation track, Optional<Condition> conditions, int priority) {
     public static final Codec<MusicDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.fieldOf("track").forGetter(MusicDefinition::track),
-            LogicCodecs.CONDITION.optionalFieldOf("conditions").forGetter(MusicDefinition::conditions),
-            Codec.INT.optionalFieldOf("priority", 0).forGetter(MusicDefinition::priority)
+            Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions").forGetter(MusicDefinition::conditions),
+            Codecs.optionalFieldOf(Codec.INT, "priority", 0).forGetter(MusicDefinition::priority)
     ).apply(instance, MusicDefinition::new));
 }

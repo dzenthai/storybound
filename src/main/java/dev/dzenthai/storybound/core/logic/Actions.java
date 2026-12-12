@@ -31,10 +31,10 @@ public final class Actions {
                 continue;
             } catch (StoryException e) {
                 Storybound.LOGGER.warn("Storybound: {} action #{} ({}) failed for {}: {}",
-                        origin, i + 1, LogicRegistries.ACTION_TYPES.getKey(action.type()), context.player().getGameProfile().getName(), e.getMessage());
+                        origin, i + 1, LogicRegistries.ACTION_TYPES.get().getKey(action.type()), context.player().getGameProfile().getName(), e.getMessage());
                 StoryTrace.action(context, origin, i + 1, action, "failed", e.getMessage());
             } catch (RuntimeException e) {
-                Storybound.LOGGER.error("Storybound: {} action #{} ({}) crashed", origin, i + 1, LogicRegistries.ACTION_TYPES.getKey(action.type()), e);
+                Storybound.LOGGER.error("Storybound: {} action #{} ({}) crashed", origin, i + 1, LogicRegistries.ACTION_TYPES.get().getKey(action.type()), e);
                 StoryTrace.action(context, origin, i + 1, action, "crashed", String.valueOf(e));
             }
             success = false;

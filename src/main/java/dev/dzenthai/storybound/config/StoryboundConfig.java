@@ -1,14 +1,14 @@
 package dev.dzenthai.storybound.config;
 
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
 
 public final class StoryboundConfig {
-    public static final ModConfigSpec COMMON_SPEC;
+    public static final ForgeConfigSpec COMMON_SPEC;
     public static final Common COMMON;
 
     static {
-        Pair<Common, ModConfigSpec> pair = new ModConfigSpec.Builder().configure(Common::new);
+        Pair<Common, ForgeConfigSpec> pair = new ForgeConfigSpec.Builder().configure(Common::new);
         COMMON = pair.getLeft();
         COMMON_SPEC = pair.getRight();
     }
@@ -20,24 +20,24 @@ public final class StoryboundConfig {
      * and a disabled module must not load its data at all.
      */
     public static final class Common {
-        public final ModConfigSpec.BooleanValue quests;
-        public final ModConfigSpec.BooleanValue journal;
-        public final ModConfigSpec.BooleanValue codex;
-        public final ModConfigSpec.BooleanValue bosses;
-        public final ModConfigSpec.BooleanValue waypoints;
-        public final ModConfigSpec.BooleanValue dialogues;
-        public final ModConfigSpec.BooleanValue copyPartyStateOnLeave;
-        public final ModConfigSpec.IntValue commandPermissionLevel;
-        public final ModConfigSpec.DoubleValue dialogueMaxDistance;
-        public final ModConfigSpec.BooleanValue dialogueInterruptOnDamage;
-        public final ModConfigSpec.BooleanValue dialogueRightClickTalks;
-        public final ModConfigSpec.BooleanValue cameraAllowed;
-        public final ModConfigSpec.IntValue seenRadius;
-        public final ModConfigSpec.IntValue seenAngle;
-        public final ModConfigSpec.IntValue seenTicks;
-        public final ModConfigSpec.IntValue killCreditRadius;
+        public final ForgeConfigSpec.BooleanValue quests;
+        public final ForgeConfigSpec.BooleanValue journal;
+        public final ForgeConfigSpec.BooleanValue codex;
+        public final ForgeConfigSpec.BooleanValue bosses;
+        public final ForgeConfigSpec.BooleanValue waypoints;
+        public final ForgeConfigSpec.BooleanValue dialogues;
+        public final ForgeConfigSpec.BooleanValue copyPartyStateOnLeave;
+        public final ForgeConfigSpec.IntValue commandPermissionLevel;
+        public final ForgeConfigSpec.DoubleValue dialogueMaxDistance;
+        public final ForgeConfigSpec.BooleanValue dialogueInterruptOnDamage;
+        public final ForgeConfigSpec.BooleanValue dialogueRightClickTalks;
+        public final ForgeConfigSpec.BooleanValue cameraAllowed;
+        public final ForgeConfigSpec.IntValue seenRadius;
+        public final ForgeConfigSpec.IntValue seenAngle;
+        public final ForgeConfigSpec.IntValue seenTicks;
+        public final ForgeConfigSpec.IntValue killCreditRadius;
 
-        Common(ModConfigSpec.Builder builder) {
+        Common(ForgeConfigSpec.Builder builder) {
             builder.comment("Storybound modules. A disabled module subscribes no triggers, refuses to change its state and hides its tab.")
                     .translation("storybound.configuration.modules")
                     .push("modules");

@@ -14,7 +14,6 @@ import org.jetbrains.annotations.Nullable;
 
 /** A quest update or a {@code notify} action: a header line (or the title) above the text. */
 public final class StoryToast implements Toast {
-    private static final ResourceLocation BACKGROUND = ResourceLocation.withDefaultNamespace("toast/advancement");
     private static final long DISPLAY_TIME = 5000L;
     private static final int TEXT_WIDTH = 140;
 
@@ -52,7 +51,7 @@ public final class StoryToast implements Toast {
             headerLine = language.getVisualOrder(font.substrByWidth(header, TEXT_WIDTH));
             bodyLine = bodyEmpty ? null : language.getVisualOrder(font.substrByWidth(body, TEXT_WIDTH));
         }
-        graphics.blitSprite(BACKGROUND, 0, 0, width(), height());
+        graphics.blit(TEXTURE, 0, 0, 0, 0, width(), height());
         FormattedCharSequence h = headerLine;
         FormattedCharSequence b = bodyLine;
         graphics.drawManaged(() -> {

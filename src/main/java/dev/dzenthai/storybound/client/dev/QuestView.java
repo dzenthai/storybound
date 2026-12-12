@@ -219,7 +219,7 @@ final class QuestView extends GraphView {
         }
         int quiet = 0xCCB08031;
         // Starts lead into the first stage, each stage into its next, the last one into what follows.
-        StageBox first = stages.isEmpty() ? null : stages.getFirst();
+        StageBox first = stages.isEmpty() ? null : stages.get(0);
         for (Card card : cards) {
             if (card.relation().equals("start") && first != null) {
                 double[] a = towards(card, first.x(), first.y() + 10, 4);
@@ -272,11 +272,11 @@ final class QuestView extends GraphView {
     /** A hovered node: how it relates to the quest, its title, its id. */
     private static List<Component> tooltip(Card card) {
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.literal(card.title()).withColor(DevUi.TEXT));
-        lines.add(Component.literal(StoryView.glyph(card.key().type()) + " " + DevUi.str("quest.relation." + card.relation())).withColor(DevUi.LABEL));
-        lines.add(Component.literal(card.key().id().toString()).withColor(DevUi.HINT));
+        lines.add(Component.literal(card.title()).withStyle(style -> style.withColor(DevUi.TEXT)));
+        lines.add(Component.literal(StoryView.glyph(card.key().type()) + " " + DevUi.str("quest.relation." + card.relation())).withStyle(style -> style.withColor(DevUi.LABEL)));
+        lines.add(Component.literal(card.key().id().toString()).withStyle(style -> style.withColor(DevUi.HINT)));
         if (card.missing()) {
-            lines.add(DevUi.text("quest.missing", card.key().id().toString()).copy().withColor(DevUi.ERROR));
+            lines.add(DevUi.text("quest.missing", card.key().id().toString()).copy().withStyle(style -> style.withColor(DevUi.ERROR)));
         }
         return lines;
     }

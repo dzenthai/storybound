@@ -1,6 +1,6 @@
 # Integrations
 
-Storybound only needs NeoForge. Everything on this page is optional and turns on by itself when the other mod is
+Storybound only needs NeoForge (or Forge, on 1.20.1). Everything on this page is optional and turns on by itself when the other mod is
 installed.
 
 | Mod | What it adds |

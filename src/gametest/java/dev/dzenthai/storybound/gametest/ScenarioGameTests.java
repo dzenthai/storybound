@@ -22,8 +22,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * The debug scenarios, loaded as if installed (the build copies them into the GameTest story folder):
@@ -38,7 +40,7 @@ public final class ScenarioGameTests {
     private static final java.util.Map<java.util.UUID, String> ENDED = new java.util.concurrent.ConcurrentHashMap<>();
 
     static {
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((dev.dzenthai.storybound.core.event.DialogueEvent.Ended event) ->
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((dev.dzenthai.storybound.core.event.DialogueEvent.Ended event) ->
                 ENDED.merge(event.getPlayer().getUUID(), event.getDialogue().getPath() + "@" + event.getNode() + ":" + event.getReason(), (a, b) -> a + ", " + b));
     }
 
@@ -118,7 +120,7 @@ public final class ScenarioGameTests {
     public static void aWorldWithTheStoryLoadsItAsItStarts(GameTestHelper helper) {
         net.minecraft.server.MinecraftServer server = helper.getLevel().getServer();
         boolean before = server.getGameRules().getBoolean(dev.dzenthai.storybound.core.data.WorldStory.rule());
-        ResourceLocation quest = ResourceLocation.fromNamespaceAndPath("vanilla", "prologue/iron_heart");
+        ResourceLocation quest = new ResourceLocation("vanilla", "prologue/iron_heart");
         try {
             dev.dzenthai.storybound.core.data.WorldStory.setQuietly(server, true);
             dev.dzenthai.storybound.core.data.StoryboundDataEvents.reloadDefinitions(server);
@@ -141,7 +143,7 @@ public final class ScenarioGameTests {
      */
     @GameTest(template = "empty", batch = "vanilla_story")
     public static void theVanillaStoryLoadsCleanly(GameTestHelper helper) {
-        java.nio.file.Path folder = net.neoforged.fml.ModList.get().getModFileById(Storybound.MOD_ID).getFile().findResource("storybound_stories", "vanilla");
+        java.nio.file.Path folder = net.minecraftforge.fml.ModList.get().getModFileById(Storybound.MOD_ID).getFile().findResource("storybound_stories", "vanilla");
         net.minecraft.resources.RegistryOps<com.google.gson.JsonElement> ops = net.minecraft.resources.RegistryOps.create(
                 com.mojang.serialization.JsonOps.INSTANCE, helper.getLevel().registryAccess());
         java.util.Map<dev.dzenthai.storybound.core.data.DefinitionType<?>, java.util.Map<ResourceLocation, ?>> before = new java.util.LinkedHashMap<>();
@@ -173,7 +175,7 @@ public final class ScenarioGameTests {
                     expect(helper, status(player, "campfire"), Optional.of(QuestStatus.ACTIVE), "campfire's quest");
                     expect(helper, status(player, "last_stand"), Optional.of(QuestStatus.ACTIVE), "last_stand's quest");
                     // His name is his node's now: put on as names are, always shown.
-                    Entity brann = tagged(helper, player, EntityType.IRON_GOLEM, "scenario_brann").getFirst();
+                    Entity brann = tagged(helper, player, EntityType.IRON_GOLEM, "scenario_brann").get(0);
                     dev.dzenthai.storybound.module.dialogue.NpcNames.apply(brann);
                     helper.assertTrue(brann.getCustomName() != null && brann.getCustomName().getContents()
                                     instanceof net.minecraft.network.chat.contents.TranslatableContents name && name.getKey().equals("scenario.campfire.brann"),
@@ -203,7 +205,7 @@ public final class ScenarioGameTests {
      */
     @GameTest(template = "open", batch = "scenario_village", timeoutTicks = 100)
     public static void theVillageGivesEveryVillagerItsLayers(GameTestHelper helper) {
-        java.nio.file.Path folder = net.neoforged.fml.ModList.get().getModFileById(Storybound.MOD_ID).getFile().findResource("storybound_scenarios", "village");
+        java.nio.file.Path folder = net.minecraftforge.fml.ModList.get().getModFileById(Storybound.MOD_ID).getFile().findResource("storybound_scenarios", "village");
         net.minecraft.resources.RegistryOps<com.google.gson.JsonElement> ops = net.minecraft.resources.RegistryOps.create(
                 com.mojang.serialization.JsonOps.INSTANCE, helper.getLevel().registryAccess());
         java.util.Map<dev.dzenthai.storybound.core.data.DefinitionType<?>, java.util.Map<ResourceLocation, ?>> before = new java.util.LinkedHashMap<>();
@@ -217,7 +219,7 @@ public final class ScenarioGameTests {
                 villager(helper, 4, net.minecraft.world.entity.npc.VillagerProfession.NONE),
                 villager(helper, 5, net.minecraft.world.entity.npc.VillagerProfession.NONE),
                 villager(helper, 6, net.minecraft.world.entity.npc.VillagerProfession.NONE));
-        villagers.getLast().setAge(-24000);
+        Lists.last(villagers).setAge(-24000);
         ResourceLocation guards = id("village/guards");
         try {
             expect(helper, loading, List.of(), "every file of the village loads");
@@ -268,7 +270,7 @@ public final class ScenarioGameTests {
      */
     @GameTest(template = "open", batch = "scenario_raid", timeoutTicks = 100)
     public static void theRaidCoolsDownAndIsDoneWhenNoRaiderIsLeft(GameTestHelper helper) {
-        java.nio.file.Path folder = net.neoforged.fml.ModList.get().getModFileById(Storybound.MOD_ID).getFile().findResource("storybound_scenarios", "raid");
+        java.nio.file.Path folder = net.minecraftforge.fml.ModList.get().getModFileById(Storybound.MOD_ID).getFile().findResource("storybound_scenarios", "raid");
         net.minecraft.resources.RegistryOps<com.google.gson.JsonElement> ops = net.minecraft.resources.RegistryOps.create(
                 com.mojang.serialization.JsonOps.INSTANCE, helper.getLevel().registryAccess());
         java.util.Map<dev.dzenthai.storybound.core.data.DefinitionType<?>, java.util.Map<ResourceLocation, ?>> before = new java.util.LinkedHashMap<>();
@@ -348,14 +350,14 @@ public final class ScenarioGameTests {
         helper.startSequence()
                 .thenExecute(() -> {
                     fire(player, "campfire");
-                    brann[0] = tagged(helper, player, EntityType.IRON_GOLEM, "scenario_brann").getFirst();
+                    brann[0] = tagged(helper, player, EntityType.IRON_GOLEM, "scenario_brann").get(0);
                     helper.assertTrue(Dialogues.start(player, id("campfire/story"), brann[0]), "Brann starts his story");
                     advance(player);
                     advance(player);
                     expect(helper, node(player), "l3", "the husks come at the third line");
                     List<Husk> husks = tagged(helper, player, EntityType.HUSK, "scenario_campfire_husk");
                     expect(helper, husks.size(), 3, "three husks");
-                    husks.getFirst().hurt(player.damageSources().playerAttack(player), 1f);
+                    husks.get(0).hurt(player.damageSources().playerAttack(player), 1f);
                     // The fight is the hit alone (husks call others for help, as zombies do).
                     helper.getLevel().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(32)).forEach(Entity::discard);
                     expect(helper, Dialogues.paused(player).map(Dialogues.Paused::node), Optional.of("l3"), "a hit: the story pauses");
@@ -382,7 +384,7 @@ public final class ScenarioGameTests {
         helper.startSequence()
                 .thenExecute(() -> {
                     fire(player, "campfire");
-                    brann[0] = tagged(helper, player, EntityType.IRON_GOLEM, "scenario_brann").getFirst();
+                    brann[0] = tagged(helper, player, EntityType.IRON_GOLEM, "scenario_brann").get(0);
                     helper.assertTrue(Dialogues.start(player, id("campfire/story"), brann[0]), "Brann starts his story");
                     advance(player);
                     advance(player);
@@ -421,7 +423,7 @@ public final class ScenarioGameTests {
                 .thenExecute(() -> {
                     fire(player, "duel");
                     expect(helper, status(player, "duel"), Optional.of(QuestStatus.ACTIVE), "the duel's quest");
-                    grom[0] = tagged(helper, player, EntityType.VINDICATOR, "scenario_grom").getFirst();
+                    grom[0] = tagged(helper, player, EntityType.VINDICATOR, "scenario_grom").get(0);
                     // Held still, the test checks the talk, not the vindicator's swing at the mock player; but going for the
                     // player, as in the game.
                     net.minecraft.world.entity.Mob mob = (net.minecraft.world.entity.Mob) grom[0];
@@ -456,12 +458,12 @@ public final class ScenarioGameTests {
         helper.startSequence()
                 .thenExecute(() -> {
                     fire(player, "shoulder");
-                    Entity kamen = tagged(helper, player, EntityType.IRON_GOLEM, "scenario_kamen").getFirst();
+                    Entity kamen = tagged(helper, player, EntityType.IRON_GOLEM, "scenario_kamen").get(0);
                     List<Husk> husks = tagged(helper, player, EntityType.HUSK, "scenario_shoulder_husk");
                     expect(helper, husks.size(), 3, "the first husks");
                     approach(player);
                     expect(helper, Dialogues.state(player).map(Dialogues.State::dialogue), Optional.of(id("shoulder/battle")), "Kamen starts talking");
-                    husks.getFirst().hurt(player.damageSources().playerAttack(player), 1f);
+                    husks.get(0).hurt(player.damageSources().playerAttack(player), 1f);
                     expect(helper, node(player), "l1", "a fight: the talk goes on");
                     husks.forEach(Entity::discard);
                     advance(player);
@@ -537,13 +539,13 @@ public final class ScenarioGameTests {
     }
 
     private static ServerPlayer player(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.moveTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
         return player;
     }
 
     private static void fire(ServerPlayer player, String scenario) {
-        TriggerDispatcher.fireCustom(player, ResourceLocation.fromNamespaceAndPath("scenario", scenario));
+        TriggerDispatcher.fireCustom(player, new ResourceLocation("scenario", scenario));
     }
 
     private static <T extends Entity> List<T> tagged(GameTestHelper helper, ServerPlayer player, EntityType<T> type, String tag) {
@@ -572,8 +574,8 @@ public final class ScenarioGameTests {
                     expect(helper, rowans.size(), 1, "council: Captain Rowan");
                     expect(helper, vexes.size(), 1, "council: Scout Vex");
                     expect(helper, golems.size(), 1, "council: Iron Guard");
-                    rowan[0] = rowans.getFirst();
-                    golem[0] = golems.getFirst();
+                    rowan[0] = rowans.get(0);
+                    golem[0] = golems.get(0);
                 })
                 .thenIdle(2)
                 .thenExecute(() -> {
@@ -627,7 +629,7 @@ public final class ScenarioGameTests {
     }
 
     private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath("scenario", path);
+        return new ResourceLocation("scenario", path);
     }
 
     private static void expect(GameTestHelper helper, Object actual, Object expected, String what) {

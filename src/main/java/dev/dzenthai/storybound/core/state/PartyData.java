@@ -20,6 +20,8 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.PlatformRegistries;
+import dev.dzenthai.storybound.platform.SavedDataFactory;
 
 /**
  * Parties and their {@code party} scopes. A player without a party lives in a "solo party" whose id
@@ -28,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class PartyData extends SavedData {
     private static final String NAME = "storybound_parties";
-    private static final Factory<PartyData> FACTORY = new Factory<>(PartyData::new, PartyData::load, null);
+    private static final SavedDataFactory<PartyData> FACTORY = new SavedDataFactory<>(PartyData::new, PartyData::load);
     private static final Codec<Snapshot> SNAPSHOT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Party.CODEC.listOf().fieldOf("parties").forGetter(Snapshot::parties),
             Codec.unboundedMap(UUIDUtil.STRING_CODEC, StoryContainer.CODEC).fieldOf("containers").forGetter(Snapshot::containers)
@@ -43,7 +45,7 @@ public final class PartyData extends SavedData {
     PartyData() {}
 
     public static PartyData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return FACTORY.get(server.overworld(), NAME);
     }
 
     public Optional<Party> partyOf(UUID player) {
@@ -199,7 +201,8 @@ public final class PartyData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
+        HolderLookup.Provider registries = PlatformRegistries.access();
         Map<UUID, StoryContainer> nonEmpty = new HashMap<>();
         containers.forEach((owner, container) -> {
             if (!container.isEmpty()) {

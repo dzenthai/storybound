@@ -7,13 +7,13 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
 
 /** Codecs for a value of any type; the type is stored next to the value. */
 public final class StoryValues {
     /** {@code { "type": "int", "value": 5 }}: unambiguous in both JSON and NBT, which has no booleans. */
-    public static final Codec<StoryValue> CODEC = StoryValueType.CODEC.dispatch("type", StoryValue::type, type -> type.valueCodec().fieldOf("value"));
+    public static final Codec<StoryValue> CODEC = StoryValueType.CODEC.dispatch("type", StoryValue::type, type -> type.valueCodec().fieldOf("value").codec());
     public static final StreamCodec<ByteBuf, StoryValue> STREAM_CODEC = StreamCodec.of(StoryValues::write, StoryValues::read);
 
     /** A plain literal for authoring ({@code true}, {@code 5}, {@code "north"}); the JSON type picks the value type. */
@@ -25,11 +25,13 @@ public final class StoryValues {
 
         @Override
         public <T> DataResult<T> encode(StoryValue value, DynamicOps<T> ops, T prefix) {
-            return DataResult.success(switch (value) {
-                case StoryValue.Bool bool -> ops.createBoolean(bool.value());
-                case StoryValue.Int integer -> ops.createInt(integer.value());
-                case StoryValue.Str string -> ops.createString(string.value());
-            });
+            if (value instanceof StoryValue.Bool bool) {
+                return DataResult.success(ops.createBoolean(bool.value()));
+            }
+            if (value instanceof StoryValue.Int integer) {
+                return DataResult.success(ops.createInt(integer.value()));
+            }
+            return DataResult.success(ops.createString(((StoryValue.Str) value).value()));
         }
     };
 
@@ -52,23 +54,27 @@ public final class StoryValues {
         }
         // Other formats, e.g. NBT without booleans: a number, otherwise a string.
         DataResult<StoryValue> number = ops.getNumberValue(input).map(value -> new StoryValue.Int(value.intValue()));
-        return number.isSuccess() ? number : ops.getStringValue(input).map(StoryValue.Str::new);
+        return number.result().isPresent() ? number : ops.getStringValue(input).map(StoryValue.Str::new);
     }
 
     public static String display(StoryValue value) {
-        return switch (value) {
-            case StoryValue.Bool bool -> String.valueOf(bool.value());
-            case StoryValue.Int integer -> String.valueOf(integer.value());
-            case StoryValue.Str string -> string.value();
-        };
+        if (value instanceof StoryValue.Bool bool) {
+            return String.valueOf(bool.value());
+        }
+        if (value instanceof StoryValue.Int integer) {
+            return String.valueOf(integer.value());
+        }
+        return ((StoryValue.Str) value).value();
     }
 
     private static void write(ByteBuf buf, StoryValue value) {
         buf.writeByte(value.type().ordinal());
-        switch (value) {
-            case StoryValue.Bool bool -> ByteBufCodecs.BOOL.encode(buf, bool.value());
-            case StoryValue.Int integer -> ByteBufCodecs.VAR_INT.encode(buf, integer.value());
-            case StoryValue.Str string -> ByteBufCodecs.STRING_UTF8.encode(buf, string.value());
+        if (value instanceof StoryValue.Bool bool) {
+            ByteBufCodecs.BOOL.encode(buf, bool.value());
+        } else if (value instanceof StoryValue.Int integer) {
+            ByteBufCodecs.VAR_INT.encode(buf, integer.value());
+        } else if (value instanceof StoryValue.Str string) {
+            ByteBufCodecs.STRING_UTF8.encode(buf, string.value());
         }
     }
 

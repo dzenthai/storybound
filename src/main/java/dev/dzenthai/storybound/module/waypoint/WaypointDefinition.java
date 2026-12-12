@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * {@code data/<ns>/storybound/waypoints/<path>.json}: a waypoint every player may see, when its conditions pass and,
@@ -40,13 +41,13 @@ public record WaypointDefinition(StoryText name, WaypointTarget target, int colo
     public static final Codec<WaypointDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             StoryText.CODEC.fieldOf("name").forGetter(WaypointDefinition::name),
             WaypointTarget.CODEC.fieldOf("target").forGetter(WaypointDefinition::target),
-            ColorCodec.CODEC.optionalFieldOf("color", DEFAULT_COLOR).forGetter(WaypointDefinition::color),
-            LogicCodecs.CONDITION.optionalFieldOf("conditions", LogicConditions.ALWAYS).forGetter(WaypointDefinition::conditions),
-            ResourceLocation.CODEC.optionalFieldOf("quest").forGetter(WaypointDefinition::quest),
-            Codec.STRING.optionalFieldOf("stage").forGetter(WaypointDefinition::stage),
-            Codec.floatRange(0f, 1024f).optionalFieldOf("radius", 0f).forGetter(WaypointDefinition::radius),
+            Codecs.optionalFieldOf(ColorCodec.CODEC, "color", DEFAULT_COLOR).forGetter(WaypointDefinition::color),
+            Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions", LogicConditions.ALWAYS).forGetter(WaypointDefinition::conditions),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "quest").forGetter(WaypointDefinition::quest),
+            Codecs.optionalFieldOf(Codec.STRING, "stage").forGetter(WaypointDefinition::stage),
+            Codecs.optionalFieldOf(Codec.floatRange(0f, 1024f), "radius", 0f).forGetter(WaypointDefinition::radius),
             AreaLook.MAP_CODEC.forGetter(WaypointDefinition::look),
-            WaypointTrace.CODEC.optionalFieldOf("trace").forGetter(WaypointDefinition::trace)
+            Codecs.optionalFieldOf(WaypointTrace.CODEC, "trace").forGetter(WaypointDefinition::trace)
     ).apply(instance, WaypointDefinition::new));
 
     /**
@@ -72,7 +73,7 @@ public record WaypointDefinition(StoryText name, WaypointTarget target, int colo
 
     /** The colour of {@link #PALETTE} nearest to {@code color}, as Xaero's Minimap shows it. */
     public static int nearestInPalette(int color) {
-        int best = PALETTE.getFirst();
+        int best = PALETTE.get(0);
         long bestDistance = Long.MAX_VALUE;
         for (int candidate : PALETTE) {
             long dr = ((candidate >> 16) & 0xFF) - ((color >> 16) & 0xFF);

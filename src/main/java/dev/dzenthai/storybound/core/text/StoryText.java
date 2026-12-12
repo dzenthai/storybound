@@ -14,6 +14,7 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Player-facing text in definitions. A translation key, never a raw string (except {@code literal}
@@ -27,9 +28,9 @@ import net.minecraft.server.level.ServerPlayer;
 public sealed interface StoryText {
     MapCodec<Key> KEY_MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Codec.STRING.fieldOf("key").forGetter(Key::key),
-            Codec.STRING.listOf().optionalFieldOf("args", List.of()).forGetter(Key::args),
-            Codec.STRING.optionalFieldOf("fallback").forGetter(Key::fallback),
-            ResourceLocation.CODEC.optionalFieldOf("variant_by").forGetter(Key::variantBy)
+            Codecs.optionalFieldOf(Codec.STRING.listOf(), "args", List.of()).forGetter(Key::args),
+            Codecs.optionalFieldOf(Codec.STRING, "fallback").forGetter(Key::fallback),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "variant_by").forGetter(Key::variantBy)
     ).apply(instance, Key::new));
 
     Codec<StoryText> OBJECT_CODEC = Codec.either(KEY_MAP_CODEC.codec(), Codec.STRING.fieldOf("literal").codec())

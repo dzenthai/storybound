@@ -5,11 +5,11 @@ import dev.dzenthai.storybound.client.ClientPayloads;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * Opens the reading screen; the server has already marked the document as read. {@code lectern} is where the book lies
@@ -18,8 +18,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record OpenDocumentPayload(ResourceLocation document, Optional<BlockPos> lectern) implements CustomPacketPayload {
     public static final Type<OpenDocumentPayload> TYPE = new Type<>(Storybound.id("open_document"));
     public static final StreamCodec<ByteBuf, OpenDocumentPayload> STREAM_CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC, OpenDocumentPayload::document,
-            ByteBufCodecs.optional(BlockPos.STREAM_CODEC), OpenDocumentPayload::lectern,
+            ByteBufCodecs.RESOURCE_LOCATION, OpenDocumentPayload::document,
+            ByteBufCodecs.optional(ByteBufCodecs.BLOCK_POS), OpenDocumentPayload::lectern,
             OpenDocumentPayload::new);
 
     public OpenDocumentPayload(ResourceLocation document) {

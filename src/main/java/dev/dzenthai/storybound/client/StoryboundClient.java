@@ -41,29 +41,27 @@ import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.EntityHitResult;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import dev.dzenthai.storybound.platform.DeltaTracker;
+import net.minecraftforge.common.MinecraftForge;
+import dev.dzenthai.storybound.platform.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
-@Mod(value = Storybound.MOD_ID, dist = Dist.CLIENT)
 public final class StoryboundClient {
     private static final String KEY_CATEGORY = "key.categories.storybound";
-    public static final ModelResourceLocation OPEN_BOOK_MODEL = ModelResourceLocation.standalone(Storybound.id("item/document_book_open"));
+    public static final ResourceLocation OPEN_BOOK_MODEL = Storybound.id("item/document_book_open");
 
     /** Opens the Adventure Menu on the last used tab; also closes it. */
     public static final KeyMapping OPEN_MENU = new KeyMapping("key.storybound.adventure_menu",
@@ -80,10 +78,10 @@ public final class StoryboundClient {
     public static final KeyMapping TALK = new KeyMapping("key.storybound.talk",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, KEY_CATEGORY);
 
-    public StoryboundClient(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, StoryboundClientConfig.SPEC);
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+    private StoryboundClient() {}
 
+    public static void init(IEventBus modBus) {
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, StoryboundClientConfig.SPEC);
         modBus.addListener(StoryboundClient::onClientSetup);
         modBus.addListener(StoryboundClient::onRegisterAdditionalModels);
         modBus.addListener(StoryboundClient::onRegisterKeys);
@@ -91,37 +89,36 @@ public final class StoryboundClient {
         modBus.addListener(StoryboundClient::onRegisterGuiLayers);
         modBus.addListener(StoryboundClient::onRegisterParticles);
         dev.dzenthai.storybound.client.sound.StoryAssets.register(modBus);
-        NeoForge.EVENT_BUS.addListener(StoryboundClient::onClientTick);
-        NeoForge.EVENT_BUS.addListener(StoryboundClient::onLoggingOut);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.sound.ClientStoryMusic::onSelectMusic);
-        NeoForge.EVENT_BUS.addListener(ScreenProjection::capture);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundClient::onClientTick);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundClient::onLoggingOut);
+        MinecraftForge.EVENT_BUS.addListener(ScreenProjection::capture);
         WorldStoryButton.register();
-        NeoForge.EVENT_BUS.addListener(AreaRings::onRenderLevel);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.waypoint.ScentStrands::onRenderLevel);
-        NeoForge.EVENT_BUS.addListener(DialogueCamera::onRenderGuiLayer);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.camera.SceneCamera::onRenderGuiLayer);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.camera.SceneCamera::onRenderHand);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.camera.SceneCamera::onComputeFov);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.camera.SceneCamera::onComputeCameraAngles);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.camera.SceneCamera::onRenderHighlight);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.ScenePreview::onRenderLevel);
-        NeoForge.EVENT_BUS.addListener(DialogueCamera::onRenderHand);
-        NeoForge.EVENT_BUS.addListener(DialogueCamera::onComputeFov);
-        NeoForge.EVENT_BUS.addListener(DialogueCamera::onRenderHighlight);
-        NeoForge.EVENT_BUS.addListener(StoryboundClientCommands::register);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevWorldPicker::onInteractionTriggered);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevTraceRecorder::onInteractionTriggered);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onInteractionTriggered);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onKey);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderGuiLayer);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderHand);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderHighlight);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderFramePre);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderFramePost);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.codex.CodexPhotoPrompt::onKey);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.tip.Tips::onKey);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.tip.Tips::onMouse);
-        NeoForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.world.ClientWorldRules::onItemTooltip);
+        MinecraftForge.EVENT_BUS.addListener(AreaRings::onRenderLevel);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.waypoint.ScentStrands::onRenderLevel);
+        MinecraftForge.EVENT_BUS.addListener(DialogueCamera::onRenderGuiLayer);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.camera.SceneCamera::onRenderGuiLayer);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.camera.SceneCamera::onRenderHand);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.camera.SceneCamera::onComputeFov);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.camera.SceneCamera::onComputeCameraAngles);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.camera.SceneCamera::onRenderHighlight);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.ScenePreview::onRenderLevel);
+        MinecraftForge.EVENT_BUS.addListener(DialogueCamera::onRenderHand);
+        MinecraftForge.EVENT_BUS.addListener(DialogueCamera::onComputeFov);
+        MinecraftForge.EVENT_BUS.addListener(DialogueCamera::onRenderHighlight);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundClientCommands::register);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevWorldPicker::onInteractionTriggered);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevTraceRecorder::onInteractionTriggered);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onInteractionTriggered);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onKey);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderGuiLayer);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderHand);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderHighlight);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderFramePre);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.dev.DevFrameCapture::onRenderFramePost);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.codex.CodexPhotoPrompt::onKey);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.tip.Tips::onKey);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.tip.Tips::onMouse);
+        MinecraftForge.EVENT_BUS.addListener(dev.dzenthai.storybound.client.world.ClientWorldRules::onItemTooltip);
         dev.dzenthai.storybound.module.world.WorldRules.setClientCraftBlocker(dev.dzenthai.storybound.client.world.ClientWorldRules::isCraftBlocked);
     }
 
@@ -129,7 +126,7 @@ public final class StoryboundClient {
         event.enqueueWork(() -> {
             // The item model picks the icon by document kind through this property.
             ItemProperties.register(DocumentRegistries.DOCUMENT_ITEM.get(), Storybound.id("kind"), (stack, level, entity, seed) -> {
-                DocumentRef ref = stack.get(DocumentRegistries.DOCUMENT_COMPONENT.get());
+                DocumentRef ref = DocumentRegistries.document(stack);
                 DocumentDefinition definition = ref != null ? DocumentRegistries.DOCUMENTS.clientStore().getOrNull(ref.id()) : null;
                 return definition != null ? definition.kind().modelPredicate() : 0f;
             });
@@ -170,7 +167,7 @@ public final class StoryboundClient {
         event.register(TALK);
     }
 
-    private static void onRegisterParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+    private static void onRegisterParticles(net.minecraftforge.client.event.RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(dev.dzenthai.storybound.module.waypoint.WaypointParticles.TRAIL.get(), dev.dzenthai.storybound.client.waypoint.TrailParticle.Provider::new);
         event.registerSpriteSet(dev.dzenthai.storybound.module.waypoint.WaypointParticles.WISP.get(), dev.dzenthai.storybound.client.waypoint.WispParticle.Provider::new);
     }
@@ -187,26 +184,40 @@ public final class StoryboundClient {
     }
 
     // Below chat and titles, above the vanilla HUD; hidden by F1 and F3 like the rest of it.
-    private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
+    private static void onRegisterGuiLayers(RegisterGuiOverlaysEvent event) {
+        ResourceLocation crosshair = VanillaGuiOverlay.CROSSHAIR.id();
         // Under the crosshair and the rest of the HUD: markers belong to the world.
-        event.registerBelow(VanillaGuiLayers.CROSSHAIR, Storybound.id("waypoint_markers"), WaypointMarkers::render);
-        event.registerBelow(VanillaGuiLayers.CROSSHAIR, Storybound.id("speech_bubbles"), SpeechBubbles::render);
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, Storybound.id("talk_hint"), TalkHint::render);
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, Storybound.id("observation"), ObservationHud::render);
-        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Storybound.id("quest_tracker"), QuestHud::render);
-        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, Storybound.id("reputation"), ReputationHud::render);
-        event.registerBelow(VanillaGuiLayers.CHAT, Storybound.id("dialogue_subtitles"), DialogueHud::render);
-        event.registerAbove(Storybound.id("dialogue_subtitles"), dev.dzenthai.storybound.client.codex.CodexPhotoPrompt.HUD_LAYER, dev.dzenthai.storybound.client.codex.CodexPhotoPrompt::render);
-        event.registerAbove(Storybound.id("dialogue_subtitles"), Storybound.id("tips"), dev.dzenthai.storybound.client.tip.Tips::render);
+        event.registerBelow(crosshair, "waypoint_markers", layer(WaypointMarkers::render));
+        event.registerBelow(crosshair, "speech_bubbles", layer(SpeechBubbles::render));
+        event.registerAbove(crosshair, "talk_hint", layer(TalkHint::render));
+        event.registerAbove(crosshair, "observation", layer(ObservationHud::render));
+        event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "quest_tracker", layer(QuestHud::render));
+        event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "reputation", layer(ReputationHud::render));
+        event.registerBelow(VanillaGuiOverlay.CHAT_PANEL.id(), "dialogue_subtitles", layer(DialogueHud::render));
+        event.registerAbove(Storybound.id("dialogue_subtitles"), dev.dzenthai.storybound.client.codex.CodexPhotoPrompt.HUD_LAYER.getPath(),
+                layer(dev.dzenthai.storybound.client.codex.CodexPhotoPrompt::render));
+        event.registerAbove(Storybound.id("dialogue_subtitles"), "tips", layer(dev.dzenthai.storybound.client.tip.Tips::render));
         // Over the world and the HUD, under the titles and the subtitles: text stands on the black.
-        event.registerBelow(VanillaGuiLayers.TITLE, Storybound.id("screen_fade"), ScreenFadeOverlay::render);
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, Storybound.id("dev_world_picker"), dev.dzenthai.storybound.client.dev.DevWorldPicker::renderHud);
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, Storybound.id("dev_trace_recorder"), dev.dzenthai.storybound.client.dev.DevTraceRecorder::renderHud);
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, dev.dzenthai.storybound.client.dev.DevFrameCapture.HUD_LAYER, dev.dzenthai.storybound.client.dev.DevFrameCapture::renderHud);
-        event.registerAbove(VanillaGuiLayers.CROSSHAIR, Storybound.id("story_debug"), DebugOverlay::render);
+        event.registerBelow(VanillaGuiOverlay.TITLE_TEXT.id(), "screen_fade", layer(ScreenFadeOverlay::render));
+        event.registerAbove(crosshair, "dev_world_picker", layer(dev.dzenthai.storybound.client.dev.DevWorldPicker::renderHud));
+        event.registerAbove(crosshair, "dev_trace_recorder", layer(dev.dzenthai.storybound.client.dev.DevTraceRecorder::renderHud));
+        event.registerAbove(crosshair, dev.dzenthai.storybound.client.dev.DevFrameCapture.HUD_LAYER.getPath(),
+                layer(dev.dzenthai.storybound.client.dev.DevFrameCapture::renderHud));
+        event.registerAbove(crosshair, "story_debug", layer(DebugOverlay::render));
     }
 
-    private static void onClientTick(ClientTickEvent.Post event) {
+    private interface HudLayer {
+        void render(net.minecraft.client.gui.GuiGraphics graphics, DeltaTracker deltaTracker);
+    }
+
+    private static IGuiOverlay layer(HudLayer layer) {
+        return (gui, graphics, partialTick, width, height) -> layer.render(graphics, DeltaTracker.of(partialTick));
+    }
+
+    private static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         dev.dzenthai.storybound.client.dev.DevWorldPicker.tick();
         dev.dzenthai.storybound.client.dev.DevTraceRecorder.tick();
         dev.dzenthai.storybound.client.dev.DevFrameCapture.tick();

@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
 
 /**
  * Where the player last saw the entity of each waypoint that follows one ({@code entity} and {@code nearest} targets),
@@ -35,25 +36,25 @@ public record WaypointSightings(Map<String, Sighting> seen) {
     }
 
     static @Nullable Sighting get(ServerPlayer player, String key) {
-        return player.getData(WaypointRegistries.SIGHTINGS).seen().get(key);
+        return Attachments.getData(player, WaypointRegistries.SIGHTINGS).seen().get(key);
     }
 
     static void put(ServerPlayer player, String key, Sighting sighting) {
-        WaypointSightings current = player.getData(WaypointRegistries.SIGHTINGS);
+        WaypointSightings current = Attachments.getData(player, WaypointRegistries.SIGHTINGS);
         if (sighting.equals(current.seen().get(key))) {
             return;
         }
         Map<String, Sighting> next = new HashMap<>(current.seen());
         next.put(key, sighting);
-        player.setData(WaypointRegistries.SIGHTINGS, new WaypointSightings(next));
+        Attachments.setData(player, WaypointRegistries.SIGHTINGS, new WaypointSightings(next));
     }
 
     static void forget(ServerPlayer player, String key) {
-        WaypointSightings current = player.getData(WaypointRegistries.SIGHTINGS);
+        WaypointSightings current = Attachments.getData(player, WaypointRegistries.SIGHTINGS);
         if (current.seen().containsKey(key)) {
             Map<String, Sighting> next = new HashMap<>(current.seen());
             next.remove(key);
-            player.setData(WaypointRegistries.SIGHTINGS, new WaypointSightings(next));
+            Attachments.setData(player, WaypointRegistries.SIGHTINGS, new WaypointSightings(next));
         }
     }
 }

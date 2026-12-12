@@ -2,7 +2,6 @@ package dev.dzenthai.storybound.mixin;
 
 import dev.dzenthai.storybound.module.document.DocumentRegistries;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -54,10 +53,10 @@ public abstract class LecternBlockEntityMixin extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag() {
         // Only sync Storybound document stacks so vanilla written books do not bloat chunk/update packets.
         if (this.book.is(DocumentRegistries.DOCUMENT_ITEM.get())) {
-            return this.saveCustomOnly(registries);
+            return this.saveWithoutMetadata();
         }
         return new CompoundTag();
     }

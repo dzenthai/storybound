@@ -7,6 +7,7 @@ import dev.dzenthai.storybound.core.data.ColorCodec;
 import dev.dzenthai.storybound.network.FadePayload;
 import dev.dzenthai.storybound.network.StoryboundNetwork;
 import net.minecraft.server.level.ServerPlayer;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * A fade of the player's screen to a colour and back: {@code { "in": 0.5, "stay": 1, "out": 0.5, "color": "#000000" }},
@@ -21,10 +22,10 @@ public record ScreenFade(float in, float stay, float out, int color) {
     public static final int BLACK = 0xFF000000;
 
     public static final MapCodec<ScreenFade> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            Codec.floatRange(0, MAX_EDGE).optionalFieldOf("in", 0.5f).forGetter(ScreenFade::in),
-            Codec.floatRange(0, MAX_STAY).optionalFieldOf("stay", 1f).forGetter(ScreenFade::stay),
-            Codec.floatRange(0, MAX_EDGE).optionalFieldOf("out", 0.5f).forGetter(ScreenFade::out),
-            ColorCodec.CODEC.optionalFieldOf("color", BLACK).forGetter(ScreenFade::color)
+            Codecs.optionalFieldOf(Codec.floatRange(0, MAX_EDGE), "in", 0.5f).forGetter(ScreenFade::in),
+            Codecs.optionalFieldOf(Codec.floatRange(0, MAX_STAY), "stay", 1f).forGetter(ScreenFade::stay),
+            Codecs.optionalFieldOf(Codec.floatRange(0, MAX_EDGE), "out", 0.5f).forGetter(ScreenFade::out),
+            Codecs.optionalFieldOf(ColorCodec.CODEC, "color", BLACK).forGetter(ScreenFade::color)
     ).apply(instance, ScreenFade::new));
     public static final Codec<ScreenFade> CODEC = MAP_CODEC.codec();
 

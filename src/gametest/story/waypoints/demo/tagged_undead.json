@@ -2,7 +2,7 @@
   "name": "demo.waypoint.village.name",
   "target": {
     "nearest": {
-      "type": "#minecraft:undead"
+      "type": "#minecraft:skeletons"
     }
   },
   "conditions": {

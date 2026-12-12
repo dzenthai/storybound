@@ -10,13 +10,11 @@ import dev.dzenthai.storybound.module.quest.Quests;
 import dev.dzenthai.storybound.network.OpenDocumentPayload;
 import dev.dzenthai.storybound.network.StoryboundNetwork;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomModelData;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 /** Reading and issuing documents. The server decides what was read; the client only shows it. */
@@ -58,9 +56,9 @@ public final class Documents {
     /** A document item; also applies the definition's {@code custom_model_data}. */
     public static ItemStack createStack(ResourceLocation id, @Nullable DocumentDefinition definition) {
         ItemStack stack = new ItemStack(DocumentRegistries.DOCUMENT_ITEM.get());
-        stack.set(DocumentRegistries.DOCUMENT_COMPONENT.get(), new DocumentRef(id));
+        DocumentRegistries.setDocument(stack, new DocumentRef(id));
         if (definition != null) {
-            definition.customModelData().ifPresent(value -> stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(value)));
+            definition.customModelData().ifPresent(value -> DocumentRegistries.setCustomModelData(stack, value));
         }
         return stack;
     }

@@ -24,9 +24,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
+import dev.dzenthai.storybound.platform.SavedDataFactory;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * "One, picked by the mod": an NPC binding for every entity of a kind with {@code "one": true} (an Elder: a grown
@@ -43,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class NpcParts extends SavedData {
     private static final String NAME = "storybound_npc_parts";
-    private static final Factory<NpcParts> FACTORY = new Factory<>(NpcParts::new, NpcParts::load, null);
+    private static final SavedDataFactory<NpcParts> FACTORY = new SavedDataFactory<>(NpcParts::new, NpcParts::load);
     /** Bumped on every load of the bindings: the parts are checked against them on their next use. */
     private static int bindingsGeneration;
 
@@ -60,7 +63,7 @@ public final class NpcParts extends SavedData {
                 UUIDUtil.STRING_CODEC.fieldOf("holder").forGetter(Part::holder),
                 Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Part::dimension),
                 BlockPos.CODEC.fieldOf("pos").forGetter(Part::pos),
-                Codec.BOOL.optionalFieldOf("ended", false).forGetter(Part::ended)
+                Codecs.optionalFieldOf(Codec.BOOL, "ended", false).forGetter(Part::ended)
         ).apply(instance, Part::new));
     }
 
@@ -96,7 +99,7 @@ public final class NpcParts extends SavedData {
 
     /** The parts, checked against the bindings loaded now. */
     private static NpcParts get(MinecraftServer server) {
-        NpcParts data = server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        NpcParts data = FACTORY.get(server.overworld(), NAME);
         if (data.generation != bindingsGeneration) {
             data.generation = bindingsGeneration;
             data.follow(server);
@@ -260,7 +263,7 @@ public final class NpcParts extends SavedData {
 
     /** Whether a binding by hand (or one stored on the entity) is for the entity. */
     private static boolean byHand(Entity entity) {
-        return entity.hasData(DialogueRegistries.NPC_BINDING)
+        return Attachments.hasData(entity, DialogueRegistries.NPC_BINDING)
                 || NpcBindings.files().stream().anyMatch(entry -> entry.getValue().byHand() && entry.getValue().matches(entity));
     }
 
@@ -321,7 +324,7 @@ public final class NpcParts extends SavedData {
     private static final Codec<Map<UUID, List<String>>> UNTAG = Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.STRING.listOf());
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         Codec.unboundedMap(ResourceLocation.CODEC, Part.CODEC).encodeStart(NbtOps.INSTANCE, parts)
                 .resultOrPartial(error -> Storybound.LOGGER.error("Storybound: failed to save the NPCs' parts: {}", error))
                 .ifPresent(map -> tag.put("parts", map));

@@ -262,7 +262,7 @@ public final class ClientDevStore {
 
     /** A new node's id, in the story's namespace. */
     public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, path);
+        return new ResourceLocation(namespace, path);
     }
 
     public static String sourceLanguage() {

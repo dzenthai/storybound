@@ -6,6 +6,7 @@ import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.core.data.ColorCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * How waypoint markers are drawn in the world, from {@code assets/<ns>/storybound/waypoint_styles/<path>.json}. One
@@ -29,19 +30,19 @@ public record WaypointStyle(ResourceLocation icon, ResourceLocation areaIcon, Re
             11, 0xFFFFFFFF, 0xFFFFFFFF, NameMode.TRACKED, true, 96f, 768f, 4f);
 
     public static final Codec<WaypointStyle> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.optionalFieldOf("icon", FALLBACK.icon).forGetter(WaypointStyle::icon),
-            ResourceLocation.CODEC.optionalFieldOf("area_icon", FALLBACK.areaIcon).forGetter(WaypointStyle::areaIcon),
-            ResourceLocation.CODEC.optionalFieldOf("event_icon", FALLBACK.eventIcon).forGetter(WaypointStyle::eventIcon),
-            ResourceLocation.CODEC.optionalFieldOf("question_icon", FALLBACK.questionIcon).forGetter(WaypointStyle::questionIcon),
-            ResourceLocation.CODEC.optionalFieldOf("arrow", FALLBACK.arrow).forGetter(WaypointStyle::arrow),
-            Codec.intRange(4, 64).optionalFieldOf("size", FALLBACK.size).forGetter(WaypointStyle::size),
-            ColorCodec.CODEC.optionalFieldOf("text_color", FALLBACK.textColor).forGetter(WaypointStyle::textColor),
-            ColorCodec.CODEC.optionalFieldOf("distance_color", FALLBACK.distanceColor).forGetter(WaypointStyle::distanceColor),
-            NameMode.CODEC.optionalFieldOf("name", FALLBACK.name).forGetter(WaypointStyle::name),
-            Codec.BOOL.optionalFieldOf("distance", FALLBACK.distance).forGetter(WaypointStyle::distance),
-            Codec.floatRange(0f, 100_000f).optionalFieldOf("fade_start", FALLBACK.fadeStart).forGetter(WaypointStyle::fadeStart),
-            Codec.floatRange(0f, 100_000f).optionalFieldOf("max_distance", FALLBACK.maxDistance).forGetter(WaypointStyle::maxDistance),
-            Codec.floatRange(0f, 64f).optionalFieldOf("hide_within", FALLBACK.hideWithin).forGetter(WaypointStyle::hideWithin)
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "icon", FALLBACK.icon).forGetter(WaypointStyle::icon),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "area_icon", FALLBACK.areaIcon).forGetter(WaypointStyle::areaIcon),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "event_icon", FALLBACK.eventIcon).forGetter(WaypointStyle::eventIcon),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "question_icon", FALLBACK.questionIcon).forGetter(WaypointStyle::questionIcon),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "arrow", FALLBACK.arrow).forGetter(WaypointStyle::arrow),
+            Codecs.optionalFieldOf(Codec.intRange(4, 64), "size", FALLBACK.size).forGetter(WaypointStyle::size),
+            Codecs.optionalFieldOf(ColorCodec.CODEC, "text_color", FALLBACK.textColor).forGetter(WaypointStyle::textColor),
+            Codecs.optionalFieldOf(ColorCodec.CODEC, "distance_color", FALLBACK.distanceColor).forGetter(WaypointStyle::distanceColor),
+            Codecs.optionalFieldOf(NameMode.CODEC, "name", FALLBACK.name).forGetter(WaypointStyle::name),
+            Codecs.optionalFieldOf(Codec.BOOL, "distance", FALLBACK.distance).forGetter(WaypointStyle::distance),
+            Codecs.optionalFieldOf(Codec.floatRange(0f, 100_000f), "fade_start", FALLBACK.fadeStart).forGetter(WaypointStyle::fadeStart),
+            Codecs.optionalFieldOf(Codec.floatRange(0f, 100_000f), "max_distance", FALLBACK.maxDistance).forGetter(WaypointStyle::maxDistance),
+            Codecs.optionalFieldOf(Codec.floatRange(0f, 64f), "hide_within", FALLBACK.hideWithin).forGetter(WaypointStyle::hideWithin)
     ).apply(instance, WaypointStyle::new));
 
     /** When the waypoint's name shows under its icon. */

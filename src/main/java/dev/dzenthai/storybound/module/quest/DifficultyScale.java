@@ -19,8 +19,8 @@ import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
@@ -181,7 +181,7 @@ public record DifficultyScale(Style style, List<Level> levels) {
         }
         return level(difficulty)
                 .<Component>map(level -> Component.translatableWithFallback(level.name(), level.name().startsWith("storybound.difficulty.")
-                        ? level.id() : level.name()).withColor(level.color()))
+                        ? level.id() : level.name()).withStyle(style -> style.withColor(level.color())))
                 .orElseGet(() -> Component.literal(difficulty.level().orElse("?")).withStyle(ChatFormatting.GRAY));
     }
 }

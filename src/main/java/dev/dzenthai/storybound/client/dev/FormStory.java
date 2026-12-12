@@ -23,6 +23,7 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * The forms of the story's other kinds ({@link FormView}): quests, the Codex, bosses, documents.
@@ -200,9 +201,9 @@ abstract class FormStory extends FormDialogues {
         JsonObject owner = objectAt(path);
         ResourceLocation id = key.id();
         String named;
-        if (key.type().equals(ClientDevStore.TYPE_BOSS) && path.size() == 1 && path.getFirst() instanceof String part && BOSS_PARTS.contains(part)) {
+        if (key.type().equals(ClientDevStore.TYPE_BOSS) && path.size() == 1 && path.get(0) instanceof String part && BOSS_PARTS.contains(part)) {
             named = "bosses/" + id.getPath() + "/" + part;
-        } else if (key.type().equals(ClientDevStore.TYPE_CODEX) && path.size() == 2 && "sections".equals(path.getFirst())
+        } else if (key.type().equals(ClientDevStore.TYPE_CODEX) && path.size() == 2 && "sections".equals(path.get(0))
                 && owner != null && owner.get("id") instanceof JsonPrimitive section && !section.getAsString().isBlank()) {
             named = "codex/" + id.getPath() + "/" + section.getAsString();
         } else {
@@ -226,13 +227,13 @@ abstract class FormStory extends FormDialogues {
         String first = current.lines().filter(line -> !line.isBlank()).findFirst().orElse("");
         String shown = screen.font().plainSubstrByWidth("✎ " + (first.isEmpty() ? DevUi.str("text.empty") : first), w - 8);
         StoryLinks.NodeKey key = host.node();
-        String section = path.getLast() instanceof String part ? fieldLabel(part, false).getString() : sectionName(objectAt(path));
+        String section = Lists.last(path) instanceof String part ? fieldLabel(part, false).getString() : sectionName(objectAt(path));
         Button button = Button.builder(Component.literal(shown), b -> screen.textEditor().open(
                 DevUi.text("text.title_section", key != null ? StoryView.title(key) : "", section), current, StoryInspector.hint(textId),
                 text -> {
                     DevRequests.saveText(textId, text);
                     JsonObject owner = ensureObject(path);
-                    if ("rewards".equals(path.getLast()) && !owner.has(name) && !text.isBlank()) {
+                    if ("rewards".equals(Lists.last(path)) && !owner.has(name) && !text.isBlank()) {
                         owner.addProperty(name, textId.toString());
                         host.changed();
                     }
@@ -339,10 +340,10 @@ abstract class FormStory extends FormDialogues {
 
     /** The sources a section opens on while it names none: a boss's lore on sight, the rest on a kill; a Codex section always names them. */
     private List<String> defaultSources(List<Object> path) {
-        if (path.size() == 1 && "lore".equals(path.getFirst())) {
+        if (path.size() == 1 && "lore".equals(path.get(0))) {
             return List.of("seen");
         }
-        if (path.size() == 1 && path.getFirst() instanceof String part && BOSS_PARTS.contains(part)) {
+        if (path.size() == 1 && path.get(0) instanceof String part && BOSS_PARTS.contains(part)) {
             return List.of("killed");
         }
         if (host.root().has("place")) {
@@ -608,7 +609,7 @@ abstract class FormStory extends FormDialogues {
             return;
         }
         List<String> sources = stringsOf(unlock.get("on"));
-        if (sources.size() == 1 && (sources.getFirst().equals("manual") || sources.getFirst().equals("seen") || sources.getFirst().equals("visited"))) {
+        if (sources.size() == 1 && (sources.get(0).equals("manual") || sources.get(0).equals("seen") || sources.get(0).equals("visited"))) {
             JsonArray on = new JsonArray();
             on.add(nextSource);
             unlock.add("on", on);
@@ -616,7 +617,7 @@ abstract class FormStory extends FormDialogues {
     }
 
     private static String codexPlaceSummary(@Nullable JsonObject place) {
-        if (place == null || place.isEmpty()) {
+        if (place == null || place.entrySet().isEmpty()) {
             return DevUi.str("codex.place_empty");
         }
         List<String> parts = new ArrayList<>();
@@ -627,7 +628,7 @@ abstract class FormStory extends FormDialogues {
             List<String> ids = stringsOf(place.get(field) instanceof JsonPrimitive one ? asList(one) : place.get(field));
             ids.forEach(id -> parts.add(DevUi.humanize(id.substring(id.indexOf(':') + 1))));
         }
-        if (place.get("area") instanceof JsonObject area && !area.isEmpty()) {
+        if (place.get("area") instanceof JsonObject area && !area.entrySet().isEmpty()) {
             parts.add(DevUi.str("field.area"));
         }
         return parts.isEmpty() ? DevUi.str("codex.place_empty") : "🗺 " + String.join(" · ", parts);
@@ -684,7 +685,7 @@ abstract class FormStory extends FormDialogues {
         String namespace = key != null ? key.id().getNamespace() : ClientDevStore.namespace();
         String rawPath = key != null ? key.id().getPath() : "entry";
         String safe = ("codex_" + rawPath.replace('/', '_')).toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_.-]", "_");
-        return ResourceLocation.fromNamespaceAndPath(namespace, safe);
+        return new ResourceLocation(namespace, safe);
     }
 
     /**
@@ -825,7 +826,7 @@ abstract class FormStory extends FormDialogues {
         }
         String kind = document.get("kind") instanceof JsonPrimitive value ? value.getAsString() : "";
         boolean top = path.isEmpty();
-        boolean inJournal = path.size() == 1 && "journal".equals(path.getFirst());
+        boolean inJournal = path.size() == 1 && "journal".equals(path.get(0));
         if (top && name.equals("style")) {
             String style = switch (kind) {
                 case "book" -> "book_leather";
@@ -1166,7 +1167,7 @@ abstract class FormStory extends FormDialogues {
         }
         labelRow(fieldLabel("components", false, schema));
         int rowTop = rowY(LABEL_H + CONTROL_H) + LABEL_H;
-        JsonObject components = rule != null && rule.get("components") instanceof JsonObject obj && !obj.isEmpty() ? obj : null;
+        JsonObject components = rule != null && rule.get("components") instanceof JsonObject obj && !obj.entrySet().isEmpty() ? obj : null;
         int clearW = components != null ? 20 : 0;
         Component label = components != null
                 ? Component.literal("✋ ").append(DevUi.text("world.loot.components_set", components.size()))
@@ -1356,7 +1357,7 @@ abstract class FormStory extends FormDialogues {
             screen.add(removeButton(rowTop - 1, DevUi.text("screen_text.remove"), b -> {
                 JsonObject owner = ensureObject(at);
                 owner.remove(moment);
-                if (owner.isEmpty()) {
+                if (owner.entrySet().isEmpty()) {
                     ensureObject(path).remove("screen_text");
                 }
                 host.changed();

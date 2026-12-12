@@ -187,10 +187,5 @@ public final class ClientConfigTexts {
         public Map<String, String> getLanguageData() {
             return base.getLanguageData();
         }
-
-        @Override
-        public @Nullable Component getComponent(String key) {
-            return translation(key) != null ? null : base.getComponent(key);
-        }
     }
 }

@@ -49,10 +49,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import dev.dzenthai.storybound.platform.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * A scene's camera view: the editor becomes a panel on the left and the rest of the screen is the world as the scene's
@@ -268,11 +269,6 @@ public final class ScenePreview extends Screen implements Catalog.Host {
     @Override
     public boolean isPauseScreen() {
         return false;
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // The world is the picture; only the panel has a ground.
     }
 
     private int left() {
@@ -543,7 +539,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
                 Vec2 r = authored.get(i);
                 out.add(new Vec2(Mth.wrapDegrees(effectiveYaw + r.x), Mth.clamp(r.y, -89.9f, 89.9f)));
             } else if (!out.isEmpty()) {
-                out.add(out.getLast());
+                out.add(Lists.last(out));
             } else {
                 SceneCamera.Pose f = SceneCamera.facing(pts.get(i), target);
                 out.add(new Vec2(f.yaw(), f.pitch()));
@@ -1434,7 +1430,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             if (selectedPoint == 0 && !camera().has("to")) {
                 List<Vec2> rots = new java.util.ArrayList<>(localRotations(shot));
                 if (rots.size() >= 2) {
-                    rots.set(rots.size() - 1, rots.getFirst());
+                    rots.set(rots.size() - 1, rots.get(0));
                     writeRotations(shot, rots);
                 }
             }
@@ -1606,7 +1602,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
                 case CUES -> "scene_view.tab_cues";
             };
             Component label = Component.literal((current ? "• " : "") + DevUi.str(key))
-                    .withColor(current ? DevUi.ACCENT : DevUi.LABEL);
+                    .withStyle(style -> style.withColor(current ? DevUi.ACCENT : DevUi.LABEL));
             addRenderableWidget(Button.builder(label, b -> {
                 if (panelTab != tab) {
                     panelTab = tab;
@@ -1656,16 +1652,16 @@ public final class ScenePreview extends Screen implements Catalog.Host {
                     .bounds(x, barY, 75, 19).tooltip(Tooltip.create(DevUi.text("scene_view.play_tooltip"))).build());
             addRenderableWidget(Button.builder(Component.literal("⏩ ").append(DevUi.text("scene_view.play_scene")), b -> playScene())
                     .bounds(x + 78, barY, 79, 19).tooltip(Tooltip.create(DevUi.text("scene_view.play_scene_tooltip"))).build());
-            addRenderableWidget(Button.builder(Component.literal(grid ? "⊞" : "⊟").withColor(grid ? DevUi.ACCENT : DevUi.LABEL), b -> {
+            addRenderableWidget(Button.builder(Component.literal(grid ? "⊞" : "⊟").withStyle(style -> style.withColor(grid ? DevUi.ACCENT : DevUi.LABEL)), b -> {
                 grid = !grid;
                 build();
             }).bounds(x + 160, barY, 19, 19).tooltip(Tooltip.create(DevUi.text("scene_view.grid_tooltip"))).build());
-            addRenderableWidget(Button.builder(Component.literal("⌨").withColor(helpShown ? DevUi.ACCENT : DevUi.LABEL), b -> {
+            addRenderableWidget(Button.builder(Component.literal("⌨").withStyle(style -> style.withColor(helpShown ? DevUi.ACCENT : DevUi.LABEL)), b -> {
                 helpShown = !helpShown;
                 build();
             }).bounds(x + 181, barY, 19, 19).tooltip(Tooltip.create(DevUi.text("scene_view.help_tooltip"))).build());
         }
-        addRenderableWidget(Button.builder(DevUi.text("scene_view.save").copy().withColor(DevUi.ACCENT), b -> save())
+        addRenderableWidget(Button.builder(DevUi.text("scene_view.save").copy().withStyle(style -> style.withColor(DevUi.ACCENT)), b -> save())
                 .bounds(x, height - 28, 98, 20).tooltip(Tooltip.create(DevUi.text("scene_view.save_tooltip"))).build());
         addRenderableWidget(Button.builder(DevUi.text("scene_view.close"), b -> close()).bounds(x + 102, height - 28, 98, 20).build());
     }
@@ -1974,7 +1970,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
 
     private Component freeLabel() {
         return view == View.FREE
-                ? DevUi.text("scene_view.free").copy().withColor(DevUi.ACCENT)
+                ? DevUi.text("scene_view.free").copy().withStyle(style -> style.withColor(DevUi.ACCENT))
                 : DevUi.text("scene_view.free_off");
     }
 
@@ -2228,7 +2224,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
                 int col = n % cols;
                 int row = n / cols;
                 Component tabLabel = Component.literal((current ? "• " : "") + DevUi.str("scene.cue." + sibKind))
-                        .withColor(current ? DevUi.ACCENT : cueColor(sibKind));
+                        .withStyle(style -> style.withColor(current ? DevUi.ACCENT : cueColor(sibKind)));
                 addRenderableWidget(Button.builder(tabLabel, b -> {
                     selectedCue = cueIndex;
                     build();
@@ -2264,7 +2260,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             double removedAt = cueAt(cue);
             during(shot).remove(selectedCue);
             List<Integer> remaining = cuesAtSecond(shot, removedAt);
-            selectedCue = remaining.isEmpty() ? -1 : remaining.getFirst();
+            selectedCue = remaining.isEmpty() ? -1 : remaining.get(0);
             changed();
             build();
         }).bounds(x + 181, y, 19, 19).tooltip(Tooltip.create(DevUi.text("scene_view.cue_remove"))).build());
@@ -2418,7 +2414,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
     private int textBox(int x, int y, JsonObject inner, String field, String hint, String path, String language) {
         EditBox box = addRenderableWidget(new EditBox(font, x, y, 200, 16, Component.empty()));
         box.setMaxLength(512);
-        box.setHint(DevUi.text(hint).copy().withColor(DevUi.HINT));
+        box.setHint(DevUi.text(hint).copy().withStyle(style -> style.withColor(DevUi.HINT)));
         String key = ClientDevStore.getKey(inner, field);
         // A key with no text yet (just saved, the server's answer not here) shows empty instead of the key itself.
         String shown = ClientDevStore.readStoryText(inner, field, "", language);
@@ -2457,7 +2453,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
     private int soundBox(int x, int y, boolean music, String hint, java.util.function.Supplier<String> read, java.util.function.Consumer<String> write) {
         EditBox box = addRenderableWidget(new EditBox(font, x, y, 154, 19, Component.empty()));
         box.setMaxLength(256);
-        box.setHint(DevUi.text(hint).copy().withColor(DevUi.HINT));
+        box.setHint(DevUi.text(hint).copy().withStyle(style -> style.withColor(DevUi.HINT)));
         filling = true;
         box.setValue(read.get());
         filling = false;
@@ -2685,7 +2681,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
                 graphics.drawString(font, "×" + count, mx + halfW + 2, top + 6, picked || hover ? DevUi.ACCENT : DevUi.TEXT, true);
             }
             if (picked || hover) {
-                int topCueIdx = picked ? selectedCue : group.indices().getFirst();
+                int topCueIdx = picked ? selectedCue : group.indices().get(0);
                 int capCol = cueColor(cueKind(during.get(topCueIdx).getAsJsonObject()));
                 graphics.fill(mx - halfW - 1, top - 4, mx + halfW + 1, top, capCol);
                 DevUi.frame(graphics, mx - halfW - 2, top - 5, halfW * 2 + 4, 6, 0xFFFFFFFF);
@@ -2712,7 +2708,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             int badgeX = badgeGroup.x();
             JsonArray during = during(badgeGroup.shotIndex());
             int leadIdx = badgeGroup.shotIndex() == shot && badgeGroup.indices().contains(selectedCue)
-                    ? selectedCue : badgeGroup.indices().getFirst();
+                    ? selectedCue : badgeGroup.indices().get(0);
             JsonObject leadCue = during.get(leadIdx).getAsJsonObject();
             long age = net.minecraft.Util.getMillis() - cueAddedAt;
             boolean flashing = badgeFromAdd && age >= 0 && age < 1800;
@@ -2756,7 +2752,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
     private Component cueGroupBadgeLabel(CueGroup group) {
         JsonArray during = during(group.shotIndex());
         if (group.indices().size() == 1) {
-            return cueBadgeLabel(during.get(group.indices().getFirst()).getAsJsonObject());
+            return cueBadgeLabel(during.get(group.indices().get(0)).getAsJsonObject());
         }
         List<String> names = new java.util.ArrayList<>();
         for (int idx : group.indices()) {
@@ -2803,11 +2799,11 @@ public final class ScenePreview extends Screen implements Catalog.Host {
                 pushUndo();
                 DevSoundPreview.stop();
                 int removeIdx = hit.shotIndex() == shot && hit.indices().contains(selectedCue)
-                        ? selectedCue : hit.indices().getLast();
+                        ? selectedCue : Lists.last(hit.indices());
                 during(hit.shotIndex()).remove(removeIdx);
                 if (hit.shotIndex() == shot) {
                     List<Integer> remaining = cuesAtSecond(shot, hit.at());
-                    selectedCue = remaining.isEmpty() ? -1 : remaining.getFirst();
+                    selectedCue = remaining.isEmpty() ? -1 : remaining.get(0);
                 }
                 changed();
                 build();
@@ -2817,7 +2813,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             if (hit.indices().contains(selectedCue)) {
                 groupToCycle = hit.indices().size() > 1 ? hit.indices().get((hit.indices().indexOf(selectedCue) + 1) % hit.indices().size()) : -1;
             } else {
-                selectedCue = hit.indices().getFirst();
+                selectedCue = hit.indices().get(0);
                 groupToCycle = -1;
             }
             panelTab = PanelTab.CUES;
@@ -2935,7 +2931,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             changed();
             build();
         }).bounds(x + 139, y, 19, 19).tooltip(Tooltip.create(DevUi.text("scene_view.swap_tooltip"))).build());
-        captureButton = addRenderableWidget(Button.builder(Component.literal("📷").withColor(view == View.FREE ? DevUi.ACCENT : DevUi.LABEL), b -> captureFromHere())
+        captureButton = addRenderableWidget(Button.builder(Component.literal("📷").withStyle(style -> style.withColor(view == View.FREE ? DevUi.ACCENT : DevUi.LABEL)), b -> captureFromHere())
                 .bounds(x + 160, y, 19, 19).tooltip(Tooltip.create(DevUi.text("scene_view.here_tooltip"))).build());
         captureButton.active = view == View.FREE;
         Button removeBtn = addRenderableWidget(Button.builder(Component.literal("✕"), b -> removeSelectedVia())
@@ -2955,7 +2951,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             int bw = col == cols - 1 ? 200 - col * (tabW + gap) : tabW;
             String name = isFrom ? DevUi.str("scene_view.from") : isTo ? DevUi.str("scene_view.to") : "#" + idx;
             int color = current ? DevUi.ACCENT : isFrom ? START : isTo ? END : VIA;
-            Component tabLabel = Component.literal((current ? "• " : "") + name).withColor(color);
+            Component tabLabel = Component.literal((current ? "• " : "") + name).withStyle(style -> style.withColor(color));
             Component tip = isFrom ? DevUi.text("scene_view.from") : isTo ? DevUi.text("scene_view.to") : DevUi.text("scene_view.via_point", idx);
             addRenderableWidget(Button.builder(tabLabel, b -> {
                 selectedPoint = idx;
@@ -3920,7 +3916,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
         }
         if (dragging == DRAG_CUE) {
-            if (selectedCue() instanceof JsonObject cue) {
+            if ((Object) selectedCue() instanceof JsonObject cue) {
                 double target = Math.round(secondsAtX(shot, mouseX) * 10) / 10.0;
                 if (Math.abs(target - cueAt(cue)) >= 0.08
                         && !cueKindsAtSecond(shot, target, selectedCue).contains(cueKind(cue))) {
@@ -4052,7 +4048,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (catalog.isOpen()) {
             catalog.scroll(scrollY);
             return true;
@@ -4182,7 +4178,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
             glide.by(-scrollY * 18);
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override
@@ -4406,7 +4402,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
         if (captureButton != null) {
             boolean canCapture = view == View.FREE;
             captureButton.active = canCapture;
-            captureButton.setMessage(Component.literal("📷").withColor(canCapture ? DevUi.ACCENT : DevUi.LABEL));
+            captureButton.setMessage(Component.literal("📷").withStyle(style -> style.withColor(canCapture ? DevUi.ACCENT : DevUi.LABEL)));
         }
         if (catalog.isOpen()) {
             graphics.flush();
@@ -4922,7 +4918,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
                 || Minecraft.getInstance().screen != preview || preview.view == View.SCENE || preview.talk(preview.shot)) {
             return;
         }
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float partialTick = event.getPartialTick();
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
@@ -5029,7 +5025,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
         Vec3 normal = b.subtract(a);
         normal = normal.lengthSqr() > 1.0e-9 ? normal.normalize() : new Vec3(0, 1, 0);
         PoseStack.Pose last = pose.last();
-        lines.addVertex(last, (float) a.x, (float) a.y, (float) a.z).setColor(color).setNormal(last, (float) normal.x, (float) normal.y, (float) normal.z);
-        lines.addVertex(last, (float) b.x, (float) b.y, (float) b.z).setColor(color).setNormal(last, (float) normal.x, (float) normal.y, (float) normal.z);
+        lines.vertex(last.pose(), (float) a.x, (float) a.y, (float) a.z).color(color).normal(last.normal(), (float) normal.x, (float) normal.y, (float) normal.z).endVertex();
+        lines.vertex(last.pose(), (float) b.x, (float) b.y, (float) b.z).color(color).normal(last.normal(), (float) normal.x, (float) normal.y, (float) normal.z).endVertex();
     }
 }

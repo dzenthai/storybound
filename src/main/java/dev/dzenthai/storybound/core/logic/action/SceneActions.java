@@ -47,8 +47,10 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.EventHooks;
+import net.minecraftforge.event.ForgeEventFactory;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /**
  * Actions that stage a scene without {@code run_command}, so the validator and the editor know what they do: an
@@ -92,7 +94,7 @@ public final class SceneActions {
         public static final int DEFAULT_RADIUS = 64;
         public static final Codec<PoiAt> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).fieldOf("poi").forGetter(PoiAt::poi),
-                Codec.intRange(1, PoiLookup.MAX_RANGE).optionalFieldOf("radius", DEFAULT_RADIUS).forGetter(PoiAt::radius)
+                Codecs.optionalFieldOf(Codec.intRange(1, PoiLookup.MAX_RANGE), "radius", DEFAULT_RADIUS).forGetter(PoiAt::radius)
         ).apply(instance, PoiAt::new));
     }
 
@@ -101,10 +103,14 @@ public final class SceneActions {
         Anchor PLAYER = new ByTarget(Target.PLAYER);
         Codec<Anchor> CODEC = Codec.either(Target.CODEC, Codec.either(PoiAt.CODEC, EntitySelector.CODEC)).xmap(
                 either -> either.map(ByTarget::new, rest -> rest.map(ByPoi::new, ByEntity::new)),
-                anchor -> switch (anchor) {
-                    case ByTarget target -> Either.left(target.target());
-                    case ByPoi poi -> Either.right(Either.left(poi.poi()));
-                    case ByEntity entity -> Either.right(Either.right(entity.selector()));
+                anchor -> {
+                    if (anchor instanceof ByTarget target) {
+                        return Either.left(target.target());
+                    }
+                    if (anchor instanceof ByPoi poi) {
+                        return Either.right(Either.left(poi.poi()));
+                    }
+                    return Either.right(Either.right(((ByEntity) anchor).selector()));
                 });
 
         record ByTarget(Target target) implements Anchor {}
@@ -122,11 +128,11 @@ public final class SceneActions {
     public record Place(Optional<Vec3> pos, Optional<ResourceKey<Level>> dimension, Anchor at, Optional<Anchor> fallback, Vec3 offset) {
         static final Place HERE = new Place(Optional.empty(), Optional.empty(), Anchor.PLAYER, Optional.empty(), Vec3.ZERO);
         public static final MapCodec<Place> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                Vec3.CODEC.optionalFieldOf("pos").forGetter(Place::pos),
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(Place::dimension),
-                Anchor.CODEC.optionalFieldOf("at", Anchor.PLAYER).forGetter(Place::at),
-                Anchor.CODEC.optionalFieldOf("fallback").forGetter(Place::fallback),
-                Vec3.CODEC.optionalFieldOf("offset", Vec3.ZERO).forGetter(Place::offset)
+                Codecs.optionalFieldOf(Vec3.CODEC, "pos").forGetter(Place::pos),
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension").forGetter(Place::dimension),
+                Codecs.optionalFieldOf(Anchor.CODEC, "at", Anchor.PLAYER).forGetter(Place::at),
+                Codecs.optionalFieldOf(Anchor.CODEC, "fallback").forGetter(Place::fallback),
+                Codecs.optionalFieldOf(Vec3.CODEC, "offset", Vec3.ZERO).forGetter(Place::offset)
         ).apply(instance, Place::new));
 
         public record Resolved(ServerLevel level, Vec3 pos) {}
@@ -150,26 +156,22 @@ public final class SceneActions {
         }
 
         static Resolved resolveAnchor(StoryContext context, Anchor anchor, Vec3 offset) throws StoryException {
-            return switch (anchor) {
-                case Anchor.ByTarget byTarget -> {
-                    Entity entity = byTarget.target().resolve(context);
-                    yield new Resolved((ServerLevel) entity.level(), entity.position().add(offset));
+            if (anchor instanceof Anchor.ByTarget byTarget) {
+                Entity entity = byTarget.target().resolve(context);
+                return new Resolved((ServerLevel) entity.level(), entity.position().add(offset));
+            }
+            if (anchor instanceof Anchor.ByPoi byPoi) {
+                BlockPos found = PoiLookup.nearest(context.player(), byPoi.poi().poi(), byPoi.poi().radius()).orElse(null);
+                if (found == null) {
+                    throw new StoryException(Component.literal("No matching point of interest within " + byPoi.poi().radius() + " blocks"));
                 }
-                case Anchor.ByPoi byPoi -> {
-                    BlockPos found = PoiLookup.nearest(context.player(), byPoi.poi().poi(), byPoi.poi().radius()).orElse(null);
-                    if (found == null) {
-                        throw new StoryException(Component.literal("No matching point of interest within " + byPoi.poi().radius() + " blocks"));
-                    }
-                    yield new Resolved(context.player().serverLevel(), Vec3.atCenterOf(found).add(offset));
-                }
-                case Anchor.ByEntity byEntity -> {
-                    Entity entity = nearest(context, byEntity.selector());
-                    if (entity == null) {
-                        throw new StoryException(Component.literal("No entity matching the place's selector within " + (int) RunScript.RANGE + " blocks"));
-                    }
-                    yield new Resolved((ServerLevel) entity.level(), entity.position().add(offset));
-                }
-            };
+                return new Resolved(context.player().serverLevel(), Vec3.atCenterOf(found).add(offset));
+            }
+            Entity entity = nearest(context, ((Anchor.ByEntity) anchor).selector());
+            if (entity == null) {
+                throw new StoryException(Component.literal("No entity matching the place's selector within " + (int) RunScript.RANGE + " blocks"));
+            }
+            return new Resolved((ServerLevel) entity.level(), entity.position().add(offset));
         }
     }
 
@@ -207,20 +209,20 @@ public final class SceneActions {
          */
         public static final String STORY_SPAWN_TAG = "storybound:mob_lock_exempt";
         private static final Codec<List<String>> TAGS = Codec.either(Codec.STRING, Codec.STRING.listOf())
-                .xmap(either -> either.map(List::of, list -> list), list -> list.size() == 1 ? Either.left(list.getFirst())
+                .xmap(either -> either.map(List::of, list -> list), list -> list.size() == 1 ? Either.left(list.get(0))
                         : Either.right(list));
-        public static final MapCodec<SpawnEntity> CODEC = RecordCodecBuilder.<SpawnEntity>mapCodec(instance -> instance.group(
+        public static final MapCodec<SpawnEntity> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<SpawnEntity>mapCodec(instance -> instance.group(
                 BuiltInRegistries.ENTITY_TYPE.byNameCodec().fieldOf("entity").forGetter(SpawnEntity::entity),
-                Codec.intRange(1, 64).optionalFieldOf("count", 1).forGetter(SpawnEntity::count),
+                Codecs.optionalFieldOf(Codec.intRange(1, 64), "count", 1).forGetter(SpawnEntity::count),
                 Place.MAP_CODEC.forGetter(SpawnEntity::place),
-                TAGS.optionalFieldOf("tag", List.of()).forGetter(SpawnEntity::tags),
-                StoryText.CODEC.optionalFieldOf("name").forGetter(SpawnEntity::name),
-                CompoundTag.CODEC.optionalFieldOf("nbt").forGetter(SpawnEntity::nbt),
-                Codec.BOOL.optionalFieldOf("persistent", true).forGetter(SpawnEntity::persistent),
+                Codecs.optionalFieldOf(TAGS, "tag", List.of()).forGetter(SpawnEntity::tags),
+                Codecs.optionalFieldOf(StoryText.CODEC, "name").forGetter(SpawnEntity::name),
+                Codecs.optionalFieldOf(CompoundTag.CODEC, "nbt").forGetter(SpawnEntity::nbt),
+                Codecs.optionalFieldOf(Codec.BOOL, "persistent", true).forGetter(SpawnEntity::persistent),
                 // Kept as written: an explicit false says "each player is meant to have their own" (see References#spawn).
-                Codec.BOOL.optionalFieldOf("unique").forGetter(SpawnEntity::unique),
-                EntitySelector.CODEC.optionalFieldOf("leashed_to").forGetter(SpawnEntity::leashedTo)
-        ).apply(instance, SpawnEntity::new)).validate(spawn -> spawn.isUnique() && spawn.tags().isEmpty()
+                Codecs.optionalFieldOf(Codec.BOOL, "unique").forGetter(SpawnEntity::unique),
+                Codecs.optionalFieldOf(EntitySelector.CODEC, "leashed_to").forGetter(SpawnEntity::leashedTo)
+        ).apply(instance, SpawnEntity::new)), spawn -> spawn.isUnique() && spawn.tags().isEmpty()
                 ? DataResult.error(() -> "'unique' needs a 'tag': it is how the entity already there is recognised")
                 : DataResult.success(spawn));
 
@@ -268,7 +270,7 @@ public final class SceneActions {
                     mob.addTag(STORY_SPAWN_TAG);
                     if (nbt.isEmpty()) {
                         // As /summon without NBT: equipment and variants the way the mob spawns naturally.
-                        EventHooks.finalizeMobSpawn(mob, at.level(), at.level().getCurrentDifficultyAt(BlockPos.containing(at.pos())), MobSpawnType.EVENT, null);
+                        net.minecraftforge.event.ForgeEventFactory.onFinalizeSpawn(mob, at.level(), at.level().getCurrentDifficultyAt(BlockPos.containing(at.pos())), MobSpawnType.EVENT, null, null);
                     }
                     if (persistent) {
                         mob.setPersistenceRequired();
@@ -291,7 +293,7 @@ public final class SceneActions {
 
         private void leash(StoryContext context, Entity spawned, EntitySelector selector) {
             String what = BuiltInRegistries.ENTITY_TYPE.getKey(entity).toString();
-            if (!(spawned instanceof net.minecraft.world.entity.Leashable leashable) || !leashable.canBeLeashed()) {
+            if (!(spawned instanceof Mob leashable) || !leashable.canBeLeashed(null)) {
                 StoryTrace.note(context.player(), "spawn_entity", what + " cannot be put on a lead: spawned loose");
                 return;
             }
@@ -383,10 +385,10 @@ public final class SceneActions {
     /** {@code { "type": "teleport", "pos": [10, 64, 20], "dimension": "minecraft:the_nether", "yaw": 90 }}: the player, or the context entity. */
     public record Teleport(Target target, Place place, Optional<Float> yaw, Optional<Float> pitch) implements Action {
         public static final MapCodec<Teleport> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                Target.CODEC.optionalFieldOf("target", Target.PLAYER).forGetter(Teleport::target),
+                Codecs.optionalFieldOf(Target.CODEC, "target", Target.PLAYER).forGetter(Teleport::target),
                 Place.MAP_CODEC.forGetter(Teleport::place),
-                Codec.FLOAT.optionalFieldOf("yaw").forGetter(Teleport::yaw),
-                Codec.FLOAT.optionalFieldOf("pitch").forGetter(Teleport::pitch)
+                Codecs.optionalFieldOf(Codec.FLOAT, "yaw").forGetter(Teleport::yaw),
+                Codecs.optionalFieldOf(Codec.FLOAT, "pitch").forGetter(Teleport::pitch)
         ).apply(instance, Teleport::new));
 
         @Override
@@ -447,14 +449,14 @@ public final class SceneActions {
      * seconds (30 by default, -1 forever) at {@code amplifier} (0 is level I); {@code "clear": true} takes it away.
      */
     public record Effect(Holder<MobEffect> effect, Target target, int duration, int amplifier, boolean particles, boolean clear) implements Action {
-        public static final MapCodec<Effect> CODEC = RecordCodecBuilder.<Effect>mapCodec(instance -> instance.group(
+        public static final MapCodec<Effect> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Effect>mapCodec(instance -> instance.group(
                 BuiltInRegistries.MOB_EFFECT.holderByNameCodec().fieldOf("effect").forGetter(Effect::effect),
-                Target.CODEC.optionalFieldOf("target", Target.PLAYER).forGetter(Effect::target),
-                Codec.intRange(-1, 1_000_000).optionalFieldOf("duration", 30).forGetter(Effect::duration),
-                Codec.intRange(0, 255).optionalFieldOf("amplifier", 0).forGetter(Effect::amplifier),
-                Codec.BOOL.optionalFieldOf("particles", true).forGetter(Effect::particles),
-                Codec.BOOL.optionalFieldOf("clear", false).forGetter(Effect::clear)
-        ).apply(instance, Effect::new)).validate(effect -> effect.duration() == 0
+                Codecs.optionalFieldOf(Target.CODEC, "target", Target.PLAYER).forGetter(Effect::target),
+                Codecs.optionalFieldOf(Codec.intRange(-1, 1_000_000), "duration", 30).forGetter(Effect::duration),
+                Codecs.optionalFieldOf(Codec.intRange(0, 255), "amplifier", 0).forGetter(Effect::amplifier),
+                Codecs.optionalFieldOf(Codec.BOOL, "particles", true).forGetter(Effect::particles),
+                Codecs.optionalFieldOf(Codec.BOOL, "clear", false).forGetter(Effect::clear)
+        ).apply(instance, Effect::new)), effect -> effect.duration() == 0
                 ? DataResult.error(() -> "An effect needs a duration other than 0 (-1 is forever)")
                 : DataResult.success(effect));
 
@@ -469,11 +471,11 @@ public final class SceneActions {
                 throw new StoryException(Component.literal("Effects need a living entity"));
             }
             if (clear) {
-                living.removeEffect(effect);
+                living.removeEffect(effect.value());
                 return;
             }
             int ticks = duration < 0 ? MobEffectInstance.INFINITE_DURATION : duration * 20;
-            living.addEffect(new MobEffectInstance(effect, ticks, amplifier, false, particles, true));
+            living.addEffect(new MobEffectInstance(effect.value(), ticks, amplifier, false, particles, true));
         }
     }
 
@@ -483,14 +485,14 @@ public final class SceneActions {
      */
     public record Title(Optional<StoryText> title, Optional<StoryText> subtitle, Optional<StoryText> actionbar, int fadeIn, int stay, int fadeOut)
             implements Action {
-        public static final MapCodec<Title> CODEC = RecordCodecBuilder.<Title>mapCodec(instance -> instance.group(
-                StoryText.CODEC.optionalFieldOf("title").forGetter(Title::title),
-                StoryText.CODEC.optionalFieldOf("subtitle").forGetter(Title::subtitle),
-                StoryText.CODEC.optionalFieldOf("actionbar").forGetter(Title::actionbar),
-                Codec.intRange(0, 600).optionalFieldOf("fade_in", 10).forGetter(Title::fadeIn),
-                Codec.intRange(0, 2400).optionalFieldOf("stay", 70).forGetter(Title::stay),
-                Codec.intRange(0, 600).optionalFieldOf("fade_out", 20).forGetter(Title::fadeOut)
-        ).apply(instance, Title::new)).validate(title -> title.title().isEmpty() && title.subtitle().isEmpty() && title.actionbar().isEmpty()
+        public static final MapCodec<Title> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Title>mapCodec(instance -> instance.group(
+                Codecs.optionalFieldOf(StoryText.CODEC, "title").forGetter(Title::title),
+                Codecs.optionalFieldOf(StoryText.CODEC, "subtitle").forGetter(Title::subtitle),
+                Codecs.optionalFieldOf(StoryText.CODEC, "actionbar").forGetter(Title::actionbar),
+                Codecs.optionalFieldOf(Codec.intRange(0, 600), "fade_in", 10).forGetter(Title::fadeIn),
+                Codecs.optionalFieldOf(Codec.intRange(0, 2400), "stay", 70).forGetter(Title::stay),
+                Codecs.optionalFieldOf(Codec.intRange(0, 600), "fade_out", 20).forGetter(Title::fadeOut)
+        ).apply(instance, Title::new)), title -> title.title().isEmpty() && title.subtitle().isEmpty() && title.actionbar().isEmpty()
                 ? DataResult.error(() -> "A title needs 'title', 'subtitle' or 'actionbar'")
                 : DataResult.success(title));
 
@@ -531,10 +533,10 @@ public final class SceneActions {
         public static final double RANGE = 64;
         public static final MapCodec<RunScript> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("script").forGetter(RunScript::script),
-                Anchor.CODEC.optionalFieldOf("at").forGetter(RunScript::at),
-                Anchor.CODEC.optionalFieldOf("fallback").forGetter(RunScript::fallback),
-                Codec.intRange(0, 100_000).optionalFieldOf("from", 0).forGetter(RunScript::from),
-                Origin.CODEC.optionalFieldOf("origin").forGetter(RunScript::origin)
+                Codecs.optionalFieldOf(Anchor.CODEC, "at").forGetter(RunScript::at),
+                Codecs.optionalFieldOf(Anchor.CODEC, "fallback").forGetter(RunScript::fallback),
+                Codecs.optionalFieldOf(Codec.intRange(0, 100_000), "from", 0).forGetter(RunScript::from),
+                Codecs.optionalFieldOf(Origin.CODEC, "origin").forGetter(RunScript::origin)
         ).apply(instance, RunScript::new));
 
         /** Where the script runs: a place, its level and the way it faces (for {@code ^ ^ ^}). */
@@ -542,8 +544,8 @@ public final class SceneActions {
             public static final Codec<Origin> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Vec3.CODEC.fieldOf("pos").forGetter(Origin::pos),
                     Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Origin::dimension),
-                    Codec.FLOAT.optionalFieldOf("yaw", 0f).forGetter(Origin::yaw),
-                    Codec.FLOAT.optionalFieldOf("pitch", 0f).forGetter(Origin::pitch)
+                    Codecs.optionalFieldOf(Codec.FLOAT, "yaw", 0f).forGetter(Origin::yaw),
+                    Codecs.optionalFieldOf(Codec.FLOAT, "pitch", 0f).forGetter(Origin::pitch)
             ).apply(instance, Origin::new));
 
             static Origin of(Entity entity) {
@@ -615,24 +617,22 @@ public final class SceneActions {
         }
 
         private static @Nullable Origin resolveAnchorOrigin(StoryContext context, Anchor anchor, boolean allowPlayerForMissingEntity) {
-            return switch (anchor) {
-                case Anchor.ByTarget byTarget -> {
-                    if (byTarget.target() == Target.ENTITY) {
-                        if (context.entity() != null) {
-                            yield Origin.of(context.entity());
-                        }
-                        yield allowPlayerForMissingEntity ? Origin.of(context.player()) : null;
+            if (anchor instanceof Anchor.ByTarget byTarget) {
+                if (byTarget.target() == Target.ENTITY) {
+                    if (context.entity() != null) {
+                        return Origin.of(context.entity());
                     }
-                    yield Origin.of(context.player());
+                    return allowPlayerForMissingEntity ? Origin.of(context.player()) : null;
                 }
-                case Anchor.ByPoi byPoi -> PoiLookup.nearest(context.player(), byPoi.poi().poi(), byPoi.poi().radius())
+                return Origin.of(context.player());
+            }
+            if (anchor instanceof Anchor.ByPoi byPoi) {
+                return PoiLookup.nearest(context.player(), byPoi.poi().poi(), byPoi.poi().radius())
                         .map(pos -> new Origin(Vec3.atCenterOf(pos), context.player().serverLevel().dimension(), 0f, 0f))
                         .orElse(null);
-                case Anchor.ByEntity byEntity -> {
-                    Entity found = nearest(context, byEntity.selector());
-                    yield found != null ? Origin.of(found) : null;
-                }
-            };
+            }
+            Entity found = nearest(context, ((Anchor.ByEntity) anchor).selector());
+            return found != null ? Origin.of(found) : null;
         }
     }
 
@@ -662,9 +662,9 @@ public final class SceneActions {
         public static final MapCodec<SoundAt> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("sound").forGetter(SoundAt::sound),
                 Place.MAP_CODEC.forGetter(SoundAt::place),
-                WorldActions.SOUND_SOURCE_CODEC.optionalFieldOf("source", SoundSource.MASTER).forGetter(SoundAt::source),
-                Codec.floatRange(0, 10).optionalFieldOf("volume", 1f).forGetter(SoundAt::volume),
-                Codec.floatRange(0.5f, 2f).optionalFieldOf("pitch", 1f).forGetter(SoundAt::pitch)
+                Codecs.optionalFieldOf(WorldActions.SOUND_SOURCE_CODEC, "source", SoundSource.MASTER).forGetter(SoundAt::source),
+                Codecs.optionalFieldOf(Codec.floatRange(0, 10), "volume", 1f).forGetter(SoundAt::volume),
+                Codecs.optionalFieldOf(Codec.floatRange(0.5f, 2f), "pitch", 1f).forGetter(SoundAt::pitch)
         ).apply(instance, SoundAt::new));
 
         @Override

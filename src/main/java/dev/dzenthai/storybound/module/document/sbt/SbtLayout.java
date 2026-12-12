@@ -43,11 +43,12 @@ public final class SbtLayout {
         List<Line> current = new ArrayList<>();
         int used = 0;
         for (SbtBlock block : blocks) {
-            List<Line> lines = switch (block) {
-                case SbtBlock.PageBreak pageBreak -> null;
-                case SbtBlock.Image image -> List.of(fitImage(image, width, pageHeight));
-                case SbtBlock.Paragraph paragraph -> wrapParagraph(paragraph, base, width, lineHeight, wrapper);
-            };
+            List<Line> lines = null;
+            if (block instanceof SbtBlock.Image image) {
+                lines = List.of(fitImage(image, width, pageHeight));
+            } else if (block instanceof SbtBlock.Paragraph paragraph) {
+                lines = wrapParagraph(paragraph, base, width, lineHeight, wrapper);
+            }
             if (lines == null) {
                 if (!current.isEmpty()) {
                     pages.add(new Page(current));

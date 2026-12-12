@@ -38,15 +38,16 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** The files written for authors who read instead of watching: the player dump and the export of every name. */
 @SuppressWarnings("removal")
 @GameTestHolder(Storybound.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class AuthorToolsGameTests {
-    private static final ResourceLocation QUEST = ResourceLocation.fromNamespaceAndPath("gametest", "tools_quest");
+    private static final ResourceLocation QUEST = new ResourceLocation("gametest", "tools_quest");
     private static final String QUEST_JSON = """
             { "title": { "literal": "Tools" },
               "stages": [
@@ -58,10 +59,10 @@ public final class AuthorToolsGameTests {
 
     @GameTest(template = "empty")
     public static void dumpHasTheValuesAndQuestsOfThePlayer(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withQuest(helper, () -> {
             try {
-                StoryState.set(player, StoryScope.PLAYER, ResourceLocation.fromNamespaceAndPath("gametest", "tools_gold"), new StoryValue.Int(7));
+                StoryState.set(player, StoryScope.PLAYER, new ResourceLocation("gametest", "tools_gold"), new StoryValue.Int(7));
             } catch (StoryException e) {
                 throw new GameTestAssertException(e.getMessage());
             }
@@ -104,7 +105,7 @@ public final class AuthorToolsGameTests {
     @GameTest(template = "empty")
     public static void validationReportAsJsonNamesFileAndField(GameTestHelper helper) {
         ValidationReport report = new ValidationReport(1, List.of(
-                ValidationIssue.error(QuestRegistries.QUESTS.id(), ResourceLocation.fromNamespaceAndPath("gametest", "report/broken"), "No key title in MapLike[{}]"),
+                ValidationIssue.error(QuestRegistries.QUESTS.id(), new ResourceLocation("gametest", "report/broken"), "No key title in MapLike[{}]"),
                 ValidationIssue.warning(Storybound.id("validator"), null, "something general")));
         Path file = io(() -> Files.createTempFile("storybound-validation", ".json"));
         try {
@@ -142,8 +143,8 @@ public final class AuthorToolsGameTests {
 
     @GameTest(template = "empty")
     public static void debugPanelSeesTheWatchedPlayersLogicWithoutTheFileTrace(GameTestHelper helper) {
-        ServerPlayer viewer = helper.makeMockServerPlayerInLevel();
-        ServerPlayer target = helper.makeMockServerPlayerInLevel();
+        ServerPlayer viewer = MockPlayers.inLevel(helper);
+        ServerPlayer target = MockPlayers.inLevel(helper);
         try {
             StoryTrace.note(target, "gametest", "before");
             helper.assertTrue(StoryDebug.recent(target.getUUID()).isEmpty(), "nothing while nobody watches");
@@ -172,15 +173,15 @@ public final class AuthorToolsGameTests {
     @GameTest(template = "empty")
     public static void clientValidationFindsMissingTranslationsTextsAndStyles(GameTestHelper helper) {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
-        ResourceLocation questId = ResourceLocation.fromNamespaceAndPath("gametest", "cv_quest");
-        ResourceLocation documentId = ResourceLocation.fromNamespaceAndPath("gametest", "cv_doc");
+        ResourceLocation questId = new ResourceLocation("gametest", "cv_quest");
+        ResourceLocation documentId = new ResourceLocation("gametest", "cv_doc");
         QuestDefinition quest = QuestDefinition.CODEC.parse(ops, JsonParser.parseString("""
                 { "title": "gametest.cv.known", "stages": [ { "id": "a", "log": { "literal": "Draft" },
                   "objectives": [ { "id": "o", "text": "gametest.cv.missing", "trigger": { "type": "custom", "id": "gametest:x" } } ] } ] }
-                """)).getOrThrow(GameTestAssertException::new);
+                """)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         DocumentDefinition document = DocumentDefinition.CODEC.parse(ops, JsonParser.parseString("""
                 { "kind": "letter", "title": { "key": "gametest.cv.untranslated", "fallback": "A letter" }, "style": "storybound:nope" }
-                """)).getOrThrow(GameTestAssertException::new);
+                """)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         // The client stores are not used by a server: the test fills them and puts them back.
         Map<ResourceLocation, QuestDefinition> quests = QuestRegistries.QUESTS.clientStore().all();
         Map<ResourceLocation, DocumentDefinition> documents = DocumentRegistries.DOCUMENTS.clientStore().all();
@@ -215,7 +216,7 @@ public final class AuthorToolsGameTests {
         Map<ResourceLocation, QuestDefinition> previous = QuestRegistries.QUESTS.serverStore().all();
         Map<ResourceLocation, QuestDefinition> installed = new LinkedHashMap<>(previous);
         installed.put(QUEST, QuestDefinition.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()),
-                JsonParser.parseString(QUEST_JSON)).getOrThrow(GameTestAssertException::new));
+                JsonParser.parseString(QUEST_JSON)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)));
         QuestRegistries.QUESTS.serverStore().replace(installed);
         try {
             body.run();

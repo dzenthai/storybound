@@ -32,6 +32,8 @@ import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /**
  * Picks particular entities, not just a type: {@code { "type": "minecraft:wolf", "tag": "white_wolf" }} or
@@ -66,26 +68,26 @@ public record EntitySelector(Optional<HolderSet<EntityType<?>>> type, Optional<S
                              Optional<ResourceKey<Level>> dimension, Optional<DataFilter> data) {
     /** One string or a list of them, written back as one when it is one. */
     static final Codec<List<String>> STRINGS = Codec.either(Codec.STRING, Codec.STRING.listOf())
-            .xmap(either -> either.map(List::of, Function.identity()), list -> list.size() == 1 ? Either.left(list.getFirst()) : Either.right(list));
+            .xmap(either -> either.map(List::of, Function.identity()), list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
-    public static final Codec<EntitySelector> CODEC = RecordCodecBuilder.<EntitySelector>create(instance -> instance.group(
-            RegistryCodecs.homogeneousList(Registries.ENTITY_TYPE).optionalFieldOf("type").forGetter(EntitySelector::type),
-            Codec.STRING.optionalFieldOf("tag").forGetter(EntitySelector::tag),
-            Codec.STRING.optionalFieldOf("name").forGetter(EntitySelector::name),
-            UUIDUtil.STRING_CODEC.optionalFieldOf("uuid").forGetter(EntitySelector::uuid),
-            RegistryCodecs.homogeneousList(Registries.VILLAGER_PROFESSION).optionalFieldOf("profession").forGetter(EntitySelector::profession),
-            RegistryCodecs.homogeneousList(Registries.VILLAGER_TYPE).optionalFieldOf("outfit").forGetter(EntitySelector::outfit),
-            Codec.BOOL.optionalFieldOf("baby").forGetter(EntitySelector::baby),
-            RegistryCodecs.homogeneousList(Registries.BIOME).optionalFieldOf("biome").forGetter(EntitySelector::biome),
-            Codec.BOOL.optionalFieldOf("in_village").forGetter(EntitySelector::inVillage),
-            STRINGS.optionalFieldOf("variant").forGetter(EntitySelector::variant),
-            TagParser.AS_CODEC.optionalFieldOf("nbt").forGetter(EntitySelector::nbt),
+    public static final Codec<EntitySelector> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<EntitySelector>create(instance -> instance.group(
+            Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.ENTITY_TYPE), "type").forGetter(EntitySelector::type),
+            Codecs.optionalFieldOf(Codec.STRING, "tag").forGetter(EntitySelector::tag),
+            Codecs.optionalFieldOf(Codec.STRING, "name").forGetter(EntitySelector::name),
+            Codecs.optionalFieldOf(UUIDUtil.STRING_CODEC, "uuid").forGetter(EntitySelector::uuid),
+            Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.VILLAGER_PROFESSION), "profession").forGetter(EntitySelector::profession),
+            Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.VILLAGER_TYPE), "outfit").forGetter(EntitySelector::outfit),
+            Codecs.optionalFieldOf(Codec.BOOL, "baby").forGetter(EntitySelector::baby),
+            Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.BIOME), "biome").forGetter(EntitySelector::biome),
+            Codecs.optionalFieldOf(Codec.BOOL, "in_village").forGetter(EntitySelector::inVillage),
+            Codecs.optionalFieldOf(STRINGS, "variant").forGetter(EntitySelector::variant),
+            Codecs.optionalFieldOf(Codecs.SNBT, "nbt").forGetter(EntitySelector::nbt),
             // One structure or a list, as types are written.
-            Codec.either(StructureRef.CODEC, StructureRef.CODEC.listOf()).xmap(either -> either.map(List::of, Function.identity()),
-                    list -> list.size() == 1 ? Either.left(list.getFirst()) : Either.right(list)).optionalFieldOf("structure").forGetter(EntitySelector::structure),
-            Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(EntitySelector::dimension),
-            DataFilter.CODEC.optionalFieldOf("data").forGetter(EntitySelector::data)
-    ).apply(instance, EntitySelector::new)).validate(selector ->
+            Codecs.optionalFieldOf(Codec.either(StructureRef.CODEC, StructureRef.CODEC.listOf()).xmap(either -> either.map(List::of, Function.identity()),
+                    list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list)), "structure").forGetter(EntitySelector::structure),
+            Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension").forGetter(EntitySelector::dimension),
+            Codecs.optionalFieldOf(DataFilter.CODEC, "data").forGetter(EntitySelector::data)
+    ).apply(instance, EntitySelector::new)), selector ->
             selector.type().isPresent() || selector.tag().isPresent() || selector.name().isPresent() || selector.uuid().isPresent()
                     || selector.profession().isPresent() || selector.outfit().isPresent()
                     ? DataResult.success(selector)
@@ -218,7 +220,7 @@ public record EntitySelector(Optional<HolderSet<EntityType<?>>> type, Optional<S
         if (outfit.isPresent() && (villager == null || !outfit.get().contains(outfitHolder(villager)))) {
             parts.add(villager == null ? "no outfit (not a villager)" : "outfit is " + BuiltInRegistries.VILLAGER_TYPE.getKey(villager.getType()));
         }
-        if (variant.isPresent() && !(variantOf(entity) instanceof String own && variant.get().contains(own))) {
+        if (variant.isPresent() && !((Object) variantOf(entity) instanceof String own && variant.get().contains(own))) {
             String has = variantOf(entity);
             parts.add(has == null ? "no variant" : "variant is " + has);
         }
@@ -293,12 +295,20 @@ public record EntitySelector(Optional<HolderSet<EntityType<?>>> type, Optional<S
     }
 
     /** A variant value written: a registry entry's id, a named one's name, else its text in lower case. */
+    @SuppressWarnings("unchecked")
     public static String variantName(Object variant) {
         if (variant instanceof Holder<?> holder) {
             return holder.unwrapKey().map(key -> key.location().toString()).orElse(String.valueOf(holder.value()));
         }
         if (variant instanceof net.minecraft.util.StringRepresentable named) {
             return named.getSerializedName();
+        }
+        // A cat's or a frog's variant is the registry entry itself, not a holder of it.
+        for (net.minecraft.core.Registry<?> registry : net.minecraft.core.registries.BuiltInRegistries.REGISTRY) {
+            Optional<? extends net.minecraft.resources.ResourceKey<?>> key = ((net.minecraft.core.Registry<Object>) registry).getResourceKey(variant);
+            if (key.isPresent()) {
+                return key.get().location().toString();
+            }
         }
         return variant.toString().toLowerCase(java.util.Locale.ROOT);
     }

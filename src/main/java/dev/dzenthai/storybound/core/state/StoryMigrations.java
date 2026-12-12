@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.core.state;
 
+import dev.dzenthai.storybound.platform.DatapackSync;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.core.CoreDefinitions;
 import dev.dzenthai.storybound.core.data.DefinitionType;
@@ -23,11 +24,12 @@ import java.util.function.UnaryOperator;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
 
 /**
  * Renamed ids carried over into saves, so a story can rename a quest, a flag or a dialogue after release without
@@ -190,7 +192,7 @@ public final class StoryMigrations {
         if (renames.isEmpty()) {
             return 0;
         }
-        int moved = player.getData(StoryAttachments.PLAYER_STATE).migrate(renames);
+        int moved = Attachments.getData(player, StoryAttachments.PLAYER_STATE).migrate(renames);
         for (PlayerMigrator migrator : PLAYER) {
             moved += migrator.migrate(player, renames);
         }
@@ -260,7 +262,7 @@ public final class StoryMigrations {
             reload();
             migrate(event.getPlayerList().getServer());
         }
-        event.getRelevantPlayers().forEach(StoryMigrations::migrate);
+        DatapackSync.players(event).forEach(StoryMigrations::migrate);
     }
 
     private static void validate(Consumer<ValidationIssue> sink) {

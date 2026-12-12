@@ -61,8 +61,10 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Attachments;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * An NPC binding's {@code invulnerable}, {@code when_attacked} and {@code chatter}, and the phrases they say: nothing
@@ -272,7 +274,7 @@ public final class NpcReactionGameTests {
             expect(helper, chain(elder), List.of("gametest:l_villagers"), "the tag taken off: no Elder at once, as a story re-tagging an NPC needs");
 
             JsonElement written = NpcBinding.CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()),
-                    DialogueRegistries.NPC_BINDINGS.serverStore().all().get(key("l_elder"))).getOrThrow(GameTestAssertException::new);
+                    DialogueRegistries.NPC_BINDINGS.serverStore().all().get(key("l_elder"))).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             helper.assertTrue(written.getAsJsonObject().has("interact"), "a written interact: true is written back: " + written);
             helper.assertFalse(written.getAsJsonObject().has("respawn"), "one not written stays unwritten");
         } finally {
@@ -331,10 +333,10 @@ public final class NpcReactionGameTests {
             // Read, not installed: an installed "one" could pick one of these villagers.
             NpcBinding one = NpcBinding.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()),
                     JsonParser.parseString("{ \"entity\": { \"type\": \"minecraft:villager\" }, \"one\": true, \"share\": 10 }"))
-                    .getOrThrow(GameTestAssertException::new);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             helper.assertTrue(one.crowdShare().isEmpty(), "a share on a \"one\" NPC is not used");
             JsonElement written = NpcBinding.CODEC.encodeStart(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()),
-                    DialogueRegistries.NPC_BINDINGS.serverStore().all().get(guards)).getOrThrow(GameTestAssertException::new);
+                    DialogueRegistries.NPC_BINDINGS.serverStore().all().get(guards)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             expect(helper, written.getAsJsonObject().get("share").getAsInt(), 50, "written back as written");
             helper.assertFalse(written.getAsJsonObject().has("one"), "one not written stays unwritten");
         } finally {
@@ -958,7 +960,7 @@ public final class NpcReactionGameTests {
             farmers.forEach(NpcNames::apply);
             expect(helper, farmers.stream().map(NpcReactionGameTests::named).collect(java.util.stream.Collectors.toSet()), Set.of("Agna", "Bertil", "Ilsa"),
                     "three farmers: the three names, one each");
-            helper.assertFalse(farmers.getFirst().isCustomNameVisible(), "shown only when looked at");
+            helper.assertFalse(farmers.get(0).isCustomNameVisible(), "shown only when looked at");
             NpcNames.apply(fourth);
             helper.assertTrue(Set.of("Agna", "Bertil", "Ilsa").contains(named(fourth)), "a fourth: one of them again, the list ran out");
 
@@ -977,11 +979,11 @@ public final class NpcReactionGameTests {
             helper.assertTrue(Set.of("Agna", "Bertil", "Ilsa").contains(named(elder)), "his tag taken off: a name from the list");
             helper.assertFalse(elder.isCustomNameVisible(), "shown when looked at, as the others'");
 
-            Villager tagged = farmers.getFirst();
+            Villager tagged = farmers.get(0);
             tagged.setCustomName(Component.literal("Sharik"));
             NpcNames.apply(tagged);
             expect(helper, named(tagged), "Sharik", "a name tag: its own name");
-            helper.assertFalse(tagged.hasData(DialogueRegistries.NPC_NAME), "the list's forgotten");
+            helper.assertFalse(Attachments.hasData(tagged, DialogueRegistries.NPC_NAME), "the list's forgotten");
 
             Villager second = farmers.get(1);
             String before = named(second);
@@ -1000,7 +1002,7 @@ public final class NpcReactionGameTests {
             NpcNames.apply(turned);
             helper.assertTrue(turned.getCustomName() != null, "named again");
             ZombieVillager zombie = turned.convertTo(EntityType.ZOMBIE_VILLAGER, false);
-            net.neoforged.neoforge.event.EventHooks.onLivingConvert(turned, zombie);
+            net.minecraftforge.event.ForgeEventFactory.onLivingConvert(turned, zombie);
             helper.assertTrue(zombie != null && zombie.getCustomName() == null, "a zombie villager carries no name the mod gave");
             if (zombie != null) {
                 zombie.discard();
@@ -1103,7 +1105,7 @@ public final class NpcReactionGameTests {
             helper.assertTrue(miron.isCustomNameVisible(), "always shown");
             miron.setVillagerData(miron.getVillagerData().setProfession(VillagerProfession.WEAPONSMITH));
             NpcBindings.forget(miron);
-            expect(helper, chain(miron).getFirst(), "gametest:p_elder", "no longer a farmer: still the Elder");
+            expect(helper, chain(miron).get(0), "gametest:p_elder", "no longer a farmer: still the Elder");
             ClientWaypoint shown = Waypoints.visible(player).get("player/" + waypoint);
             helper.assertTrue(shown != null && shown.entity() == miron.getId(), "the Elder's waypoint follows him");
 
@@ -1264,7 +1266,7 @@ public final class NpcReactionGameTests {
 
     /** A survival player: mobs ignore creative ones, which would make any revenge pass unseen. */
     private static ServerPlayer player(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setGameMode(GameType.SURVIVAL);
         player.moveTo(helper.absoluteVec(new Vec3(2.5, 1, 1.5)));
         return player;
@@ -1325,7 +1327,7 @@ public final class NpcReactionGameTests {
         Villager npc = helper.spawn(EntityType.VILLAGER, 1, 1, 1);
         npc.addTag("gt_move_stay");
         BlockPos home = helper.absolutePos(new BlockPos(1, 1, 1));
-        npc.setData(DialogueRegistries.NPC_HOME, GlobalPos.of(helper.getLevel().dimension(), home));
+        Attachments.setData(npc, DialogueRegistries.NPC_HOME, GlobalPos.of(helper.getLevel().dimension(), home));
         ServerPlayer player = player(helper);
         Definitions defs = new Definitions().binding("move_stay", "{ \"entity\": { \"tag\": \"gt_move_stay\" }, \"movement\": \"stay\" }");
         defs.install(helper);
@@ -1333,7 +1335,7 @@ public final class NpcReactionGameTests {
                 .thenIdle(25)
                 .thenExecute(() -> {
                     helper.assertTrue(NpcMovement.held(npc), "the binding holds it");
-                    expect(helper, npc.getData(DialogueRegistries.NPC_HOME).pos(), home, "its place as it was");
+                    expect(helper, Attachments.getData(npc, DialogueRegistries.NPC_HOME).pos(), home, "its place as it was");
                     Vec3 pushed = helper.absoluteVec(new Vec3(5.5, 1, 1.5));
                     npc.teleportTo(pushed.x, pushed.y, pushed.z);
                 })
@@ -1384,22 +1386,22 @@ public final class NpcReactionGameTests {
     public static void anNpcNearHomeComesBackWithinItsRadius(GameTestHelper helper) {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
         expect(helper, NpcBinding.CODEC.parse(ops, JsonParser.parseString("{ \"entity\": { \"tag\": \"x\" }, \"movement\": \"home\", \"home_radius\": 12 }"))
-                .getOrThrow().movement(), Optional.of(new NpcBinding.Movement(NpcBinding.Movement.Mode.HOME, 12)), "home with its radius");
+                .getOrThrow(false, Codecs.THROW).movement(), Optional.of(new NpcBinding.Movement(NpcBinding.Movement.Mode.HOME, 12)), "home with its radius");
         expect(helper, NpcBinding.CODEC.parse(ops, JsonParser.parseString("{ \"entity\": { \"tag\": \"x\" }, \"home_radius\": 12 }"))
-                .getOrThrow().movement(), Optional.empty(), "a radius alone is no movement");
+                .getOrThrow(false, Codecs.THROW).movement(), Optional.empty(), "a radius alone is no movement");
         PhrasesDefinition voiced = PhrasesDefinition.CODEC.parse(ops, JsonParser.parseString(
-                "{ \"lines\": [ \"gametest.plain\", { \"text\": \"gametest.voiced\", \"sound\": \"minecraft:entity.villager.yes\" } ] }")).getOrThrow();
+                "{ \"lines\": [ \"gametest.plain\", { \"text\": \"gametest.voiced\", \"sound\": \"minecraft:entity.villager.yes\" } ] }")).getOrThrow(false, Codecs.THROW);
         expect(helper, voiced.lines().get(0).sound(), Optional.empty(), "a phrase of text alone");
-        expect(helper, voiced.lines().get(1).sound(), Optional.of(ResourceLocation.parse("minecraft:entity.villager.yes")), "a phrase with its voice-over");
-        JsonElement written = PhrasesDefinition.CODEC.encodeStart(ops, voiced).getOrThrow();
+        expect(helper, voiced.lines().get(1).sound(), Optional.of(new ResourceLocation("minecraft:entity.villager.yes")), "a phrase with its voice-over");
+        JsonElement written = PhrasesDefinition.CODEC.encodeStart(ops, voiced).getOrThrow(false, Codecs.THROW);
         helper.assertTrue(written.getAsJsonObject().getAsJsonArray("lines").get(0).isJsonPrimitive()
                 && written.getAsJsonObject().getAsJsonArray("lines").get(1).isJsonObject(), "written back as it was: " + written);
         expect(helper, NpcBinding.CODEC.parse(ops, JsonParser.parseString("{ \"entity\": { \"tag\": \"x\" }, \"voice\": { \"pitch\": 1.5 } }"))
-                .getOrThrow().voice(), Optional.of(new NpcBinding.Voice(Optional.empty(), 1.5f)), "a voice: the creature's own sound, higher");
+                .getOrThrow(false, Codecs.THROW).voice(), Optional.of(new NpcBinding.Voice(Optional.empty(), 1.5f)), "a voice: the creature's own sound, higher");
         Villager npc = helper.spawn(EntityType.VILLAGER, 1, 1, 1);
         npc.addTag("gt_move_home");
         BlockPos home = helper.absolutePos(new BlockPos(1, 1, 1));
-        npc.setData(DialogueRegistries.NPC_HOME, GlobalPos.of(helper.getLevel().dimension(), home));
+        Attachments.setData(npc, DialogueRegistries.NPC_HOME, GlobalPos.of(helper.getLevel().dimension(), home));
         ServerPlayer player = player(helper);
         Definitions defs = new Definitions().binding("move_home", "{ \"entity\": { \"tag\": \"gt_move_home\" }, \"movement\": \"home\", \"home_radius\": 2 }");
         defs.install(helper);
@@ -1427,7 +1429,7 @@ public final class NpcReactionGameTests {
     public static void aTeleportMovesItsPlaceAndFreeLetsItGo(GameTestHelper helper) {
         Villager npc = helper.spawn(EntityType.VILLAGER, 0, 1, 0);
         npc.addTag("gt_move_tp");
-        npc.setData(DialogueRegistries.NPC_HOME, GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(0, 1, 0))));
+        Attachments.setData(npc, DialogueRegistries.NPC_HOME, GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(0, 1, 0))));
         ServerPlayer player = player(helper);
         Definitions defs = new Definitions().binding("move_tp", "{ \"entity\": { \"tag\": \"gt_move_tp\" }, \"movement\": \"stay\" }");
         defs.install(helper);
@@ -1438,7 +1440,7 @@ public final class NpcReactionGameTests {
                 .thenIdle(30)
                 .thenExecute(() -> {
                     // Where it landed: the height is where it stood, the floor below the point it was put at.
-                    BlockPos place = npc.getData(DialogueRegistries.NPC_HOME).pos();
+                    BlockPos place = Attachments.getData(npc, DialogueRegistries.NPC_HOME).pos();
                     helper.assertTrue(place.getX() == there.getX() && place.getZ() == there.getZ(), "its place moved with it: " + place);
                     helper.assertTrue(flat(npc, there) <= 1.5, "and it stays there");
                     new Definitions().binding("move_tp", "{ \"entity\": { \"tag\": \"gt_move_tp\" }, \"movement\": \"free\" }").install(helper);
@@ -1446,7 +1448,7 @@ public final class NpcReactionGameTests {
                 .thenIdle(25)
                 .thenExecute(() -> {
                     helper.assertFalse(NpcMovement.held(npc), "free: not held");
-                    helper.assertFalse(npc.hasData(DialogueRegistries.NPC_HOME), "its place forgotten");
+                    helper.assertFalse(Attachments.hasData(npc, DialogueRegistries.NPC_HOME), "its place forgotten");
                     defs.uninstall(player);
                     remove(helper, player);
                 })
@@ -1463,7 +1465,7 @@ public final class NpcReactionGameTests {
         Villager npc = helper.spawn(EntityType.VILLAGER, 1, 1, 1);
         npc.addTag("gt_follow_stay");
         BlockPos start = helper.absolutePos(new BlockPos(1, 1, 1));
-        npc.setData(DialogueRegistries.NPC_HOME, GlobalPos.of(helper.getLevel().dimension(), start));
+        Attachments.setData(npc, DialogueRegistries.NPC_HOME, GlobalPos.of(helper.getLevel().dimension(), start));
         ServerPlayer player = player(helper);
         Vec3 dest = helper.absoluteVec(new Vec3(6.5, 1, 1.5));
         player.moveTo(dest);
@@ -1501,7 +1503,7 @@ public final class NpcReactionGameTests {
                 .thenWaitUntil(() -> helper.assertFalse(NpcMovement.following(npc), "condition false: stops following"))
                 .thenIdle(45)
                 .thenExecute(() -> {
-                    BlockPos settled = npc.getData(DialogueRegistries.NPC_HOME).pos();
+                    BlockPos settled = Attachments.getData(npc, DialogueRegistries.NPC_HOME).pos();
                     helper.assertTrue(settled.distManhattan(start) >= 2, "home moved to arrival spot: " + settled + " vs " + start);
                     helper.assertTrue(flat(npc, settled) <= 2.0, "stays settled at new spot: " + flat(npc, settled));
                     helper.assertTrue(flat(npc, start) >= 2.5, "did not march back to start: " + flat(npc, start));
@@ -1521,7 +1523,7 @@ public final class NpcReactionGameTests {
     public static void aGoalMobFollowsWithoutMovementTeleportsPastRangeAndPausesForCombatAndDialogue(GameTestHelper helper) {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
         NpcBinding.Follow defaults = NpcBinding.CODEC.parse(ops, JsonParser.parseString("{ \"entity\": { \"tag\": \"x\" }, \"follow\": {} }"))
-                .getOrThrow().follow().orElseThrow();
+                .getOrThrow(false, Codecs.THROW).follow().orElseThrow();
         expect(helper, defaults.distance(), NpcBinding.Follow.DEFAULT.distance(), "default follow distance");
         expect(helper, defaults.teleportDistance(), NpcBinding.Follow.DEFAULT.teleportDistance(), "default follow teleport_distance");
         expect(helper, defaults.speed(), NpcBinding.Follow.DEFAULT.speed(), "default follow speed");
@@ -1562,7 +1564,7 @@ public final class NpcReactionGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(NpcMovement.held(golem), "follow alone holds the mob even without movement");
                     helper.assertFalse(NpcMovement.following(golem), "flag false: idle");
-                    helper.assertFalse(golem.hasData(DialogueRegistries.NPC_HOME), "no movement: no NPC_HOME");
+                    helper.assertFalse(Attachments.hasData(golem, DialogueRegistries.NPC_HOME), "no movement: no NPC_HOME");
                     try {
                         StoryState.set(player, StoryScope.PLAYER, flag, new StoryValue.Bool(true));
                     } catch (StoryException e) {
@@ -1574,7 +1576,7 @@ public final class NpcReactionGameTests {
                     double dist = Math.hypot(golem.getX() - far.x, golem.getZ() - far.z);
                     helper.assertTrue(dist <= 4.5, "teleported safely onto dirt_path near the player: " + dist + " blocks off");
                     helper.assertTrue(helper.getLevel().noCollision(golem), "landed with no collision");
-                    helper.assertFalse(golem.hasData(DialogueRegistries.NPC_HOME), "still no NPC_HOME without movement");
+                    helper.assertFalse(Attachments.hasData(golem, DialogueRegistries.NPC_HOME), "still no NPC_HOME without movement");
                 })
                 .thenExecute(() -> {
                     // Blocking dialogue (npc_stops: true) pauses follow: moving player past teleport_distance must NOT teleport golem.
@@ -1682,7 +1684,7 @@ public final class NpcReactionGameTests {
 
         private static <T> void put(DefinitionStore<T> store, Codec<T> codec, Map<ResourceLocation, String> definitions, RegistryOps<JsonElement> ops) {
             Map<ResourceLocation, T> all = new LinkedHashMap<>(store.all());
-            definitions.forEach((id, json) -> all.put(id, codec.parse(ops, JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new)));
+            definitions.forEach((id, json) -> all.put(id, codec.parse(ops, JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
             store.replace(all);
         }
 
@@ -1694,7 +1696,7 @@ public final class NpcReactionGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static void expect(GameTestHelper helper, Object actual, Object expected, String what) {

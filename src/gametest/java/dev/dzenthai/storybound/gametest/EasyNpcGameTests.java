@@ -28,11 +28,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Storybound with Easy NPC's own entities: NPC bindings by type and by uuid, and the command an Easy NPC "run
@@ -44,7 +45,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Storybound.MOD_ID + "_easynpc")
 @PrefixGameTestTemplate(false)
 public final class EasyNpcGameTests {
-    private static final ResourceLocation HUMANOID = ResourceLocation.fromNamespaceAndPath("easy_npc", "humanoid");
+    private static final ResourceLocation HUMANOID = new ResourceLocation("easy_npc", "humanoid");
     private static final ResourceLocation TALK = key("enpc_talk");
     private static final ResourceLocation BINDING = key("enpc_binding");
 
@@ -60,7 +61,7 @@ public final class EasyNpcGameTests {
                 .orElseThrow(() -> new GameTestAssertException("Easy NPC has no " + HUMANOID));
         Entity npc = helper.spawn(type, 1, 2, 1);
         helper.assertTrue(npc instanceof Mob, "an Easy NPC is a mob, so it can stand still and face the player: " + npc.getClass());
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.moveTo(helper.absoluteVec(new Vec3(2.5, 2, 2.5)));
 
         with(helper, DialogueRegistries.DIALOGUES.serverStore(), DialogueDefinition.CODEC, Map.of(TALK,
@@ -100,7 +101,7 @@ public final class EasyNpcGameTests {
     }
 
     private static boolean interact(ServerPlayer player, Entity target) {
-        return NeoForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, target)).isCanceled();
+        return MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, target));
     }
 
     private static Dialogues.State state(ServerPlayer player) {
@@ -110,7 +111,7 @@ public final class EasyNpcGameTests {
     private static <T> void with(GameTestHelper helper, DefinitionStore<T> store, Codec<T> codec, Map<ResourceLocation, String> definitions, Runnable body) {
         Map<ResourceLocation, T> previous = store.all();
         Map<ResourceLocation, T> installed = new LinkedHashMap<>(previous);
-        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new)));
+        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         store.replace(installed);
         try {
             body.run();
@@ -124,7 +125,7 @@ public final class EasyNpcGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static void expect(GameTestHelper helper, Object actual, Object expected, String what) {

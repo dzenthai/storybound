@@ -47,8 +47,9 @@ import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Being within a structure: the {@code location} condition's {@code structure} and the {@code structure_entered} trigger.
@@ -71,7 +72,7 @@ public final class StructureGameTests {
 
     @GameTest(template = "open")
     public static void locationChecksTheStructureAroundThePlayer(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         Vec3 inside = helper.absoluteVec(new Vec3(2.5, 1, 2.5));
         player.setPos(inside);
         Vec3 outside = inside.add(OUTSIDE, 0, OUTSIDE);
@@ -94,7 +95,7 @@ public final class StructureGameTests {
 
     @GameTest(template = "open")
     public static void structureEnteredFiresOnWalkingIn(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         Vec3 inside = helper.absoluteVec(new Vec3(2.5, 1, 2.5));
         Vec3 outside = inside.add(OUTSIDE, 0, OUTSIDE);
         player.setPos(inside);
@@ -183,7 +184,7 @@ public final class StructureGameTests {
         Map<ResourceLocation, StoryEvent> previous = CoreDefinitions.EVENTS.serverStore().all();
         Map<ResourceLocation, StoryEvent> installed = new LinkedHashMap<>(previous);
         events.forEach((id, json) -> installed.put(id, StoryEvent.CODEC.parse(ops(helper), JsonParser.parseString(json))
-                .getOrThrow(message -> new GameTestAssertException("Parse failed: " + message))));
+                .getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException("Parse failed: " + message)))));
         CoreDefinitions.EVENTS.serverStore().replace(installed);
         StoryEvents.rebuild();
         try {
@@ -196,7 +197,7 @@ public final class StructureGameTests {
 
     private static Condition condition(GameTestHelper helper, String json) {
         return LogicCodecs.CONDITION.parse(ops(helper), JsonParser.parseString(json))
-                .getOrThrow(message -> new GameTestAssertException("Condition parse failed: " + message));
+                .getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException("Condition parse failed: " + message)));
     }
 
     private static RegistryOps<JsonElement> ops(GameTestHelper helper) {
@@ -204,7 +205,7 @@ public final class StructureGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static Optional<StoryValue> stored(ServerPlayer player, String path) {

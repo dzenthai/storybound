@@ -14,7 +14,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.GameProfileCache;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -34,7 +34,7 @@ public final class PartyManager {
             throw error("storybound.party.error.already_in_party");
         }
         Party party = data.create(leader.getUUID(), cleanName(name));
-        NeoForge.EVENT_BUS.post(new PartyEvent.Created(leader.server, party.id(), leader.getUUID()));
+        MinecraftForge.EVENT_BUS.post(new PartyEvent.Created(leader.server, party.id(), leader.getUUID()));
         StateSync.sendFull(leader);
         leader.sendSystemMessage(Component.translatable("storybound.party.created", displayName(leader.server, party)));
         PartySync.sendAll(leader.server);
@@ -127,7 +127,7 @@ public final class PartyManager {
         var brought = Map.copyOf(data.container(player.getUUID()).quests());
         var before = Map.copyOf(data.container(partyId).quests());
         data.join(partyId, player.getUUID());
-        NeoForge.EVENT_BUS.post(new PartyEvent.Joined(player.server, partyId, player.getUUID(), brought, before));
+        MinecraftForge.EVENT_BUS.post(new PartyEvent.Joined(player.server, partyId, player.getUUID(), brought, before));
         // The newcomer may have brought quests and flags: every member sees the party's state anew.
         for (UUID member : party.members()) {
             ServerPlayer online = player.server.getPlayerList().getPlayer(member);
@@ -172,7 +172,7 @@ public final class PartyManager {
         Party party = requireLeader(data, leader);
         Component partyName = displayName(leader.server, party);
         for (UUID member : data.disband(party.id(), copyStateOnLeave())) {
-            NeoForge.EVENT_BUS.post(new PartyEvent.Left(leader.server, party.id(), member, PartyEvent.Left.Reason.DISBANDED));
+            MinecraftForge.EVENT_BUS.post(new PartyEvent.Left(leader.server, party.id(), member, PartyEvent.Left.Reason.DISBANDED));
             ServerPlayer online = leader.server.getPlayerList().getPlayer(member);
             if (online != null) {
                 StateSync.sendFull(online);
@@ -200,7 +200,7 @@ public final class PartyManager {
 
     private static void removeMember(MinecraftServer server, PartyData data, Party party, UUID member, PartyEvent.Left.Reason reason) {
         PartyData.LeaveResult result = data.leave(member, copyStateOnLeave());
-        NeoForge.EVENT_BUS.post(new PartyEvent.Left(server, party.id(), member, reason));
+        MinecraftForge.EVENT_BUS.post(new PartyEvent.Left(server, party.id(), member, reason));
         ServerPlayer online = server.getPlayerList().getPlayer(member);
         if (online != null) {
             StateSync.sendFull(online);

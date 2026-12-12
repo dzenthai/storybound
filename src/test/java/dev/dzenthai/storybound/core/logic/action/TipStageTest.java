@@ -12,8 +12,8 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class TipStageTest {
-    private static final ResourceLocation ROAD = ResourceLocation.fromNamespaceAndPath("mypack", "road_home");
-    private static final ResourceLocation OTHER = ResourceLocation.fromNamespaceAndPath("mypack", "other");
+    private static final ResourceLocation ROAD = new ResourceLocation("mypack", "road_home");
+    private static final ResourceLocation OTHER = new ResourceLocation("mypack", "other");
 
     @Test
     void aStageTipHoldsOnlyWhileTheQuestIsAtThatStage() {

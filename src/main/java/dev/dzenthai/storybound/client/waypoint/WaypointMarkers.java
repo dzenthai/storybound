@@ -17,7 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.Util;
-import net.minecraft.client.DeltaTracker;
+import dev.dzenthai.storybound.platform.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,7 +28,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.jetbrains.annotations.Nullable;
@@ -368,7 +368,7 @@ public final class WaypointMarkers {
                 graphics.pose().mulPose(Axis.ZP.rotationDegrees(hop[0] * EVENT_LEAN * side));
             }
             graphics.pose().scale(height / (16f * hop[1]), hop[1] * height / 16f, 1f);
-            graphics.blitSprite(sprite, -8, -16, 16, 16);
+            dev.dzenthai.storybound.platform.GuiSprites.blit(graphics, sprite, -8, -16, 16, 16);
             graphics.pose().popPose();
         }
         graphics.setColor(1f, 1f, 1f, 1f);
@@ -392,7 +392,7 @@ public final class WaypointMarkers {
         graphics.pose().translate(x, y + size / 2 - hop[0] * size * QUESTION_JUMP, 0);
         graphics.pose().mulPose(Axis.ZP.rotationDegrees(shake));
         graphics.pose().scale(height / (16f * squash), squash * height / 16f, 1f);
-        graphics.blitSprite(sprite, -8, -16, 16, 16);
+        dev.dzenthai.storybound.platform.GuiSprites.blit(graphics, sprite, -8, -16, 16, 16);
         graphics.pose().popPose();
         graphics.setColor(1f, 1f, 1f, 1f);
     }
@@ -501,7 +501,7 @@ public final class WaypointMarkers {
             graphics.pose().mulPose(Axis.ZP.rotation(angle));
         }
         graphics.pose().scale(size / 16f, size / 16f, 1f);
-        graphics.blitSprite(sprite, -8, -8, 16, 16);
+        dev.dzenthai.storybound.platform.GuiSprites.blit(graphics, sprite, -8, -8, 16, 16);
         graphics.pose().popPose();
         graphics.setColor(1f, 1f, 1f, 1f);
     }

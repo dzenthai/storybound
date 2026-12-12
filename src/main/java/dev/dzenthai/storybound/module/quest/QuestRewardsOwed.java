@@ -14,6 +14,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import dev.dzenthai.storybound.platform.SavedDataFactory;
 
 /**
  * Party quests completed while a member was away (SavedData {@code storybound_owed_rewards} of the overworld): the
@@ -22,12 +23,12 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class QuestRewardsOwed extends SavedData {
     private static final String NAME = "storybound_owed_rewards";
-    private static final Factory<QuestRewardsOwed> FACTORY = new Factory<>(QuestRewardsOwed::new, QuestRewardsOwed::load, null);
+    private static final SavedDataFactory<QuestRewardsOwed> FACTORY = new SavedDataFactory<>(QuestRewardsOwed::new, QuestRewardsOwed::load);
 
     private final Map<UUID, List<ResourceLocation>> owed = new HashMap<>();
 
     public static QuestRewardsOwed get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return FACTORY.get(server.overworld(), NAME);
     }
 
     void owe(UUID player, ResourceLocation quest) {
@@ -92,7 +93,7 @@ public final class QuestRewardsOwed extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         owed.forEach((player, quests) -> {
             ListTag list = new ListTag();
             quests.forEach(quest -> list.add(StringTag.valueOf(quest.toString())));

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
+import dev.dzenthai.storybound.platform.Lists;
 
 class DevTraceRecorderTest {
     @Test
@@ -14,7 +15,7 @@ class DevTraceRecorderTest {
         for (int i = 0; i <= 20; i++) {
             walked.add(new Vec3(i * 2, 64, 0));
         }
-        assertEquals(List.of(walked.getFirst(), walked.getLast()), DevTraceRecorder.simplify(walked));
+        assertEquals(List.of(walked.get(0), Lists.last(walked)), DevTraceRecorder.simplify(walked));
     }
 
     @Test
@@ -37,7 +38,7 @@ class DevTraceRecorderTest {
         }
         List<Vec3> thinned = DevTraceRecorder.thinTo(trail, 512);
         assertEquals(512, thinned.size());
-        assertEquals(trail.getFirst(), thinned.getFirst());
-        assertEquals(trail.getLast(), thinned.getLast());
+        assertEquals(trail.get(0), thinned.get(0));
+        assertEquals(Lists.last(trail), Lists.last(thinned));
     }
 }

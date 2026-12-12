@@ -5,15 +5,14 @@ import dev.dzenthai.storybound.client.scene.ClientScene;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /** A scene on the client: its shots worked out on the server, its lines as they come, its end. */
 public final class ScenePayloads {
@@ -108,10 +107,10 @@ public final class ScenePayloads {
     /** A line of the scene in subtitles, for {@code ticks}. */
     public record Line(int session, Optional<Component> speaker, Component text, int ticks) implements CustomPacketPayload {
         public static final Type<Line> TYPE = new Type<>(Storybound.id("scene_line"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Line> STREAM_CODEC = StreamCodec.composite(
+        public static final StreamCodec<FriendlyByteBuf, Line> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Line::session,
-                ByteBufCodecs.optional(ComponentSerialization.STREAM_CODEC), Line::speaker,
-                ComponentSerialization.STREAM_CODEC, Line::text,
+                ByteBufCodecs.optional(ByteBufCodecs.COMPONENT), Line::speaker,
+                ByteBufCodecs.COMPONENT, Line::text,
                 ByteBufCodecs.VAR_INT, Line::ticks,
                 Line::new);
 
@@ -131,9 +130,9 @@ public final class ScenePayloads {
      */
     public record Caption(int session, Component text, int position, boolean black, int ticks) implements CustomPacketPayload {
         public static final Type<Caption> TYPE = new Type<>(Storybound.id("scene_caption"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Caption> STREAM_CODEC = StreamCodec.composite(
+        public static final StreamCodec<FriendlyByteBuf, Caption> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Caption::session,
-                ComponentSerialization.STREAM_CODEC, Caption::text,
+                ByteBufCodecs.COMPONENT, Caption::text,
                 ByteBufCodecs.VAR_INT, Caption::position,
                 ByteBufCodecs.BOOL, Caption::black,
                 ByteBufCodecs.VAR_INT, Caption::ticks,
@@ -221,7 +220,7 @@ public final class ScenePayloads {
             dev.dzenthai.storybound.module.scene.Scenes.Found found = null;
             try {
                 var anchor = dev.dzenthai.storybound.module.scene.SceneDefinition.Anchor.CODEC.parse(
-                        net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, player.registryAccess()),
+                        net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, player.level().registryAccess()),
                         com.google.gson.JsonParser.parseString(payload.anchor())).result().orElse(null);
                 found = anchor != null ? dev.dzenthai.storybound.module.scene.Scenes.find(player, anchor) : null;
             } catch (RuntimeException e) {

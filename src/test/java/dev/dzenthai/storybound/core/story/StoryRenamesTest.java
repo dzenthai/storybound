@@ -25,7 +25,7 @@ class StoryRenamesTest {
     private static final ResourceLocation OLD_MAN = id("demo:old_man");
 
     private static ResourceLocation id(String id) {
-        return ResourceLocation.parse(id);
+        return new ResourceLocation(id);
     }
 
     /** What exists: a quest and an NPC both named demo:elder, the elder's scale, and an NPC demo:smith with its scale. */

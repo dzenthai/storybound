@@ -14,17 +14,18 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.player.AdvancementEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * The player's own progress as story triggers: an advancement earned (a modpack's milestones often are advancements),
@@ -48,18 +49,18 @@ public final class ProgressTriggers {
     }
 
     /** {@code { "type": "advancement_earned", "advancement": "calamity:chapter_one" }}; without one, any with a toast (not recipes). */
-    public record AdvancementEarned(Optional<ResourceLocation> advancement) implements Trigger<AdvancementHolder> {
-        public static final MapCodec<AdvancementEarned> CODEC = ResourceLocation.CODEC.optionalFieldOf("advancement")
+    public record AdvancementEarned(Optional<ResourceLocation> advancement) implements Trigger<Advancement> {
+        public static final MapCodec<AdvancementEarned> CODEC = Codecs.optionalFieldOf(ResourceLocation.CODEC, "advancement")
                 .xmap(AdvancementEarned::new, AdvancementEarned::advancement);
 
         @Override
-        public TriggerType<?, AdvancementHolder> type() {
+        public TriggerType<?, Advancement> type() {
             return BuiltinTriggers.ADVANCEMENT_EARNED.get();
         }
 
         @Override
-        public boolean matches(StoryContext context, AdvancementHolder earned) {
-            return advancement.map(id -> id.equals(earned.id())).orElseGet(() -> earned.value().display().isPresent());
+        public boolean matches(StoryContext context, Advancement earned) {
+            return advancement.map(id -> id.equals(earned.getId())).orElseGet(() -> (earned.getDisplay() != null));
         }
 
         /** A named advancement, once earned; "any" has no state. */
@@ -70,7 +71,7 @@ public final class ProgressTriggers {
 
         @Override
         public boolean holdsNow(StoryContext context) {
-            AdvancementHolder holder = context.player().server.getAdvancements().get(advancement.orElseThrow());
+            Advancement holder = context.player().server.getAdvancements().getAdvancement(advancement.orElseThrow());
             return holder != null && context.player().getAdvancements().getOrStartProgress(holder).isDone();
         }
     }
@@ -80,8 +81,8 @@ public final class ProgressTriggers {
     /** {@code { "type": "dimension_changed", "to": "twilightforest:twilight_forest" }}; {@code from} and {@code to} are optional. */
     public record DimensionChanged(Optional<ResourceKey<Level>> from, Optional<ResourceKey<Level>> to) implements Trigger<Travel> {
         public static final MapCodec<DimensionChanged> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("from").forGetter(DimensionChanged::from),
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("to").forGetter(DimensionChanged::to)
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "from").forGetter(DimensionChanged::from),
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "to").forGetter(DimensionChanged::to)
         ).apply(instance, DimensionChanged::new));
 
         @Override
@@ -181,7 +182,10 @@ public final class ProgressTriggers {
         }
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         if (event.getServer().getTickCount() % CHECK_INTERVAL == 0) {
             checkValues(event.getServer());
         }

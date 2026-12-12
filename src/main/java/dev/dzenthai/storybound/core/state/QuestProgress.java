@@ -8,8 +8,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.Codecs;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * Where a quest stands in one scope: its status, the current stage, objective counters of that
@@ -23,12 +25,12 @@ public record QuestProgress(QuestStatus status, Optional<String> stage, Map<Stri
                             int completions, long startedAt, long finishedAt) {
     public static final Codec<QuestProgress> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             QuestStatus.CODEC.fieldOf("status").forGetter(QuestProgress::status),
-            Codec.STRING.optionalFieldOf("stage").forGetter(QuestProgress::stage),
-            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("objectives", Map.of()).forGetter(QuestProgress::objectives),
-            Codec.STRING.listOf().optionalFieldOf("log", List.of()).forGetter(QuestProgress::log),
-            Codec.INT.optionalFieldOf("completions", 0).forGetter(QuestProgress::completions),
-            Codec.LONG.optionalFieldOf("started_at", 0L).forGetter(QuestProgress::startedAt),
-            Codec.LONG.optionalFieldOf("finished_at", 0L).forGetter(QuestProgress::finishedAt)
+            Codecs.optionalFieldOf(Codec.STRING, "stage").forGetter(QuestProgress::stage),
+            Codecs.optionalFieldOf(Codec.unboundedMap(Codec.STRING, Codec.INT), "objectives", Map.of()).forGetter(QuestProgress::objectives),
+            Codecs.optionalFieldOf(Codec.STRING.listOf(), "log", List.of()).forGetter(QuestProgress::log),
+            Codecs.optionalFieldOf(Codec.INT, "completions", 0).forGetter(QuestProgress::completions),
+            Codecs.optionalFieldOf(Codec.LONG, "started_at", 0L).forGetter(QuestProgress::startedAt),
+            Codecs.optionalFieldOf(Codec.LONG, "finished_at", 0L).forGetter(QuestProgress::finishedAt)
     ).apply(instance, QuestProgress::new));
 
     private static final StreamCodec<ByteBuf, QuestStatus> STATUS = ByteBufCodecs.idMapper(index -> QuestStatus.values()[index], QuestStatus::ordinal);
@@ -78,8 +80,8 @@ public record QuestProgress(QuestStatus status, Optional<String> stage, Map<Stri
      */
     public QuestProgress resumed(long now, boolean freshCounters) {
         List<String> next = new ArrayList<>(log);
-        if (stage.isPresent() && !next.isEmpty() && next.getLast().equals(stage.get())) {
-            next.removeLast();
+        if (stage.isPresent() && !next.isEmpty() && Lists.last(next).equals(stage.get())) {
+            Lists.removeLast(next);
         }
         return new QuestProgress(QuestStatus.ACTIVE, stage, freshCounters ? Map.of() : objectives, next, completions, now, finishedAt);
     }

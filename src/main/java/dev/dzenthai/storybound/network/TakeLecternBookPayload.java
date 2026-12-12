@@ -4,11 +4,12 @@ import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.module.document.DocumentEvents;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
 
 /**
  * Client intent: take the book being read off its lectern. The server checks that this document still lies on that
@@ -17,8 +18,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record TakeLecternBookPayload(BlockPos lectern, ResourceLocation document) implements CustomPacketPayload {
     public static final Type<TakeLecternBookPayload> TYPE = new Type<>(Storybound.id("take_lectern_book"));
     public static final StreamCodec<ByteBuf, TakeLecternBookPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, TakeLecternBookPayload::lectern,
-            ResourceLocation.STREAM_CODEC, TakeLecternBookPayload::document,
+            ByteBufCodecs.BLOCK_POS, TakeLecternBookPayload::lectern,
+            ByteBufCodecs.RESOURCE_LOCATION, TakeLecternBookPayload::document,
             TakeLecternBookPayload::new);
 
     @Override

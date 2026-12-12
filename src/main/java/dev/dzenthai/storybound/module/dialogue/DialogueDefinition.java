@@ -18,6 +18,8 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /**
  * {@code data/<ns>/storybound/dialogues/<path>.json}: a graph of nodes run by the server. Never sent to
@@ -44,17 +46,17 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
     private static final Map<String, Participant> DEFAULT_PARTICIPANTS = Map.of("npc", new Participant(Participant.Kind.BOUND, Optional.empty(), Optional.empty()));
 
     public static final Codec<DialogueDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.unboundedMap(Codec.STRING, Participant.CODEC).optionalFieldOf("participants", DEFAULT_PARTICIPANTS).forGetter(DialogueDefinition::participants),
+            Codecs.optionalFieldOf(Codec.unboundedMap(Codec.STRING, Participant.CODEC), "participants", DEFAULT_PARTICIPANTS).forGetter(DialogueDefinition::participants),
             Codec.STRING.fieldOf("start").forGetter(DialogueDefinition::start),
             Codec.unboundedMap(Codec.STRING, Node.CODEC).fieldOf("nodes").forGetter(DialogueDefinition::nodes),
-            Presentation.CODEC.optionalFieldOf("presentation", Presentation.SCREEN).forGetter(DialogueDefinition::presentation),
-            Codec.BOOL.optionalFieldOf("closable", true).forGetter(DialogueDefinition::closable),
-            Codec.BOOL.optionalFieldOf("broadcast", true).forGetter(DialogueDefinition::broadcast),
-            LogicCodecs.ACTIONS.optionalFieldOf("on_abort", List.of()).forGetter(DialogueDefinition::onAbort),
-            Camera.CODEC.optionalFieldOf("camera", Camera.AUTO).forGetter(DialogueDefinition::camera),
-            Combat.CODEC.optionalFieldOf("combat", Combat.DEFAULT).forGetter(DialogueDefinition::combat),
-            Codec.BOOL.optionalFieldOf("npc_stops", true).forGetter(DialogueDefinition::npcStops),
-            ResourceLocation.CODEC.optionalFieldOf("music").forGetter(DialogueDefinition::music)
+            Codecs.optionalFieldOf(Presentation.CODEC, "presentation", Presentation.SCREEN).forGetter(DialogueDefinition::presentation),
+            Codecs.optionalFieldOf(Codec.BOOL, "closable", true).forGetter(DialogueDefinition::closable),
+            Codecs.optionalFieldOf(Codec.BOOL, "broadcast", true).forGetter(DialogueDefinition::broadcast),
+            Codecs.optionalFieldOf(LogicCodecs.ACTIONS, "on_abort", List.of()).forGetter(DialogueDefinition::onAbort),
+            Codecs.optionalFieldOf(Camera.CODEC, "camera", Camera.AUTO).forGetter(DialogueDefinition::camera),
+            Codecs.optionalFieldOf(Combat.CODEC, "combat", Combat.DEFAULT).forGetter(DialogueDefinition::combat),
+            Codecs.optionalFieldOf(Codec.BOOL, "npc_stops", true).forGetter(DialogueDefinition::npcStops),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "music").forGetter(DialogueDefinition::music)
     ).apply(instance, DialogueDefinition::new));
 
     public static boolean isSentinel(String target) {
@@ -87,10 +89,10 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
         public static final Combat DEFAULT = new Combat(Mode.CONTINUE, Optional.empty(), 5, 120);
 
         public static final Codec<Combat> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Mode.CODEC.optionalFieldOf("mode", Mode.CONTINUE).forGetter(Combat::mode),
-                Codec.STRING.optionalFieldOf("resume").forGetter(Combat::resume),
-                Codec.floatRange(1f, 60f).optionalFieldOf("quiet", 5f).forGetter(Combat::quiet),
-                Codec.floatRange(5f, 3600f).optionalFieldOf("forget_after", 120f).forGetter(Combat::forgetAfter)
+                Codecs.optionalFieldOf(Mode.CODEC, "mode", Mode.CONTINUE).forGetter(Combat::mode),
+                Codecs.optionalFieldOf(Codec.STRING, "resume").forGetter(Combat::resume),
+                Codecs.optionalFieldOf(Codec.floatRange(1f, 60f), "quiet", 5f).forGetter(Combat::quiet),
+                Codecs.optionalFieldOf(Codec.floatRange(5f, 3600f), "forget_after", 120f).forGetter(Combat::forgetAfter)
         ).apply(instance, Combat::new));
 
         public enum Mode implements StringRepresentable {
@@ -172,14 +174,14 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
             return radius.orElse(DEFAULT_RADIUS);
         }
 
-        public static final Codec<Participant> CODEC = RecordCodecBuilder.<Participant>create(instance -> instance.group(
+        public static final Codec<Participant> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Participant>create(instance -> instance.group(
                 Kind.CODEC.fieldOf("type").forGetter(Participant::kind),
-                StoryText.CODEC.optionalFieldOf("name").forGetter(Participant::name),
-                ResourceLocation.CODEC.optionalFieldOf("portrait").forGetter(Participant::portrait),
-                ResourceLocation.CODEC.optionalFieldOf("npc").forGetter(Participant::npc),
-                EntitySelector.CODEC.optionalFieldOf("entity").forGetter(Participant::entity),
-                Codec.floatRange(2f, 64f).optionalFieldOf("radius").forGetter(Participant::radius)
-        ).apply(instance, Participant::new)).validate(participant -> {
+                Codecs.optionalFieldOf(StoryText.CODEC, "name").forGetter(Participant::name),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "portrait").forGetter(Participant::portrait),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "npc").forGetter(Participant::npc),
+                Codecs.optionalFieldOf(EntitySelector.CODEC, "entity").forGetter(Participant::entity),
+                Codecs.optionalFieldOf(Codec.floatRange(2f, 64f), "radius").forGetter(Participant::radius)
+        ).apply(instance, Participant::new)), participant -> {
             if (participant.kind() == Kind.ENTITY) {
                 boolean hasNpc = participant.npc().isPresent();
                 boolean hasEntity = participant.entity().isPresent();
@@ -215,7 +217,7 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
 
     /** A node of the graph. {@code line} and {@code choice} are shown to the player; the rest run on the server without stopping. */
     public sealed interface Node {
-        Codec<Node> CODEC = Kind.CODEC.dispatch("type", Node::kind, Kind::codec);
+        Codec<Node> CODEC = Kind.CODEC.dispatch("type", Node::kind, kind -> kind.codec().codec());
 
         Kind kind();
 
@@ -276,16 +278,16 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
                        Optional<dev.dzenthai.storybound.core.logic.action.ScreenFade> fade, Optional<LookAt> lookAt) implements Node {
         public static final MapCodec<Line> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.STRING.fieldOf("speaker").forGetter(Line::speaker),
-                Codec.STRING.optionalFieldOf("to").forGetter(Line::to),
+                Codecs.optionalFieldOf(Codec.STRING, "to").forGetter(Line::to),
                 StoryText.CODEC.fieldOf("text").forGetter(Line::text),
-                Codec.STRING.optionalFieldOf("next", END).forGetter(Line::next),
-                ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(Line::sound),
-                Codec.floatRange(0.1f, 600f).optionalFieldOf("duration").forGetter(Line::duration),
-                CameraCue.Shot.CODEC.optionalFieldOf("shot", CameraCue.Shot.AUTO).forGetter(Line::shot),
-                CameraCue.Transition.CODEC.optionalFieldOf("transition", CameraCue.Transition.CUT).forGetter(Line::transition),
-                Codec.STRING.optionalFieldOf("resume").forGetter(Line::resume),
-                dev.dzenthai.storybound.core.logic.action.ScreenFade.CODEC.optionalFieldOf("fade").forGetter(Line::fade),
-                LookAt.CODEC.optionalFieldOf("look_at").forGetter(Line::lookAt)
+                Codecs.optionalFieldOf(Codec.STRING, "next", END).forGetter(Line::next),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "sound").forGetter(Line::sound),
+                Codecs.optionalFieldOf(Codec.floatRange(0.1f, 600f), "duration").forGetter(Line::duration),
+                Codecs.optionalFieldOf(CameraCue.Shot.CODEC, "shot", CameraCue.Shot.AUTO).forGetter(Line::shot),
+                Codecs.optionalFieldOf(CameraCue.Transition.CODEC, "transition", CameraCue.Transition.CUT).forGetter(Line::transition),
+                Codecs.optionalFieldOf(Codec.STRING, "resume").forGetter(Line::resume),
+                Codecs.optionalFieldOf(dev.dzenthai.storybound.core.logic.action.ScreenFade.CODEC, "fade").forGetter(Line::fade),
+                Codecs.optionalFieldOf(LookAt.CODEC, "look_at").forGetter(Line::lookAt)
         ).apply(instance, Line::new));
 
         @Override
@@ -309,7 +311,7 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
     public record Choice(List<Option> options, Optional<Timeout> timeout) implements Node {
         public static final MapCodec<Choice> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Option.CODEC.listOf().fieldOf("options").forGetter(Choice::options),
-                Timeout.CODEC.optionalFieldOf("timeout").forGetter(Choice::timeout)
+                Codecs.optionalFieldOf(Timeout.CODEC, "timeout").forGetter(Choice::timeout)
         ).apply(instance, Choice::new));
 
         /** An option's id, or its position when it has none. */
@@ -344,15 +346,15 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
     public record Option(Optional<String> id, StoryText text, Condition conditions, Locked locked, Optional<StoryText> lockedText,
                          boolean once, List<Action> actions, String next, Optional<Float> think) {
         public static final Codec<Option> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.STRING.optionalFieldOf("id").forGetter(Option::id),
+                Codecs.optionalFieldOf(Codec.STRING, "id").forGetter(Option::id),
                 StoryText.CODEC.fieldOf("text").forGetter(Option::text),
-                LogicCodecs.CONDITION.optionalFieldOf("conditions", LogicConditions.ALWAYS).forGetter(Option::conditions),
-                Locked.CODEC.optionalFieldOf("locked", Locked.HIDE).forGetter(Option::locked),
-                StoryText.CODEC.optionalFieldOf("locked_text").forGetter(Option::lockedText),
-                Codec.BOOL.optionalFieldOf("once", false).forGetter(Option::once),
-                LogicCodecs.ACTIONS.optionalFieldOf("actions", List.of()).forGetter(Option::actions),
-                Codec.STRING.optionalFieldOf("next", END).forGetter(Option::next),
-                Codec.floatRange(0f, 10f).optionalFieldOf("think").forGetter(Option::think)
+                Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions", LogicConditions.ALWAYS).forGetter(Option::conditions),
+                Codecs.optionalFieldOf(Locked.CODEC, "locked", Locked.HIDE).forGetter(Option::locked),
+                Codecs.optionalFieldOf(StoryText.CODEC, "locked_text").forGetter(Option::lockedText),
+                Codecs.optionalFieldOf(Codec.BOOL, "once", false).forGetter(Option::once),
+                Codecs.optionalFieldOf(LogicCodecs.ACTIONS, "actions", List.of()).forGetter(Option::actions),
+                Codecs.optionalFieldOf(Codec.STRING, "next", END).forGetter(Option::next),
+                Codecs.optionalFieldOf(Codec.floatRange(0f, 10f), "think").forGetter(Option::think)
         ).apply(instance, Option::new));
 
         public enum Locked implements StringRepresentable {
@@ -405,8 +407,8 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
     public record Act(List<Action> actions, String next, OnFail onFail) implements Node {
         public static final MapCodec<Act> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 LogicCodecs.ACTIONS.fieldOf("actions").forGetter(Act::actions),
-                Codec.STRING.optionalFieldOf("next", END).forGetter(Act::next),
-                OnFail.CODEC.optionalFieldOf("on_fail", OnFail.ABORT).forGetter(Act::onFail)
+                Codecs.optionalFieldOf(Codec.STRING, "next", END).forGetter(Act::next),
+                Codecs.optionalFieldOf(OnFail.CODEC, "on_fail", OnFail.ABORT).forGetter(Act::onFail)
         ).apply(instance, Act::new));
 
         @Override
@@ -421,7 +423,7 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
     }
 
     public record RandomNode(List<Weighted> options) implements Node {
-        public static final MapCodec<RandomNode> CODEC = Weighted.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("options")
+        public static final MapCodec<RandomNode> CODEC = Codecs.listOf(Weighted.CODEC, 1, Integer.MAX_VALUE).fieldOf("options")
                 .xmap(RandomNode::new, RandomNode::options);
 
         @Override
@@ -436,7 +438,7 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
 
         public record Weighted(int weight, String next) {
             public static final Codec<Weighted> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                    Codec.intRange(1, 10_000).optionalFieldOf("weight", 1).forGetter(Weighted::weight),
+                    Codecs.optionalFieldOf(Codec.intRange(1, 10_000), "weight", 1).forGetter(Weighted::weight),
                     Codec.STRING.fieldOf("next").forGetter(Weighted::next)
             ).apply(instance, Weighted::new));
         }
@@ -444,10 +446,10 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
 
     /** Continues at a node of this dialogue, or at another dialogue (its {@code start} unless {@code node} is given), without returning. */
     public record Jump(Optional<String> node, Optional<ResourceLocation> dialogue) implements Node {
-        public static final MapCodec<Jump> CODEC = RecordCodecBuilder.<Jump>mapCodec(instance -> instance.group(
-                Codec.STRING.optionalFieldOf("node").forGetter(Jump::node),
-                ResourceLocation.CODEC.optionalFieldOf("dialogue").forGetter(Jump::dialogue)
-        ).apply(instance, Jump::new)).validate(jump -> jump.node().isPresent() || jump.dialogue().isPresent()
+        public static final MapCodec<Jump> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Jump>mapCodec(instance -> instance.group(
+                Codecs.optionalFieldOf(Codec.STRING, "node").forGetter(Jump::node),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "dialogue").forGetter(Jump::dialogue)
+        ).apply(instance, Jump::new)), jump -> jump.node().isPresent() || jump.dialogue().isPresent()
                 ? DataResult.success(jump)
                 : DataResult.error(() -> "A jump needs 'node' or 'dialogue'"));
 
@@ -468,8 +470,8 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
     public record Call(ResourceLocation dialogue, Optional<String> node, String next) implements Node {
         public static final MapCodec<Call> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("dialogue").forGetter(Call::dialogue),
-                Codec.STRING.optionalFieldOf("node").forGetter(Call::node),
-                Codec.STRING.optionalFieldOf("next", END).forGetter(Call::next)
+                Codecs.optionalFieldOf(Codec.STRING, "node").forGetter(Call::node),
+                Codecs.optionalFieldOf(Codec.STRING, "next", END).forGetter(Call::next)
         ).apply(instance, Call::new));
 
         @Override
@@ -490,7 +492,7 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
     public record SceneNode(ResourceLocation scene, String next) implements Node {
         public static final MapCodec<SceneNode> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("scene").forGetter(SceneNode::scene),
-                Codec.STRING.optionalFieldOf("next", END).forGetter(SceneNode::next)
+                Codecs.optionalFieldOf(Codec.STRING, "next", END).forGetter(SceneNode::next)
         ).apply(instance, SceneNode::new));
 
         @Override
@@ -506,7 +508,7 @@ public record DialogueDefinition(Map<String, Participant> participants, String s
 
     /** Ends the dialogue (like {@code @end}) after running its actions. */
     public record End(List<Action> actions) implements Node {
-        public static final MapCodec<End> CODEC = LogicCodecs.ACTIONS.optionalFieldOf("actions", List.of()).xmap(End::new, End::actions);
+        public static final MapCodec<End> CODEC = Codecs.optionalFieldOf(LogicCodecs.ACTIONS, "actions", List.of()).xmap(End::new, End::actions);
 
         @Override
         public Kind kind() {

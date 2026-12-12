@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 
 /** What the quest window writes when something is put on a stage. */
 class StageEditsTest {
-    private static final ResourceLocation QUEST = ResourceLocation.fromNamespaceAndPath("mypack", "road_home");
-    private static final ResourceLocation FEAST = ResourceLocation.fromNamespaceAndPath("mypack", "feast");
+    private static final ResourceLocation QUEST = new ResourceLocation("mypack", "road_home");
+    private static final ResourceLocation FEAST = new ResourceLocation("mypack", "feast");
 
     private static JsonObject json(String text) {
         return JsonParser.parseString(text).getAsJsonObject();

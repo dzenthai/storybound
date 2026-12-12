@@ -1,28 +1,26 @@
 plugins {
     id 'java-library'
     id 'idea'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.148'
 }
 
-version = mod_version
+version = "${mod_version}+${minecraft_version}-forge"
 group = mod_group_id
 
 base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+// Forge 1.20.1 runs on Java 17.
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 // GameTests see the mod's code and run in dev, but never ship in the release jar.
 sourceSets {
     gametest
 }
 
-// Dev-only runtime mods (e.g. KubeJS for integration testing): on the run classpath, never in the published metadata.
-configurations {
-    localRuntime
-    runtimeClasspath.extendsFrom localRuntime
-}
+// Every dev run keeps its worlds, logs and config under run-1.20.1/: a 1.21.1 world opened in 1.20.1 is broken.
+var runDir = 'run-1.20.1'
 
 repositories {
     mavenLocal()
@@ -40,23 +38,23 @@ repositories {
     exclusiveContent {
         forRepository {
             maven {
-                name = 'JourneyMap'
-                url = 'https://jm.gserv.me/repository/maven-public/'
-            }
-        }
-        filter {
-            includeGroup 'info.journeymap'
-        }
-    }
-    exclusiveContent {
-        forRepository {
-            maven {
                 name = 'LatvianModder'
                 url = 'https://maven.latvian.dev/releases'
             }
         }
         filter {
             includeGroup 'dev.latvian.mods'
+        }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Architectury'
+                url = 'https://maven.architectury.dev'
+            }
+        }
+        filter {
+            includeGroup 'dev.architectury'
         }
     }
     exclusiveContent {
@@ -75,12 +73,8 @@ repositories {
 var withKubeJS = project.dev_with_kubejs.toBoolean()
 var withMaps = project.dev_with_maps.toBoolean()
 var cameraModArtifacts = [
-        shouldersurfing  : ["maven.modrinth:shoulder-surfing-reloaded:${shoulder_surfing_version}"],
-        epicfight        : ["maven.modrinth:epic-fight:${epic_fight_version}"],
-        realcamera       : ["maven.modrinth:real-camera:${real_camera_version}"],
-        betterthirdperson: ["maven.modrinth:better-third-person:${better_third_person_version}"],
-        firstpersonmodel : ["maven.modrinth:first-person-model:${first_person_model_version}",
-                            "maven.modrinth:not-enough-animations:${not_enough_animations_version}"]
+        shouldersurfing: ["maven.modrinth:shoulder-surfing-reloaded:${shoulder_surfing_version}"],
+        epicfight      : ["maven.modrinth:epic-fight:${epic_fight_version}"]
 ]
 var devCameraMods = project.dev_camera_mods.split(',').collect { it.trim() }.findAll { !it.isEmpty() }
 devCameraMods.each {
@@ -89,8 +83,8 @@ devCameraMods.each {
     }
 }
 
-neoForge {
-    version = project.neo_version
+legacyForge {
+    version = "${minecraft_version}-${forge_version}"
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -100,65 +94,66 @@ neoForge {
     runs {
         client {
             client()
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            gameDirectory = project.file(runDir)
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
         // Isolated visual checks with synthetic client data; no world or server is opened.
         uiPreview {
             client()
-            gameDirectory = project.file('run/ui-preview')
+            gameDirectory = project.file("${runDir}/ui-preview")
             systemProperty 'storybound.uiPreview', 'true'
             programArguments.addAll '--width', '1280', '--height', '800'
         }
         documentPreview {
             client()
-            gameDirectory = project.file('run/document-preview')
+            gameDirectory = project.file("${runDir}/document-preview")
             systemProperty 'storybound.documentPreview', 'true'
             programArguments.addAll '--width', '1280', '--height', '800'
         }
         // The dev mode editor over a story folder, offline (DevModePreview); -PstoryFolder=<path> picks another story.
         devPreview {
             client()
-            gameDirectory = project.file('run/dev-preview')
+            gameDirectory = project.file("${runDir}/dev-preview")
             systemProperty 'storybound.devPreview', 'true'
-            systemProperty 'storybound.devPreviewStory', project.file(project.findProperty('storyFolder') ?: 'run/config/storybound/vanilla').absolutePath
+            systemProperty 'storybound.devPreviewStory', project.file(project.findProperty('storyFolder') ?: "${runDir}/config/storybound/vanilla").absolutePath
             programArguments.addAll '--width', '1920', '--height', '1080'
         }
         // The HUD over a fresh flat world (HudPreview): a quest started, the tracker, a marker, the talk hint, subtitles.
         hudPreview {
             client()
-            gameDirectory = project.file('run/hud-preview')
+            gameDirectory = project.file("${runDir}/hud-preview")
             systemProperty 'storybound.hudPreview', 'true'
             programArguments.addAll '--width', '1920', '--height', '1080'
         }
         dialoguePreview {
             client()
-            gameDirectory = project.file('run/dialogue-preview')
+            gameDirectory = project.file("${runDir}/dialogue-preview")
             systemProperty 'storybound.dialoguePreview', 'true'
             programArguments.addAll '--width', '1280', '--height', '800'
         }
         // More players for party and dialogue tests: other names (offline UUIDs come from the name) and their own folders.
         client2 {
             client()
-            gameDirectory = project.file('run/client2')
+            gameDirectory = project.file("${runDir}/client2")
             programArguments.addAll '--username', 'Dev2'
         }
         client3 {
             client()
-            gameDirectory = project.file('run/client3')
+            gameDirectory = project.file("${runDir}/client3")
             programArguments.addAll '--username', 'Dev3'
         }
         server {
             server()
             // Its own folder: otherwise it shares logs/latest.log, config and options with runClient.
-            gameDirectory = project.file('run/server')
+            gameDirectory = project.file("${runDir}/server")
             programArgument '--nogui'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
         }
         // ./gradlew runValidate [-PstoryFolder=<path>]: a server loads the story, writes
-        // run/server/logs/storybound-validation.json and exits, failing the task when there are errors.
+        // run-1.20.1/server/logs/storybound-validation.json and exits, failing the task when there are errors.
         validate {
             server()
-            gameDirectory = project.file('run/server')
+            gameDirectory = project.file("${runDir}/server")
             programArgument '--nogui'
             systemProperty 'storybound.validate', 'true'
             if (project.hasProperty('storyFolder')) {
@@ -167,15 +162,15 @@ neoForge {
         }
         gameTestServer {
             type = 'gameTestServer'
-            // Otherwise tests would run inside run/world, which is kept for manual testing.
-            gameDirectory = project.file('run/gametest')
+            // Otherwise tests would run inside the dev world, which is kept for manual testing.
+            gameDirectory = project.file("${runDir}/gametest")
             // A fresh story folder every run: the starter files with the demo story, as a new install has them.
             systemProperty 'storybound.folder', project.file('build/gametest-story').absolutePath
             // KubeJS breaks GameTest mock players (it sends unguarded packets on login),
             // so with KubeJS installed only the integration tests run.
             // With Easy NPC installed, its integration test runs alongside the rest.
             // -PloadTest=true: only the load test (LoadGameTests), which measures the story's tick handlers.
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.hasProperty('loadTest') ? "${mod_id}_load" : withKubeJS ? "${mod_id}_kubejs"
+            systemProperty 'forge.enabledGameTestNamespaces', project.hasProperty('loadTest') ? "${mod_id}_load" : withKubeJS ? "${mod_id}_kubejs"
                     : (project.dev_with_easynpc.toBoolean() ? "${mod_id},${mod_id}_easynpc" : project.mod_id)
         }
         configureEach {
@@ -193,6 +188,18 @@ neoForge {
     // Plain unit tests (codecs, logic) get Minecraft classes without launching the game.
     addModdingDependenciesTo(sourceSets.test)
     addModdingDependenciesTo(sourceSets.gametest)
+}
+
+// Forge 1.20.1 reads mixin configs from the jar's manifest; the refmap maps them to the game's obfuscated names.
+// `config` passes them to the dev runs only, so the jar's manifest names them too.
+mixin {
+    add sourceSets.main, 'storybound.refmap.json'
+    config 'storybound.mixins.json'
+    config 'storybound.compat.mixins.json'
+}
+
+tasks.named('jar') {
+    manifest.attributes('MixinConfigs': 'storybound.mixins.json,storybound.compat.mixins.json')
 }
 
 // A story folder of one story, gametest/: the starter files plus the
@@ -222,51 +229,70 @@ def prepareGameTestStory = tasks.register('prepareGameTestStory', Sync) {
 }
 tasks.matching { it.name == 'runGameTestServer' }.configureEach { dependsOn prepareGameTestStory }
 
+configurations {
+    journeyMapMod
+}
+
+// The JourneyMap API jar nested in the JourneyMap mod jar, for compiling the integration.
+tasks.register('extractJourneyMapApi', Copy) {
+    from({ zipTree(configurations.journeyMapMod.singleFile) }) {
+        include 'META-INF/jarjar/journeymap-api-*.jar'
+        eachFile { path = name }
+    }
+    includeEmptyDirs = false
+    into layout.buildDirectory.dir('journeymap-api')
+}
+
 dependencies {
     gametestImplementation sourceSets.main.output
 
-    // KubeJS bundles its own libraries (jar-in-jar), so transitive Maven dependencies are not needed.
-    compileOnly("dev.latvian.mods:kubejs-neoforge:${kubejs_min_version}") { transitive = false }
-    compileOnly("dev.latvian.mods:rhino:${rhino_min_version}") { transitive = false }
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    // Other mods are remapped to the dev names by the mod* configurations. KubeJS bundles its own libraries
+    // (jar-in-jar), so transitive Maven dependencies are not needed.
+    modCompileOnly("dev.latvian.mods:kubejs-forge:${kubejs_min_version}") { transitive = false }
+    modCompileOnly("dev.latvian.mods:rhino-forge:${rhino_min_version}") { transitive = false }
     if (withKubeJS) {
-        localRuntime("dev.latvian.mods:kubejs-neoforge:${kubejs_version}") { transitive = false }
-        localRuntime("dev.latvian.mods:rhino:${rhino_version}") { transitive = false }
+        modRuntimeOnly("dev.latvian.mods:kubejs-forge:${kubejs_version}") { transitive = false }
+        modRuntimeOnly("dev.latvian.mods:rhino-forge:${rhino_version}") { transitive = false }
+        // KubeJS 6 runs on Architectury API.
+        modRuntimeOnly("dev.architectury:architectury-forge:${architectury_version}") { transitive = false }
     }
 
-    // Xaero has no public API artifact: we compile against the mod itself (via Modrinth), so the range in neoforge.mods.toml is pinned.
-    compileOnly("maven.modrinth:xaeros-minimap:${xaero_minimap_version}") { transitive = false }
-    compileOnly("info.journeymap:journeymap-api-neoforge:${journeymap_api_version}") { transitive = false }
+    // Xaero and JourneyMap: compiled against the mods themselves (via Modrinth), so the range in mods.toml is pinned.
+    // JourneyMap for 1.20.1 carries its API only inside the mod jar (jar-in-jar); it is taken from there.
+    modCompileOnly("maven.modrinth:xaeros-minimap:${xaero_minimap_version}") { transitive = false }
+    journeyMapMod("maven.modrinth:journeymap:${journeymap_version}") { transitive = false }
+    compileOnly fileTree(dir: layout.buildDirectory.dir('journeymap-api'), include: '*.jar').builtBy('extractJourneyMapApi')
     if (withMaps) {
-        localRuntime("maven.modrinth:xaeros-minimap:${xaero_minimap_version}") { transitive = false }
-        localRuntime("maven.modrinth:xaeros-world-map:${xaero_worldmap_version}") { transitive = false }
-        localRuntime("maven.modrinth:journeymap:${journeymap_version}") { transitive = false }
+        modRuntimeOnly("maven.modrinth:xaeros-minimap:${xaero_minimap_version}") { transitive = false }
+        modRuntimeOnly("maven.modrinth:xaeros-world-map:${xaero_worldmap_version}") { transitive = false }
+        modRuntimeOnly("maven.modrinth:journeymap:${journeymap_version}") { transitive = false }
     }
 
     // Camera mods: the dialogue camera pauses these through their APIs; compiled against, never shipped.
-    compileOnly(cameraModArtifacts.shouldersurfing[0]) { transitive = false }
-    compileOnly(cameraModArtifacts.epicfight[0]) { transitive = false }
+    modCompileOnly(cameraModArtifacts.shouldersurfing[0]) { transitive = false }
+    modCompileOnly(cameraModArtifacts.epicfight[0]) { transitive = false }
     devCameraMods.each { mod ->
-        cameraModArtifacts[mod].each { localRuntime(it) { transitive = false } }
+        cameraModArtifacts[mod].each { modRuntimeOnly(it) { transitive = false } }
     }
 
     // JEI: items quests ask for and give, as recipes of a "Storybound quests" category.
-    compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}") { transitive = false }
-    compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}") { transitive = false }
+    modCompileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}") { transitive = false }
+    modCompileOnly("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}") { transitive = false }
     if (project.dev_with_jei.toBoolean()) {
-        localRuntime("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}") { transitive = false }
+        modRuntimeOnly("mezz.jei:jei-${minecraft_version}-forge:${jei_version}") { transitive = false }
     }
 
     // Cutscene API: play_cutscene, cutscene_finished and in_cutscene go through its server API when it is installed.
-    compileOnly("maven.modrinth:cutscene-api:${cutscene_api_version}") { transitive = false }
+    modCompileOnly("maven.modrinth:cutscene-api:${cutscene_api_version}") { transitive = false }
     if (project.dev_with_cutscenes.toBoolean()) {
-        localRuntime("maven.modrinth:cutscene-api:${cutscene_api_version}") { transitive = false }
+        modRuntimeOnly("maven.modrinth:cutscene-api:${cutscene_api_version}") { transitive = false }
     }
 
     // Easy NPC needs no compile-time integration: its NPCs are ordinary entities. Dev runs only.
     if (project.dev_with_easynpc.toBoolean()) {
-        localRuntime("maven.modrinth:easy-npc:${easy_npc_version}") { transitive = false }
-        localRuntime("maven.modrinth:easy-npc-core:${easy_npc_core_version}") { transitive = false }
-        localRuntime("maven.modrinth:easy-npc-config-ui:${easy_npc_config_ui_version}") { transitive = false }
+        modRuntimeOnly("maven.modrinth:easy-npc:${easy_npc_version}") { transitive = false }
     }
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
@@ -278,8 +304,8 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     var replaceProperties = [
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
-            neo_version            : neo_version,
-            neo_version_range      : neo_version_range,
+            forge_version          : forge_version,
+            forge_version_range    : forge_version_range,
             loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
@@ -300,7 +326,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     into 'build/generated/sources/modMetadata'
 }
 sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
+legacyForge.ideSyncTask generateModMetadata
 
 processResources {
     // The license and the notices travel with the jar.
@@ -319,18 +345,24 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    // Every error at once while the port is in progress.
+    options.compilerArgs.addAll(['-Xmaxerrs', '100000'])
 }
 
 // The game test server reuses its world; world and party SavedData must not leak between runs.
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     doFirst {
-        delete 'run/gametest/world'
+        delete "${runDir}/gametest/world"
+        // Forge's GameTest server makes its world from server.properties: the world vanilla's GameTest server makes,
+        // flat and without structures, as the tests expect.
+        mkdir "${runDir}/gametest"
+        file("${runDir}/gametest/server.properties").text = 'level-type=minecraft\\:flat\ngenerate-structures=false\ndifficulty=normal\ngamemode=creative\n'
         // Test scripts for the KubeJS integration; KubeJS reads them from the game directory.
-        delete 'run/gametest/kubejs/server_scripts'
+        delete "${runDir}/gametest/kubejs/server_scripts"
         if (withKubeJS) {
             copy {
                 from 'src/gametest/kubejs'
-                into 'run/gametest/kubejs'
+                into "${runDir}/gametest/kubejs"
             }
         }
     }

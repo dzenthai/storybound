@@ -1,13 +1,13 @@
 package dev.dzenthai.storybound.compat.kubejs;
 
 import dev.dzenthai.storybound.core.event.NpcInteractEvent;
-import dev.latvian.mods.kubejs.event.KubeEvent;
+import dev.latvian.mods.kubejs.event.EventJS;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
 /** A right-click on an NPC bound with {@code "custom": true}; the script decides, e.g. which dialogue to start. */
-public class NpcInteractKubeEvent implements KubeEvent {
+public class NpcInteractKubeEvent extends EventJS {
     private final NpcInteractEvent event;
 
     NpcInteractKubeEvent(NpcInteractEvent event) {

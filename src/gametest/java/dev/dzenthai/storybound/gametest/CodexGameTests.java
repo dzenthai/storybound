@@ -59,8 +59,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Codex and Bosses on a real server: "seen" detection, sections by seen/killed/read, shared kills, boss fight credit, logic, the boss_killed trigger, validation. */
 @SuppressWarnings("removal")
@@ -94,8 +95,8 @@ public final class CodexGameTests {
     @GameTest(template = "open")
     public static void seenFiresOnceWhileInView(GameTestHelper helper) {
         LivingEntity pig = helper.spawnWithNoFreeWill(EntityType.PIG, 2, 1, 2);
-        ServerPlayer looking = at(helper, helper.makeMockServerPlayerInLevel(), 2.5, 1, 8);
-        ServerPlayer away = at(helper, helper.makeMockServerPlayerInLevel(), 4.5, 1, 8);
+        ServerPlayer looking = at(helper, MockPlayers.inLevel(helper), 2.5, 1, 8);
+        ServerPlayer away = at(helper, MockPlayers.inLevel(helper), 4.5, 1, 8);
         looking.lookAt(EntityAnchorArgument.Anchor.EYES, pig.getEyePosition());
         away.lookAt(EntityAnchorArgument.Anchor.EYES, away.getEyePosition().add(0, 0, 10));
         with(helper, CoreDefinitions.EVENTS.serverStore(), StoryEvent.CODEC, Map.of(key("seen_pig"),
@@ -120,7 +121,7 @@ public final class CodexGameTests {
 
     @GameTest(template = "open")
     public static void codexSectionsOpenBySeenKilledAndRead(GameTestHelper helper) {
-        ServerPlayer player = at(helper, helper.makeMockServerPlayerInLevel(), 2.5, 1, 8);
+        ServerPlayer player = at(helper, MockPlayers.inLevel(helper), 2.5, 1, 8);
         withCodex(helper, () -> {
             LivingEntity pig = helper.spawnWithNoFreeWill(EntityType.PIG, 2, 1, 2);
             player.lookAt(EntityAnchorArgument.Anchor.EYES, pig.getEyePosition());
@@ -149,10 +150,10 @@ public final class CodexGameTests {
 
     @GameTest(template = "empty")
     public static void partyMembersNearbyShareKills(GameTestHelper helper) {
-        ServerPlayer killer = at(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 3);
-        ServerPlayer near = at(helper, helper.makeMockServerPlayerInLevel(), 3.5, 2, 3);
-        ServerPlayer far = at(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 80);
-        ServerPlayer stranger = at(helper, helper.makeMockServerPlayerInLevel(), 2.5, 2, 2);
+        ServerPlayer killer = at(helper, MockPlayers.inLevel(helper), 1.5, 2, 3);
+        ServerPlayer near = at(helper, MockPlayers.inLevel(helper), 3.5, 2, 3);
+        ServerPlayer far = at(helper, MockPlayers.inLevel(helper), 1.5, 2, 80);
+        ServerPlayer stranger = at(helper, MockPlayers.inLevel(helper), 2.5, 2, 2);
         ok(() -> PartyManager.create(killer, "Hunters"));
         for (ServerPlayer member : List.of(near, far)) {
             ok(() -> PartyManager.invite(killer, member));
@@ -172,11 +173,11 @@ public final class CodexGameTests {
 
     @GameTest(template = "empty")
     public static void bossVictoryGoesToEveryFightParticipant(GameTestHelper helper) {
-        ServerPlayer leader = at(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 3);
-        ServerPlayer ally = at(helper, helper.makeMockServerPlayerInLevel(), 3.5, 2, 3);
-        ServerPlayer stranger = at(helper, helper.makeMockServerPlayerInLevel(), 2.5, 2, 4);
-        ServerPlayer scratcher = at(helper, helper.makeMockServerPlayerInLevel(), 0.5, 2, 4);
-        ServerPlayer distant = at(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 90);
+        ServerPlayer leader = at(helper, MockPlayers.inLevel(helper), 1.5, 2, 3);
+        ServerPlayer ally = at(helper, MockPlayers.inLevel(helper), 3.5, 2, 3);
+        ServerPlayer stranger = at(helper, MockPlayers.inLevel(helper), 2.5, 2, 4);
+        ServerPlayer scratcher = at(helper, MockPlayers.inLevel(helper), 0.5, 2, 4);
+        ServerPlayer distant = at(helper, MockPlayers.inLevel(helper), 1.5, 2, 90);
         ok(() -> PartyManager.create(leader, "Raid"));
         for (ServerPlayer member : List.of(ally, distant)) {
             ok(() -> PartyManager.invite(leader, member));
@@ -226,10 +227,10 @@ public final class CodexGameTests {
      */
     @GameTest(template = "empty")
     public static void aKillByAnyoneCountsForPlayersNearWhoeverKilledIt(GameTestHelper helper) {
-        ServerPlayer near = at(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 3);
-        ServerPlayer friend = at(helper, helper.makeMockServerPlayerInLevel(), 2.5, 2, 3);
-        ServerPlayer stranger = at(helper, helper.makeMockServerPlayerInLevel(), 3.5, 2, 3);
-        ServerPlayer distant = at(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 3);
+        ServerPlayer near = at(helper, MockPlayers.inLevel(helper), 1.5, 2, 3);
+        ServerPlayer friend = at(helper, MockPlayers.inLevel(helper), 2.5, 2, 3);
+        ServerPlayer stranger = at(helper, MockPlayers.inLevel(helper), 3.5, 2, 3);
+        ServerPlayer distant = at(helper, MockPlayers.inLevel(helper), 1.5, 2, 3);
         distant.teleportTo(distant.getX() + 500, distant.getY(), distant.getZ());
         ok(() -> PartyManager.create(near, "Hunters"));
         ok(() -> PartyManager.invite(near, friend));
@@ -272,9 +273,9 @@ public final class CodexGameTests {
      */
     @GameTest(template = "empty")
     public static void oneVictoryCountsOnceForSharedProgressAndAFighterWhoLeftGetsItLater(GameTestHelper helper) {
-        ServerPlayer leader = at(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 3);
-        ServerPlayer ally = at(helper, helper.makeMockServerPlayerInLevel(), 3.5, 2, 3);
-        ServerPlayer gone = at(helper, helper.makeMockServerPlayerInLevel(), 2.5, 2, 4);
+        ServerPlayer leader = at(helper, MockPlayers.inLevel(helper), 1.5, 2, 3);
+        ServerPlayer ally = at(helper, MockPlayers.inLevel(helper), 3.5, 2, 3);
+        ServerPlayer gone = at(helper, MockPlayers.inLevel(helper), 2.5, 2, 4);
         ok(() -> PartyManager.create(leader, "Raiders"));
         for (ServerPlayer member : List.of(ally, gone)) {
             ok(() -> PartyManager.invite(leader, member));
@@ -338,7 +339,7 @@ public final class CodexGameTests {
      */
     @GameTest(template = "empty")
     public static void whatWasReadBeforeOpensItsSectionsLater(GameTestHelper helper) {
-        ServerPlayer reader = at(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 3);
+        ServerPlayer reader = at(helper, MockPlayers.inLevel(helper), 1.5, 2, 3);
         with(helper, DocumentRegistries.DOCUMENTS.serverStore(), DocumentDefinition.CODEC, Map.of(BESTIARY,
                 "{ \"kind\": \"book\", \"title\": \"gametest.bestiary\", \"journal\": { \"add_on_read\": false } }"), () -> {
             helper.assertTrue(Documents.read(reader, BESTIARY, false), "read before anything opens on it");
@@ -371,7 +372,7 @@ public final class CodexGameTests {
 
     @GameTest(template = "empty")
     public static void bossKilledTriggerFiresOnEveryVictory(GameTestHelper helper) {
-        ServerPlayer winner = at(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 3);
+        ServerPlayer winner = at(helper, MockPlayers.inLevel(helper), 1.5, 2, 3);
         withBoss(helper, () -> with(helper, CoreDefinitions.EVENTS.serverStore(), StoryEvent.CODEC, Map.of(
                 key("brute_down"), "{ \"trigger\": { \"type\": \"boss_killed\", \"boss\": \"gametest:brute\" },"
                         + " \"actions\": { \"type\": \"add_var\", \"key\": \"gametest:brute_events\", \"amount\": 1 } }",
@@ -429,9 +430,9 @@ public final class CodexGameTests {
 
     @GameTest(template = "empty")
     public static void killsAreCountedForEntriesThatShowThem(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        ResourceLocation cows = ResourceLocation.fromNamespaceAndPath("gametest", "cows");
-        ResourceLocation chickens = ResourceLocation.fromNamespaceAndPath("gametest", "chickens");
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        ResourceLocation cows = new ResourceLocation("gametest", "cows");
+        ResourceLocation chickens = new ResourceLocation("gametest", "chickens");
         with(helper, CodexRegistries.CODEX.serverStore(), CodexDefinition.CODEC, Map.of(
                 cows, "{ \"title\": \"gametest.cows\", \"entity\": \"minecraft:cow\", \"sections\": [ { \"id\": \"lore\", \"unlock\": { \"on\": [\"manual\"] } } ] }",
                 chickens, "{ \"title\": \"gametest.chickens\", \"entity\": \"minecraft:chicken\", \"show_kills\": false, \"sections\": [ { \"id\": \"lore\", \"unlock\": { \"on\": [\"manual\"] } } ] }"), () -> {
@@ -453,7 +454,7 @@ public final class CodexGameTests {
      */
     @GameTest(template = "empty")
     public static void codexPlaceEntryUnlocksOnVisitedAndValidatesPlace(GameTestHelper helper) {
-        ServerPlayer player = at(helper, helper.makeMockServerPlayerInLevel(), 0.5, 1, 0.5);
+        ServerPlayer player = at(helper, MockPlayers.inLevel(helper), 0.5, 1, 0.5);
         ResourceLocation ruins = key("old_ruins");
         ResourceLocation brokenPlace = key("broken_place");
         Vec3 target = helper.absoluteVec(new Vec3(10.5, 1, 10.5));
@@ -540,18 +541,18 @@ public final class CodexGameTests {
     }
 
     private static boolean test(GameTestHelper helper, ServerPlayer player, String json) {
-        return LogicCodecs.CONDITION.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new).test(StoryContext.of(player));
+        return LogicCodecs.CONDITION.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)).test(StoryContext.of(player));
     }
 
     private static void run(GameTestHelper helper, ServerPlayer player, String json) {
-        Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new),
+        Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)),
                 StoryContext.of(player), "gametest", OnFail.ABORT);
     }
 
     private static <T> void with(GameTestHelper helper, DefinitionStore<T> store, Codec<T> codec, Map<ResourceLocation, String> definitions, Runnable body) {
         Map<ResourceLocation, T> previous = store.all();
         Map<ResourceLocation, T> installed = new LinkedHashMap<>(previous);
-        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new)));
+        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         store.replace(installed);
         try {
             body.run();
@@ -565,7 +566,7 @@ public final class CodexGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static void ok(ThrowingRunnable action) {

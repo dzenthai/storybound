@@ -1,7 +1,7 @@
 package dev.dzenthai.storybound.client;
 
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -23,7 +23,7 @@ public final class ScreenProjection {
     /** Keeps the camera matrices of the frame; the HUD is drawn right after the level. */
     public static void capture(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            VIEW.set(event.getModelViewMatrix());
+            VIEW.set(event.getPoseStack().last().pose());
             PROJECTION.set(event.getProjectionMatrix());
             camera = event.getCamera().getPosition();
             ready = true;

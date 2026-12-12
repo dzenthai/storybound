@@ -200,14 +200,14 @@ public final class SceneCameraSafety {
                     freeRatioSum += 1.0;
                     continue;
                 }
-                BlockHitResult hit = level.clip(new ClipContext(lookOrigin, pt, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                BlockHitResult hit = level.clip(new ClipContext(lookOrigin, pt, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
                 boolean inAir = isCameraClear(level, pt);
                 if (hit.getType() == HitResult.Type.MISS && inAir) {
                     clear++;
                     freeRatioSum += 1.0;
                 } else {
                     double hitDist = hit.getType() == HitResult.Type.MISS ? dist : lookOrigin.distanceTo(hit.getLocation());
-                    freeRatioSum += Math.clamp(hitDist / dist, 0.0, 1.0) * (inAir ? 1.0 : 0.5);
+                    freeRatioSum += Mth.clamp(hitDist / dist, 0.0, 1.0) * (inAir ? 1.0 : 0.5);
                 }
             }
             if (delta == 0f && clear == offsets.size()) {
@@ -228,7 +228,7 @@ public final class SceneCameraSafety {
         double dist = diff.length();
         Vec3 result = target;
         if (dist > 1.0e-4) {
-            BlockHitResult hit = level.clip(new ClipContext(origin, target, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+            BlockHitResult hit = level.clip(new ClipContext(origin, target, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
             if (hit.getType() != HitResult.Type.MISS) {
                 double hitDist = origin.distanceTo(hit.getLocation());
                 double safeDist = Math.max(Math.min(dist, MIN_PULLBACK_DIST), hitDist - WALL_PADDING);
@@ -328,7 +328,7 @@ public final class SceneCameraSafety {
         if (from.distanceToSqr(to) > 0.25 && !isCameraClear(level, from.lerp(to, 0.5))) {
             return false;
         }
-        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
         return hit.getType() == HitResult.Type.MISS;
     }
 

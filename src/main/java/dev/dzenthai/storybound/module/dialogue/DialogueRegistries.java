@@ -7,11 +7,11 @@ import dev.dzenthai.storybound.core.data.DefinitionTypes;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import dev.dzenthai.storybound.platform.AttachmentType;
+import net.minecraftforge.registries.DeferredRegister;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import dev.dzenthai.storybound.platform.AttachmentRegister;
 
 public final class DialogueRegistries {
     /** Server only: the client gets one line or choice at a time, so the graph cannot be read ahead. */
@@ -25,7 +25,7 @@ public final class DialogueRegistries {
     public static final DefinitionType<PhrasesDefinition> PHRASES = DefinitionTypes.register(
             DefinitionType.serverOnly(Storybound.id("phrases"), "storybound/phrases", PhrasesDefinition.CODEC));
 
-    private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Storybound.MOD_ID);
+    private static final AttachmentRegister ATTACHMENT_TYPES = AttachmentRegister.create(Storybound.MOD_ID);
 
     /** A binding stored on one entity by the removed {@code /storybound npc bind}; check {@code hasData}, the default is a placeholder. */
     public static final Supplier<AttachmentType<NpcBinding.Attached>> NPC_BINDING = ATTACHMENT_TYPES.register("npc_binding",

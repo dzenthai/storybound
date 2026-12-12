@@ -7,10 +7,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** A player's Bosses entries: encountered or not, open sections, victories and statistics. Always personal. */
 public final class BossData {
@@ -55,15 +56,15 @@ public final class BossData {
     public record Record(ResourceLocation boss, boolean encountered, List<String> sections, int victories, long firstVictory, long bestTicks, int seen) {
         static final Codec<Record> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("boss").forGetter(Record::boss),
-                Codec.BOOL.optionalFieldOf("encountered", false).forGetter(Record::encountered),
-                Codec.STRING.listOf().optionalFieldOf("sections", List.of()).forGetter(Record::sections),
-                Codec.INT.optionalFieldOf("victories", 0).forGetter(Record::victories),
-                Codec.LONG.optionalFieldOf("first_victory", 0L).forGetter(Record::firstVictory),
-                Codec.LONG.optionalFieldOf("best_ticks", -1L).forGetter(Record::bestTicks),
-                Codec.INT.optionalFieldOf("seen", 0).forGetter(Record::seen)
+                Codecs.optionalFieldOf(Codec.BOOL, "encountered", false).forGetter(Record::encountered),
+                Codecs.optionalFieldOf(Codec.STRING.listOf(), "sections", List.of()).forGetter(Record::sections),
+                Codecs.optionalFieldOf(Codec.INT, "victories", 0).forGetter(Record::victories),
+                Codecs.optionalFieldOf(Codec.LONG, "first_victory", 0L).forGetter(Record::firstVictory),
+                Codecs.optionalFieldOf(Codec.LONG, "best_ticks", -1L).forGetter(Record::bestTicks),
+                Codecs.optionalFieldOf(Codec.INT, "seen", 0).forGetter(Record::seen)
         ).apply(instance, Record::new));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Record> STREAM_CODEC = ByteBufCodecs.fromCodecWithRegistries(CODEC);
+        public static final StreamCodec<FriendlyByteBuf, Record> STREAM_CODEC = ByteBufCodecs.fromCodecWithRegistries(CODEC);
 
         static Record unknown(ResourceLocation boss) {
             return new Record(boss, false, List.of(), 0, 0L, -1L, 0);

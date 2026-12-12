@@ -36,22 +36,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** POI waypoints through ordinary block updates and the registry-aware codecs used by files and saved data. */
 @SuppressWarnings("removal")
 @GameTestHolder(Storybound.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class PoiWaypointGameTests {
-    private static final ResourceLocation BELL = ResourceLocation.fromNamespaceAndPath("gametest", "poi_lifecycle_bell");
+    private static final ResourceLocation BELL = new ResourceLocation("gametest", "poi_lifecycle_bell");
 
     private PoiWaypointGameTests() {}
 
     /** Vanilla queues POI changes, so these checks allow server tasks to run after placing or breaking a block. */
     @GameTest(template = "open", batch = "poi_waypoint_lifecycle", timeoutTicks = 40)
     public static void aBellAppearsDisappearsAndReturnsThroughBlockUpdates(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         BlockPos bell = helper.absolutePos(new BlockPos(8, 2, 8));
         BlockPos near = bell.offset(-2, 0, 0);
         BlockPos far = bell.offset(-7, 0, 0);
@@ -72,7 +73,7 @@ public final class PoiWaypointGameTests {
         guarded(cleanup, () -> {
             WaypointDefinition definition = WaypointDefinition.CODEC.parse(ops(helper), JsonParser.parseString("""
                     { "name": { "literal": "Bell" }, "target": { "poi": "minecraft:meeting", "range": 4 } }
-                    """)).getOrThrow(GameTestAssertException::new);
+                    """)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             Map<ResourceLocation, WaypointDefinition> installed = new LinkedHashMap<>(previous);
             installed.put(BELL, definition);
             WaypointRegistries.WAYPOINTS.serverStore().replace(installed);
@@ -116,9 +117,9 @@ public final class PoiWaypointGameTests {
         RegistryOps<Tag> nbtOps = RegistryOps.create(NbtOps.INSTANCE, helper.getLevel().registryAccess());
         for (String selection : List.of("\"minecraft:meeting\"", "[\"minecraft:meeting\",\"minecraft:home\"]", "\"#minecraft:village\"")) {
             WaypointDefinition definition = WaypointDefinition.CODEC.parse(jsonOps, JsonParser.parseString(
-                    "{\"name\":{\"literal\":\"POI\"},\"target\":{\"poi\":" + selection + ",\"range\":17}}")).getOrThrow(GameTestAssertException::new);
-            JsonElement written = WaypointDefinition.CODEC.encodeStart(jsonOps, definition).getOrThrow(GameTestAssertException::new);
-            WaypointDefinition decoded = WaypointDefinition.CODEC.parse(jsonOps, written).getOrThrow(GameTestAssertException::new);
+                    "{\"name\":{\"literal\":\"POI\"},\"target\":{\"poi\":" + selection + ",\"range\":17}}")).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+            JsonElement written = WaypointDefinition.CODEC.encodeStart(jsonOps, definition).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+            WaypointDefinition decoded = WaypointDefinition.CODEC.parse(jsonOps, written).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             assertSameTarget(helper, definition.target(), decoded.target(), "definition JSON: " + selection);
             if (selection.startsWith("\"#")) {
                 helper.assertTrue(written.getAsJsonObject().getAsJsonObject("target").get("poi").getAsString().equals("#minecraft:village"),
@@ -126,13 +127,13 @@ public final class PoiWaypointGameTests {
             }
             WaypointData.Added added = new WaypointData.Added(BELL, new StoryText.Literal("POI"), definition.target(),
                     WaypointDefinition.DEFAULT_COLOR, 0f, AreaLook.DEFAULT, StoryScope.WORLD, Optional.empty());
-            Tag saved = WaypointData.Added.CODEC.encodeStart(nbtOps, added).getOrThrow(GameTestAssertException::new);
-            WaypointData.Added loaded = WaypointData.Added.CODEC.parse(nbtOps, saved).getOrThrow(GameTestAssertException::new);
+            Tag saved = WaypointData.Added.CODEC.encodeStart(nbtOps, added).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+            WaypointData.Added loaded = WaypointData.Added.CODEC.parse(nbtOps, saved).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             assertSameTarget(helper, added.target(), loaded.target(), "saved NBT: " + selection);
             helper.assertTrue(loaded.id().equals(BELL) && loaded.scope() == StoryScope.WORLD, "the saved waypoint keeps its id and visibility");
         }
         WaypointTarget defaultRange = WaypointTarget.CODEC.parse(jsonOps,
-                JsonParser.parseString("{\"poi\":\"minecraft:meeting\"}")).getOrThrow(GameTestAssertException::new);
+                JsonParser.parseString("{\"poi\":\"minecraft:meeting\"}")).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         helper.assertTrue(defaultRange instanceof WaypointTarget.Poi poi && poi.range() == 64, "the default search range is 64 blocks");
         for (int range : new int[] {0, -1, 129}) {
             helper.assertTrue(WaypointTarget.CODEC.parse(jsonOps,
@@ -144,13 +145,13 @@ public final class PoiWaypointGameTests {
 
     @GameTest(template = "open", batch = "poi_logic_nodes", timeoutTicks = 40)
     public static void poiWorksInLocationAddWaypointActionsAndDialogueLookAt(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         var level = helper.getLevel();
         var pois = level.getPoiManager();
         BlockPos bell = helper.absolutePos(new BlockPos(8, 2, 8));
         BlockPos near = bell.offset(-3, 0, 0);
         BlockPos far = bell.offset(-9, 0, 0);
-        ResourceLocation addedId = ResourceLocation.fromNamespaceAndPath("gametest", "added_poi_bell");
+        ResourceLocation addedId = new ResourceLocation("gametest", "added_poi_bell");
         for (BlockPos pos : BlockPos.betweenClosed(bell.offset(-2, -1, -2), bell.offset(2, 2, 2))) {
             level.setBlockAndUpdate(pos, pos.getY() < bell.getY() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
         }
@@ -164,7 +165,7 @@ public final class PoiWaypointGameTests {
             RegistryOps<JsonElement> jsonOps = ops(helper);
             // 1. location condition with poi + poi_radius
             Condition loc = LogicCodecs.CONDITION.parse(jsonOps, JsonParser.parseString(
-                    "{\"type\":\"location\",\"poi\":\"minecraft:meeting\",\"poi_radius\":5}")).getOrThrow(GameTestAssertException::new);
+                    "{\"type\":\"location\",\"poi\":\"minecraft:meeting\",\"poi_radius\":5}")).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             move(player, near);
             helper.assertTrue(loc.test(StoryContext.of(player)), "location.poi holds within poi_radius");
             move(player, far);
@@ -174,7 +175,7 @@ public final class PoiWaypointGameTests {
             move(player, near);
             Action addWp = LogicCodecs.ACTION.parse(jsonOps, JsonParser.parseString(
                     "{\"type\":\"add_waypoint\",\"id\":\"gametest:added_poi_bell\",\"name\":{\"literal\":\"Bell\"},\"poi\":\"minecraft:meeting\",\"range\":16}"))
-                    .getOrThrow(GameTestAssertException::new);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             addWp.run(StoryContext.of(player));
             ClientWaypoint added = Waypoints.visible(player).get("player/" + addedId);
             helper.assertTrue(added != null && added.pos().distanceToSqr(Vec3.atCenterOf(bell)) < 0.001, "add_waypoint with poi marks the bell");
@@ -182,18 +183,18 @@ public final class PoiWaypointGameTests {
             // 3. spawn_entity + entities condition with at: { poi }
             Action spawn = LogicCodecs.ACTION.parse(jsonOps, JsonParser.parseString(
                     "{\"type\":\"spawn_entity\",\"entity\":\"minecraft:villager\",\"at\":{\"poi\":\"minecraft:meeting\",\"radius\":16},\"tag\":\"poi_spawn_test\"}"))
-                    .getOrThrow(GameTestAssertException::new);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             spawn.run(StoryContext.of(player));
             Condition nearBell = LogicCodecs.CONDITION.parse(jsonOps, JsonParser.parseString(
                     "{\"type\":\"entities\",\"entity\":{\"tag\":\"poi_spawn_test\"},\"at\":{\"poi\":\"minecraft:meeting\",\"radius\":16},\"radius\":6,\"min\":1}"))
-                    .getOrThrow(GameTestAssertException::new);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             helper.assertTrue(nearBell.test(StoryContext.of(player)), "spawn_entity and entities condition both resolve at.poi");
 
             // 4. teleport action with at: { poi } lands safely beside the bell
             move(player, far);
             Action tp = LogicCodecs.ACTION.parse(jsonOps, JsonParser.parseString(
                     "{\"type\":\"teleport\",\"at\":{\"poi\":\"minecraft:meeting\",\"radius\":16}}"))
-                    .getOrThrow(GameTestAssertException::new);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             tp.run(StoryContext.of(player));
             helper.assertTrue(player.blockPosition().distManhattan(bell) <= 2 && !player.blockPosition().equals(bell),
                     "teleport at poi lands safely beside the bell");
@@ -201,7 +202,7 @@ public final class PoiWaypointGameTests {
 
             // 5. dialogue look_at with poi
             LookAt look = LookAt.CODEC.parse(jsonOps, JsonParser.parseString(
-                    "{\"poi\":\"minecraft:meeting\",\"radius\":6}")).getOrThrow(GameTestAssertException::new);
+                    "{\"poi\":\"minecraft:meeting\",\"radius\":6}")).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             CameraCue.Look resolved = look.resolve(player, null);
             helper.assertTrue(resolved.pos().isPresent() && resolved.pos().get().distanceToSqr(Vec3.atCenterOf(bell)) < 0.001,
                     "dialogue look_at with poi targets the bell");
@@ -224,10 +225,10 @@ public final class PoiWaypointGameTests {
 
     @GameTest(template = "open", batch = "poi_logic_fallback", timeoutTicks = 40)
     public static void poiActionFallbackRunsWhenPoiIsAbsent(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         var level = helper.getLevel();
         BlockPos origin = helper.absolutePos(new BlockPos(8, 2, 8));
-        ResourceLocation scriptId = ResourceLocation.fromNamespaceAndPath("gametest", "poi_fallback_script");
+        ResourceLocation scriptId = new ResourceLocation("gametest", "poi_fallback_script");
         Map<ResourceLocation, dev.dzenthai.storybound.core.data.VanillaScriptDefinition> previousScripts =
                 dev.dzenthai.storybound.core.CoreDefinitions.VANILLA_SCRIPTS.serverStore().all();
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-2, -1, -2), origin.offset(4, 2, 2))) {
@@ -245,19 +246,19 @@ public final class PoiWaypointGameTests {
             // 1. spawn_entity falls back to player when POI is missing
             Action spawn = LogicCodecs.ACTION.parse(jsonOps, JsonParser.parseString(
                     "{\"type\":\"spawn_entity\",\"entity\":\"minecraft:villager\",\"at\":{\"poi\":\"minecraft:meeting\",\"radius\":8},\"fallback\":\"player\",\"tag\":\"poi_fallback_spawn\"}"))
-                    .getOrThrow(GameTestAssertException::new);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             spawn.run(StoryContext.of(player));
 
             // 2. entities condition falls back to player when POI is missing
             Condition nearFallback = LogicCodecs.CONDITION.parse(jsonOps, JsonParser.parseString(
                     "{\"type\":\"entities\",\"entity\":{\"tag\":\"poi_fallback_spawn\"},\"at\":{\"poi\":\"minecraft:meeting\",\"radius\":8},\"fallback\":\"player\",\"radius\":6,\"min\":1}"))
-                    .getOrThrow(GameTestAssertException::new);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             helper.assertTrue(nearFallback.test(StoryContext.of(player)), "spawn_entity and entities condition fall back to player when POI is absent");
 
             // 3. run_script falls back to player when POI is missing
             Action runScript = LogicCodecs.ACTION.parse(jsonOps, JsonParser.parseString(
                     "{\"type\":\"run_script\",\"script\":\"gametest:poi_fallback_script\",\"at\":{\"poi\":\"minecraft:meeting\",\"radius\":8},\"fallback\":\"player\"}"))
-                    .getOrThrow(GameTestAssertException::new);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             runScript.run(StoryContext.of(player));
             helper.assertFalse(level.getEntities(net.minecraft.world.entity.EntityType.ARMOR_STAND,
                     e -> e.getTags().contains("poi_fallback_script")).isEmpty(),
@@ -266,7 +267,7 @@ public final class PoiWaypointGameTests {
             // 4. teleport falls back to player + offset when POI is missing
             Action tp = LogicCodecs.ACTION.parse(jsonOps, JsonParser.parseString(
                     "{\"type\":\"teleport\",\"at\":{\"poi\":\"minecraft:meeting\",\"radius\":8},\"fallback\":\"player\",\"offset\":[2,0,0]}"))
-                    .getOrThrow(GameTestAssertException::new);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             tp.run(StoryContext.of(player));
             helper.assertTrue(player.blockPosition().equals(origin.offset(2, 0, 0)),
                     "teleport falls back to player + offset when POI is absent");
@@ -302,7 +303,7 @@ public final class PoiWaypointGameTests {
     }
 
     private static void move(ServerPlayer player, BlockPos pos) {
-        player.moveTo(Vec3.atBottomCenterOf(pos), 0, 0);
+        player.moveTo(pos, 0, 0);
     }
 
     private static RegistryOps<JsonElement> ops(GameTestHelper helper) {

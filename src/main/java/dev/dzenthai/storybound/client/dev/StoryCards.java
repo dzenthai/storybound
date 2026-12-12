@@ -425,8 +425,8 @@ abstract class StoryCards extends GraphView {
             // The story's nodes moved to another namespace: the selected ones stay selected under their new ids.
             String[] move = movedNamespace;
             java.util.function.UnaryOperator<NodeKey> moved = key -> key.id().getNamespace().equals(move[0]) && ClientDevStore.getJson(key.type(), key.id()) == null
-                    && ClientDevStore.getJson(key.type(), ResourceLocation.fromNamespaceAndPath(move[1], key.id().getPath())) != null
-                    ? new NodeKey(key.type(), ResourceLocation.fromNamespaceAndPath(move[1], key.id().getPath())) : key;
+                    && ClientDevStore.getJson(key.type(), new ResourceLocation(move[1], key.id().getPath())) != null
+                    ? new NodeKey(key.type(), new ResourceLocation(move[1], key.id().getPath())) : key;
             List<NodeKey> keys = new ArrayList<>(selection);
             selection.clear();
             keys.forEach(key -> selection.add(moved.apply(key)));

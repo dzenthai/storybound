@@ -23,11 +23,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.PlatformRegistries;
+import dev.dzenthai.storybound.platform.SavedDataFactory;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Waypoints added in game (actions, commands, scripts), in SavedData {@code storybound_waypoints} of the overworld. */
 public final class WaypointData extends SavedData {
     private static final String NAME = "storybound_waypoints";
-    private static final Factory<WaypointData> FACTORY = new Factory<>(() -> new WaypointData(List.of()), WaypointData::load, null);
+    private static final SavedDataFactory<WaypointData> FACTORY = new SavedDataFactory<>(() -> new WaypointData(List.of()), WaypointData::load);
 
     private final List<Added> waypoints;
 
@@ -36,7 +39,7 @@ public final class WaypointData extends SavedData {
     }
 
     public static WaypointData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return FACTORY.get(server.overworld(), NAME);
     }
 
     public List<Added> all() {
@@ -90,7 +93,8 @@ public final class WaypointData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
+        HolderLookup.Provider registries = PlatformRegistries.access();
         DynamicOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, registries);
         Added.CODEC.listOf().encodeStart(ops, waypoints)
                 .resultOrPartial(error -> Storybound.LOGGER.error("Storybound: failed to save waypoints: {}", error))
@@ -108,11 +112,11 @@ public final class WaypointData extends SavedData {
                 ResourceLocation.CODEC.fieldOf("id").forGetter(Added::id),
                 StoryText.CODEC.fieldOf("name").forGetter(Added::name),
                 WaypointTarget.CODEC.fieldOf("target").forGetter(Added::target),
-                ColorCodec.CODEC.optionalFieldOf("color", WaypointDefinition.DEFAULT_COLOR).forGetter(Added::color),
-                Codec.FLOAT.optionalFieldOf("radius", 0f).forGetter(Added::radius),
+                Codecs.optionalFieldOf(ColorCodec.CODEC, "color", WaypointDefinition.DEFAULT_COLOR).forGetter(Added::color),
+                Codecs.optionalFieldOf(Codec.FLOAT, "radius", 0f).forGetter(Added::radius),
                 AreaLook.MAP_CODEC.forGetter(Added::look),
                 StoryScope.CODEC.fieldOf("scope").forGetter(Added::scope),
-                UUIDUtil.STRING_CODEC.optionalFieldOf("owner").forGetter(Added::owner)
+                Codecs.optionalFieldOf(UUIDUtil.STRING_CODEC, "owner").forGetter(Added::owner)
         ).apply(instance, Added::new));
 
         boolean sameSlot(ResourceLocation id, StoryScope scope, @Nullable UUID owner) {

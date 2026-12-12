@@ -105,7 +105,7 @@ public record ProjectSettings(String sourceLanguage, List<String> languages, Str
         OPTIONS.forEach(key -> {
             if (options.has(key)) {
                 JsonElement val = options.get(key);
-                if (key.equals("spawn") && val.isJsonObject() && val.getAsJsonObject().isEmpty()) {
+                if (key.equals("spawn") && val.isJsonObject() && val.getAsJsonObject().entrySet().isEmpty()) {
                     return;
                 }
                 json.add(key, val);

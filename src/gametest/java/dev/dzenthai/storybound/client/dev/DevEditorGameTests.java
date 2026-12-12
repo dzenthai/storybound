@@ -25,8 +25,9 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * The dev mode's forms are built from the JSON schemas, so the schemas must say what the game's codecs read: every
@@ -113,11 +114,11 @@ public final class DevEditorGameTests {
 
     @GameTest(template = "empty")
     public static void questGiverEntriesLoad(GameTestHelper helper) {
-        JsonObject binding = NodeTemplates.create(NodeTemplates.Template.NPC, 1, new NodeTemplates.Place(null, ""), (key, args) -> key).getFirst().json();
+        JsonObject binding = NodeTemplates.create(NodeTemplates.Template.NPC, 1, new NodeTemplates.Place(null, ""), (key, args) -> key).get(0).json();
         answer(binding, NodeTemplates.Ask.ENTITY);
-        ResourceLocation quest = ResourceLocation.fromNamespaceAndPath("gametest", "given");
+        ResourceLocation quest = new ResourceLocation("gametest", "given");
         for (QuestGiver.Phase phase : QuestGiver.Phase.values()) {
-            QuestGiver.addEntry(binding, ResourceLocation.fromNamespaceAndPath("gametest", "say_" + phase.name().toLowerCase(Locale.ROOT)), quest, phase);
+            QuestGiver.addEntry(binding, new ResourceLocation("gametest", "say_" + phase.name().toLowerCase(Locale.ROOT)), quest, phase);
         }
         parse(helper, NpcBinding.CODEC, binding, "an NPC binding with the quest giver's entries");
         helper.succeed();
@@ -126,7 +127,7 @@ public final class DevEditorGameTests {
     @GameTest(template = "empty")
     public static void editedDialoguesLoad(GameTestHelper helper) {
         JsonObject dialogue = NodeTemplates.create(NodeTemplates.Template.DIALOGUE_SCREEN, 1, new NodeTemplates.Place(null, ""), (key, args) -> key)
-                .getFirst().json();
+                .get(0).json();
         String greet = DialogueGraph.start(dialogue);
         String choice = DialogueGraph.createNode(dialogue, DIALOGUE, "choice", null, "line", "option");
         String condition = DialogueGraph.createNode(dialogue, DIALOGUE, "condition", null, "line", "option");
@@ -227,7 +228,7 @@ public final class DevEditorGameTests {
                 case "uuid", "entity" -> "00000000-0000-0000-0000-000000000001";
                 default -> field.equals("on") ? "seen" : "sample";
             });
-            case ENUM -> new JsonPrimitive(Schemas.enumValues(node).getFirst());
+            case ENUM -> new JsonPrimitive(Schemas.enumValues(node).get(0));
             case BOOLEAN -> new JsonPrimitive(true);
             case INTEGER, NUMBER -> new JsonPrimitive(json.has("minimum") ? json.get("minimum").getAsNumber() : 1);
             case LITERAL -> new JsonPrimitive(1);
@@ -265,15 +266,15 @@ public final class DevEditorGameTests {
                 yield action;
             }
             case OBJECT -> sampleObject(node);
-            case VARIANTS -> sampleObject(Schemas.variants(node).getFirst());
+            case VARIANTS -> sampleObject(Schemas.variants(node).get(0));
             // One thing or a list of them (an NPC binding's entity): the one thing.
-            case RAW -> Schemas.variants(node).isEmpty() ? new JsonObject() : sample(Schemas.variants(node).getFirst(), field);
+            case RAW -> Schemas.variants(node).isEmpty() ? new JsonObject() : sample(Schemas.variants(node).get(0), field);
             case MAP -> new JsonObject();
         };
     }
 
     private static <T> void parse(GameTestHelper helper, Codec<T> codec, JsonElement json, String what) {
         codec.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()), json)
-                .getOrThrow(message -> new GameTestAssertException(what + " does not load: " + message + "\n" + json));
+                .getOrThrow(false, Codecs.throwing(message -> new GameTestAssertException(what + " does not load: " + message + "\n" + json)));
     }
 }

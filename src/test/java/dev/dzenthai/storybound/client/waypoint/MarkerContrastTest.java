@@ -3,9 +3,15 @@ package dev.dzenthai.storybound.client.waypoint;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class MarkerContrastTest {
+    @BeforeAll
+    static void bootstrap() {
+        dev.dzenthai.storybound.TestBootstrap.ensure();
+    }
+
     /** Light colours, the default among them, are shown as chosen. */
     @Test
     void lightColoursStayAsChosen() {

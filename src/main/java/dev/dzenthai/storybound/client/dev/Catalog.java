@@ -257,7 +257,7 @@ final class Catalog {
                     : kind == Kind.IMAGE ? StoryAssets.imageFolder() : StoryAssets.folder();
             try {
                 java.nio.file.Files.createDirectories(folder);
-                net.minecraft.Util.getPlatform().openPath(folder);
+                net.minecraft.Util.getPlatform().openFile(folder.toFile());
             } catch (java.io.IOException e) {
                 screen.status(Component.literal(e.getMessage()), DevUi.BAD);
             }
@@ -564,7 +564,6 @@ final class Catalog {
                 popular(list, "#minecraft:eye_of_ender_located", "stronghold", Items.ENDER_EYE);
                 popular(list, "minecraft:pillager_outpost", "pillager_outpost", Items.CROSSBOW);
                 popular(list, "minecraft:ancient_city", "ancient_city", Items.SCULK_SHRIEKER);
-                popular(list, "minecraft:trial_chambers", "trial_chambers", Items.TRIAL_KEY);
                 popular(list, "minecraft:mansion", "mansion", Items.TOTEM_OF_UNDYING);
                 popular(list, "minecraft:monument", "monument", Items.SEA_LANTERN);
                 popular(list, "minecraft:fortress", "fortress", Items.BLAZE_ROD);
@@ -686,10 +685,10 @@ final class Catalog {
                     }
                 }
                 list.add(new Entry(SECTION + "icons", DevUi.str("icon.section"), ItemStack.EMPTY));
-                Item document = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("storybound", "document"));
+                Item document = BuiltInRegistries.ITEM.get(new ResourceLocation("storybound", "document"));
                 for (dev.dzenthai.storybound.client.sound.StoryIconFiles.Icon icon : StoryAssets.icons().icons()) {
                     ItemStack shown = new ItemStack(document);
-                    shown.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA, new net.minecraft.world.item.component.CustomModelData(icon.number()));
+                    dev.dzenthai.storybound.module.document.DocumentRegistries.setCustomModelData(shown, icon.number());
                     list.add(new Entry(icon.id(), icon.name(), shown));
                 }
                 if (StoryAssets.icons().icons().isEmpty()) {

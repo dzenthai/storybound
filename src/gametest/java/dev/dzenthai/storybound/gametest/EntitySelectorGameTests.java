@@ -22,8 +22,9 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * The entity selector's filters: what a villager is (profession, outfit), a baby or not, the biome it stands in and
@@ -88,35 +89,34 @@ public final class EntitySelectorGameTests {
     }
 
     /**
-     * A variant and a mob's data, for what mods' mobs keep: a snowy wolf matches "minecraft:snowy", not
-     * "minecraft:pale"; a pig has no variant; a red sheep holds { Color:14b} and not { Color:1b} (the type of the
+     * A variant and a mob's data, for what mods' mobs keep: an all-black cat matches "minecraft:all_black", not
+     * "minecraft:tabby"; a pig has no variant; a red sheep holds { Color:14b} and not { Color:1b} (the type of the
      * number counts, as in vanilla's @e[nbt=...]). Both are filters: a selector with them ranks closer.
      */
     @GameTest(template = "empty")
     public static void aVariantAndTheMobsDataPickMobsOfAnyMod(GameTestHelper helper) {
-        net.minecraft.world.entity.animal.Wolf wolf = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.WOLF, 1, 2, 1);
-        wolf.setVariant(helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.WOLF_VARIANT)
-                .getHolderOrThrow(net.minecraft.world.entity.animal.WolfVariants.SNOWY));
+        net.minecraft.world.entity.animal.Cat cat = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.CAT, 1, 2, 1);
+        cat.setVariant(net.minecraft.core.registries.BuiltInRegistries.CAT_VARIANT.getOrThrow(net.minecraft.world.entity.animal.CatVariant.ALL_BLACK));
         net.minecraft.world.entity.animal.Sheep sheep = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.SHEEP, 3, 2, 1);
         sheep.setColor(net.minecraft.world.item.DyeColor.RED);
         net.minecraft.world.entity.animal.Pig pig = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, 3, 2, 3);
 
-        EntitySelector snowy = selector(helper, """
-                { "type": "minecraft:wolf", "variant": "minecraft:snowy" }""");
-        expect(helper, snowy.matches(wolf), true, "the snowy wolf");
+        EntitySelector black = selector(helper, """
+                { "type": "minecraft:cat", "variant": "minecraft:all_black" }""");
+        expect(helper, black.matches(cat), true, "the all-black cat");
         expect(helper, selector(helper, """
-                { "type": "minecraft:wolf", "variant": [ "minecraft:pale", "minecraft:woods" ] }""").matches(wolf), false, "not a pale or woods one");
+                { "type": "minecraft:cat", "variant": [ "minecraft:tabby", "minecraft:white" ] }""").matches(cat), false, "not a tabby or white one");
         expect(helper, selector(helper, """
-                { "type": "minecraft:wolf", "variant": [ "minecraft:pale", "minecraft:woods" ] }""").mismatch(wolf), "variant is minecraft:snowy", "the trace says why");
+                { "type": "minecraft:cat", "variant": [ "minecraft:tabby", "minecraft:white" ] }""").mismatch(cat), "variant is minecraft:all_black", "the trace says why");
         expect(helper, selector(helper, """
-                { "type": "minecraft:pig", "variant": "minecraft:snowy" }""").mismatch(pig), "no variant", "a pig has none");
+                { "type": "minecraft:pig", "variant": "minecraft:all_black" }""").mismatch(pig), "no variant", "a pig has none");
         expect(helper, selector(helper, """
                 { "type": "minecraft:sheep", "nbt": "{Color:14b}" }""").matches(sheep), true, "the red sheep holds Color 14");
         expect(helper, selector(helper, """
                 { "type": "minecraft:sheep", "nbt": "{Color:1b}" }""").matches(sheep), false, "not Color 1");
         expect(helper, selector(helper, """
                 { "type": "minecraft:sheep", "nbt": "{Color:14}" }""").matches(sheep), false, "an int is not the byte it holds, as in vanilla");
-        expect(helper, snowy.filters(), 1, "a variant is a filter");
+        expect(helper, black.filters(), 1, "a variant is a filter");
         helper.succeed();
     }
 
@@ -157,10 +157,10 @@ public final class EntitySelectorGameTests {
                 "each field is a filter");
 
         RegistryOps<JsonElement> json = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
-        expect(helper, EntitySelector.CODEC.encodeStart(json, staged).getOrThrow().getAsJsonObject().getAsJsonObject("data").get("Stage").toString(), "2",
+        expect(helper, EntitySelector.CODEC.encodeStart(json, staged).getOrThrow(false, Codecs.THROW).getAsJsonObject().getAsJsonObject("data").get("Stage").toString(), "2",
                 "a whole number is written whole");
         RegistryOps<net.minecraft.nbt.Tag> nbt = RegistryOps.create(net.minecraft.nbt.NbtOps.INSTANCE, helper.getLevel().registryAccess());
-        EntitySelector kept = EntitySelector.CODEC.parse(nbt, EntitySelector.CODEC.encodeStart(nbt, smiths).getOrThrow()).getOrThrow();
+        EntitySelector kept = EntitySelector.CODEC.parse(nbt, EntitySelector.CODEC.encodeStart(nbt, smiths).getOrThrow(false, Codecs.THROW)).getOrThrow(false, Codecs.THROW);
         expect(helper, kept.matches(smith) && !kept.matches(farmer), true, "read back from NBT, it picks the same mobs");
         helper.succeed();
     }
@@ -206,13 +206,13 @@ public final class EntitySelectorGameTests {
         java.util.List<dev.dzenthai.storybound.core.logic.WorldPlaces.Place> passed = new java.util.ArrayList<>();
         dev.dzenthai.storybound.core.logic.LogicCodecs.CONDITION.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()),
                         JsonParser.parseString("{ \"type\": \"location\", \"dimension\": \"minecraft:the_nether\", \"biome\": \"minecraft:plains\" }"))
-                .getOrThrow().collectReferences(new dev.dzenthai.storybound.core.logic.References() {
+                .getOrThrow(false, Codecs.THROW).collectReferences(new dev.dzenthai.storybound.core.logic.References() {
                     @Override
                     public void place(dev.dzenthai.storybound.core.logic.WorldPlaces.Place place) {
                         passed.add(place);
                     }
                 });
-        expect(helper, passed.size() == 1 && !dev.dzenthai.storybound.core.logic.WorldPlaces.problems(server, passed.getFirst()).isEmpty(), true,
+        expect(helper, passed.size() == 1 && !dev.dzenthai.storybound.core.logic.WorldPlaces.problems(server, passed.get(0)).isEmpty(), true,
                 "the location condition tells the validator its place");
         helper.succeed();
     }
@@ -296,14 +296,14 @@ public final class EntitySelectorGameTests {
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
         for (String where : new String[] {"{ \"baby\": false }", "{ \"biome\": \"minecraft:plains\" }", "{ \"in_village\": true }",
                 "{ \"dimension\": \"minecraft:the_nether\" }", "{ \"data\": { \"Stage\": 2 } }"}) {
-            expect(helper, EntitySelector.CODEC.parse(ops, JsonParser.parseString(where)).isError(), true,
+            expect(helper, EntitySelector.CODEC.parse(ops, JsonParser.parseString(where)).error().isPresent(), true,
                     where + " alone would take every entity there");
         }
         DataResult<EntitySelector> unknown = EntitySelector.CODEC.parse(ops, JsonParser.parseString("""
                 { "type": "minecraft:villager", "profession": "nomod:alchemist" }"""));
-        expect(helper, unknown.isError(), true, "an unknown profession fails the file, as an unknown kind does");
+        expect(helper, unknown.error().isPresent(), true, "an unknown profession fails the file, as an unknown kind does");
         expect(helper, EntitySelector.CODEC.parse(ops, JsonParser.parseString("""
-                { "profession": "minecraft:none" }""")).isSuccess(), true, "a profession alone says which entities");
+                { "profession": "minecraft:none" }""")).result().isPresent(), true, "a profession alone says which entities");
         helper.succeed();
     }
 
@@ -315,7 +315,7 @@ public final class EntitySelectorGameTests {
 
     private static EntitySelector selector(GameTestHelper helper, String json) {
         return EntitySelector.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()), JsonParser.parseString(json))
-                .getOrThrow(GameTestAssertException::new);
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
     }
 
     private static void expect(GameTestHelper helper, Object actual, Object expected, String what) {

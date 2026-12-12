@@ -12,8 +12,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
 
 /**
  * The single entry point for reading and writing story values. Modules do not know
@@ -80,10 +81,10 @@ public final class StoryState {
     /** Adds to a numeric variable (a missing one counts as its default). */
     public static int add(ServerPlayer player, StoryScope scope, ResourceLocation key, int delta) throws StoryException {
         StoryValue current = get(player, scope, key).orElse(StoryValueType.INT.zero());
-        if (!(current instanceof StoryValue.Int(int value))) {
+        if (!(current instanceof StoryValue.Int intValue)) {
             throw new StoryException(Component.translatable("storybound.state.not_int", key.toString()));
         }
-        int result = value + delta;
+        int result = intValue.value() + delta;
         set(player, scope, key, new StoryValue.Int(result));
         return result;
     }
@@ -153,7 +154,7 @@ public final class StoryState {
 
     static @Nullable StoryContainer containerOrNull(ServerPlayer player, StoryScope scope) {
         return switch (scope) {
-            case PLAYER -> player.getData(StoryAttachments.PLAYER_STATE);
+            case PLAYER -> Attachments.getData(player, StoryAttachments.PLAYER_STATE);
             case PARTY -> {
                 PartyData parties = PartyData.get(player.server);
                 yield parties.containerOrNull(parties.ownerOf(player.getUUID()));
@@ -164,7 +165,7 @@ public final class StoryState {
 
     static StoryContainer container(ServerPlayer player, StoryScope scope) {
         return switch (scope) {
-            case PLAYER -> player.getData(StoryAttachments.PLAYER_STATE);
+            case PLAYER -> Attachments.getData(player, StoryAttachments.PLAYER_STATE);
             case PARTY -> {
                 PartyData parties = PartyData.get(player.server);
                 yield parties.container(parties.ownerOf(player.getUUID()));
@@ -189,7 +190,7 @@ public final class StoryState {
 
     private static void changed(ServerPlayer player, StoryScope scope, ResourceLocation key, Optional<StoryValue> oldValue, Optional<StoryValue> newValue) {
         UUID owner = owner(player, scope);
-        NeoForge.EVENT_BUS.post(new StoryValueChangedEvent(player.server, scope, owner, key, oldValue, newValue, player));
+        MinecraftForge.EVENT_BUS.post(new StoryValueChangedEvent(player.server, scope, owner, key, oldValue, newValue, player));
         StateSync.onChanged(player.server, scope, owner, key, newValue);
     }
 }

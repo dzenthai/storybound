@@ -3,9 +3,15 @@ package dev.dzenthai.storybound.module.waypoint;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class WaypointPaletteTest {
+    @BeforeAll
+    static void bootstrap() {
+        dev.dzenthai.storybound.TestBootstrap.ensure();
+    }
+
     /** The 16 colours of Minecraft's text, opaque: the ones Xaero's Minimap can show. */
     @Test
     void theSixteenTextColours() {

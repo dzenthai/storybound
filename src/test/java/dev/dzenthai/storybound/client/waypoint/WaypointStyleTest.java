@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
+import dev.dzenthai.storybound.platform.Codecs;
 
 class WaypointStyleTest {
     @Test
@@ -29,7 +30,7 @@ class WaypointStyleTest {
     @Test
     void ownSpritesAndColours() {
         WaypointStyle style = parse("{ \"icon\": \"mypack:marker/skull\", \"distance_color\": \"#C0392B\", \"text_color\": \"#80FFFFFF\" }");
-        assertEquals(ResourceLocation.fromNamespaceAndPath("mypack", "marker/skull"), style.icon());
+        assertEquals(new ResourceLocation("mypack", "marker/skull"), style.icon());
         assertEquals(0xFFC0392B, style.distanceColor(), "#RRGGBB is opaque");
         assertEquals(0x80FFFFFF, style.textColor(), "#AARRGGBB keeps its alpha");
     }
@@ -41,6 +42,6 @@ class WaypointStyleTest {
     }
 
     private static WaypointStyle parse(String json) {
-        return WaypointStyle.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
+        return WaypointStyle.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow(false, Codecs.THROW);
     }
 }

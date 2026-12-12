@@ -19,10 +19,10 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
 
 /**
  * Screenshots of the dev mode editor over a real story folder, with no world or server: the story is read as the
@@ -30,7 +30,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * {@code storybound.devPreviewStory}, the shots land in {@code run/dev-preview/screenshots}. Excluded from the release
  * jar.
  */
-@EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
 public final class DevModePreview {
     private static boolean started;
     private static boolean ready;
@@ -39,7 +39,10 @@ public final class DevModePreview {
     private DevModePreview() {}
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         if (!Boolean.getBoolean("storybound.devPreview")) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.getOverlay() != null) return;

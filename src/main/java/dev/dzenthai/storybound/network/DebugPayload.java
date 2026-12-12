@@ -4,10 +4,10 @@ import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.client.DebugOverlay;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * The {@code /storybound debug} panel: whose story it shows, their state (dialogue, active quests) and the last things

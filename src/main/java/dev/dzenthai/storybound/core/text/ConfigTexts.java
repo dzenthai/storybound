@@ -23,8 +23,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -64,7 +64,7 @@ public final class ConfigTexts {
         public static final Texts EMPTY = new Texts(ProjectSettings.DEFAULT_SOURCE, Map.of(), Map.of());
         private static final StreamCodec<ByteBuf, String> LONG_STRING = ByteBufCodecs.stringUtf8(MAX_TEXT);
         private static final StreamCodec<ByteBuf, Map<String, String>> TRANSLATIONS = ByteBufCodecs.map(HashMap::new, LONG_STRING, LONG_STRING);
-        private static final StreamCodec<ByteBuf, Map<ResourceLocation, String>> DOCUMENTS = ByteBufCodecs.map(HashMap::new, ResourceLocation.STREAM_CODEC, LONG_STRING);
+        private static final StreamCodec<ByteBuf, Map<ResourceLocation, String>> DOCUMENTS = ByteBufCodecs.map(HashMap::new, ByteBufCodecs.RESOURCE_LOCATION, LONG_STRING);
         public static final StreamCodec<ByteBuf, Texts> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Texts::sourceLanguage,
                 ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, TRANSLATIONS), Texts::translations,

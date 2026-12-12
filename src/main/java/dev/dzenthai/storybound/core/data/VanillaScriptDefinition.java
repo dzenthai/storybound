@@ -6,6 +6,7 @@ import dev.dzenthai.storybound.core.text.StoryText;
 import java.util.List;
 import java.util.Optional;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * A script of vanilla commands, in {@code config/storybound/scripts/}: its {@code lines} run in order by the action
@@ -15,9 +16,9 @@ import org.jetbrains.annotations.Nullable;
  */
 public record VanillaScriptDefinition(Optional<StoryText> title, Optional<String> description, List<String> lines) {
     public static final Codec<VanillaScriptDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            StoryText.CODEC.optionalFieldOf("title").forGetter(VanillaScriptDefinition::title),
-            Codec.STRING.optionalFieldOf("description").forGetter(VanillaScriptDefinition::description),
-            Codec.STRING.listOf().optionalFieldOf("lines", List.of()).forGetter(VanillaScriptDefinition::lines)
+            Codecs.optionalFieldOf(StoryText.CODEC, "title").forGetter(VanillaScriptDefinition::title),
+            Codecs.optionalFieldOf(Codec.STRING, "description").forGetter(VanillaScriptDefinition::description),
+            Codecs.optionalFieldOf(Codec.STRING.listOf(), "lines", List.of()).forGetter(VanillaScriptDefinition::lines)
     ).apply(instance, VanillaScriptDefinition::new));
 
     /** The longest pause a {@code wait} line may ask for, as the {@code wait} action. */

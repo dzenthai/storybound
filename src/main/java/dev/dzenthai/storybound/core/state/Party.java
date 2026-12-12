@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** A group of players sharing a {@code party} scope. The leader is always a member. */
 public final class Party {
@@ -18,7 +19,7 @@ public final class Party {
             UUIDUtil.CODEC.fieldOf("id").forGetter(Party::id),
             UUIDUtil.CODEC.fieldOf("leader").forGetter(Party::leader),
             UUIDUtil.CODEC.listOf().fieldOf("members").forGetter(party -> List.copyOf(party.members)),
-            Codec.STRING.optionalFieldOf("name").forGetter(Party::name)
+            Codecs.optionalFieldOf(Codec.STRING, "name").forGetter(Party::name)
     ).apply(instance, (id, leader, members, name) -> new Party(id, leader, members, name.orElse(null))));
 
     private final UUID id;

@@ -34,8 +34,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
 
 /**
  * The Bosses rules. While a boss fights, the server keeps "player → damage dealt"; when it dies, the victory
@@ -61,7 +62,7 @@ public final class Bosses {
     }
 
     public static BossData data(ServerPlayer player) {
-        return player.getData(BossRegistries.DATA);
+        return Attachments.getData(player, BossRegistries.DATA);
     }
 
     /** Caches the loaded bosses in id order; the first whose selector matches an entity is its boss. */
@@ -289,7 +290,7 @@ public final class Bosses {
             run(definition.onFirstKill(), context, "boss " + boss + " on_first_kill");
         }
         run(definition.onKill(), context, "boss " + boss + " on_kill");
-        NeoForge.EVENT_BUS.post(new BossDefeatedEvent(player, boss, entity, first, ticks));
+        MinecraftForge.EVENT_BUS.post(new BossDefeatedEvent(player, boss, entity, first, ticks));
         TriggerDispatcher.fire(BossLogic.BOSS_KILLED_TRIGGER.get(), context, new BossLogic.Defeated(boss, first));
     }
 

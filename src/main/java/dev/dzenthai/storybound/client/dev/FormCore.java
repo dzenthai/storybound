@@ -31,6 +31,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * The base of the form ({@link FormView}): what it edits, the frames it shows,
@@ -320,7 +321,7 @@ abstract class FormCore {
         if (parent.isEmpty()) {
             return host.root();
         }
-        return path.getLast() instanceof Integer ? ensureArray(parent) : ensureObject(parent);
+        return Lists.last(path) instanceof Integer ? ensureArray(parent) : ensureObject(parent);
     }
 
     static @Nullable JsonElement child(JsonElement parent, List<Object> path, int i) {
@@ -360,7 +361,7 @@ abstract class FormCore {
      * ("npc_50.names.0"; keys already written stay as they are).
      */
     String listKey(List<Object> path, String field) {
-        boolean named = !path.isEmpty() && field.equals(path.getLast());
+        boolean named = !path.isEmpty() && field.equals(Lists.last(path));
         return host.textKey(keyPath(named ? path.subList(0, path.size() - 1) : path), field);
     }
 
@@ -567,7 +568,7 @@ abstract class FormCore {
     void remove(Frame frame) {
         List<Object> path = frame.path();
         JsonElement parent = get(path.subList(0, path.size() - 1));
-        if (parent != null && parent.isJsonObject() && path.getLast() instanceof String key) {
+        if (parent != null && parent.isJsonObject() && Lists.last(path) instanceof String key) {
             parent.getAsJsonObject().remove(key);
         }
         frames.pop();
@@ -731,7 +732,7 @@ abstract class FormCore {
      * nothing is set.
      */
     static String entitySummary(@Nullable JsonObject selector) {
-        if (selector == null || selector.isEmpty()) {
+        if (selector == null || selector.entrySet().isEmpty()) {
             return "—";
         }
         List<String> parts = new ArrayList<>();
@@ -1059,7 +1060,7 @@ abstract class FormCore {
                 }
                 yield Component.literal(String.join(" · ", parts));
             }
-            case MAP -> value != null && value.isJsonObject() && !value.getAsJsonObject().isEmpty()
+            case MAP -> value != null && value.isJsonObject() && !value.getAsJsonObject().entrySet().isEmpty()
                     ? Component.literal(String.join(" · ", value.getAsJsonObject().keySet()))
                     : DevUi.text("none");
             case TRIGGER, CONDITION, ACTION -> {
@@ -1071,7 +1072,7 @@ abstract class FormCore {
             }
             case VARIANTS -> value != null ? variantLabel(Schemas.variants(node).get(Schemas.variantOf(node, value)))
                     : DevUi.text("none");
-            default -> value != null && value.isJsonObject() && !value.getAsJsonObject().isEmpty()
+            default -> value != null && value.isJsonObject() && !value.getAsJsonObject().entrySet().isEmpty()
                     ? DevUi.text("form.fields_set", value.getAsJsonObject().size())
                     : DevUi.text("none");
         };

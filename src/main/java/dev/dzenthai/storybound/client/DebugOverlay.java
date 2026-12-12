@@ -2,7 +2,7 @@ package dev.dzenthai.storybound.client;
 
 import dev.dzenthai.storybound.network.DebugPayload;
 import java.util.List;
-import net.minecraft.client.DeltaTracker;
+import dev.dzenthai.storybound.platform.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

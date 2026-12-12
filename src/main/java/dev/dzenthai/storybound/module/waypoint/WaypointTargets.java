@@ -11,6 +11,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import dev.dzenthai.storybound.platform.SavedDataFactory;
 
 /**
  * The entities waypoints have followed, and which of them died or were removed since (SavedData
@@ -22,13 +23,13 @@ import net.minecraft.world.level.saveddata.SavedData;
 public final class WaypointTargets extends SavedData {
     private static final String NAME = "storybound_waypoint_targets";
     private static final int MAX = 4096;
-    private static final Factory<WaypointTargets> FACTORY = new Factory<>(WaypointTargets::new, WaypointTargets::load, null);
+    private static final SavedDataFactory<WaypointTargets> FACTORY = new SavedDataFactory<>(WaypointTargets::new, WaypointTargets::load);
 
     private final Set<UUID> followed = new LinkedHashSet<>();
     private final Set<UUID> gone = new LinkedHashSet<>();
 
     public static WaypointTargets get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return FACTORY.get(server.overworld(), NAME);
     }
 
     /** A waypoint shows this entity: it is followed, and alive. */
@@ -86,7 +87,7 @@ public final class WaypointTargets extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         tag.put("followed", write(followed));
         tag.put("gone", write(gone));
         return tag;

@@ -13,10 +13,10 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
 
 /**
  * Screenshots of the HUD over a real world, all at once: a fresh flat world with cheats, the {@code campfire} debug
@@ -24,7 +24,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * tracker, a waypoint ahead, the player looking at the NPC (the talk hint), then a line of its subtitles. Run with
  * {@code gradlew runHudPreview}; shots in {@code run/hud-preview/screenshots}. Excluded from the release jar.
  */
-@EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
 public final class HudPreview {
     private static final String WORLD = "hud-preview";
     private static boolean created;
@@ -33,7 +33,10 @@ public final class HudPreview {
     private HudPreview() {}
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         if (!Boolean.getBoolean("storybound.hudPreview")) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.getOverlay() != null) return;
@@ -100,7 +103,7 @@ public final class HudPreview {
                 new GameRules(), WorldDataConfiguration.DEFAULT);
         minecraft.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(1L, false, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
-                        .createWorldDimensions(), minecraft.screen);
+                        .createWorldDimensions());
     }
 
     /** Facing east, where the scenario puts the NPC three blocks away, a little down so the crosshair is on it. */

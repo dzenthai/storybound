@@ -18,6 +18,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.Mth;
 
 /**
  * The NPC binding's form ({@link FormView}): who it is, its names, how many, the relationship scale, proximity.
@@ -155,7 +156,7 @@ abstract class FormNpc extends FormEntities {
             }
             JsonElement back = switchedAway.remove("entity#rule:" + to);
             JsonElement next = SelectorEdits.switchedRule(now, back, host.npcBinding().getPath().replace('/', '_'));
-            if (next instanceof JsonObject empty && empty.isEmpty()) {
+            if (next instanceof JsonObject empty && empty.entrySet().isEmpty()) {
                 // Dynamic with no kind yet: no variant, "+ Add" asks for one (not a row "no kind" beside it).
                 root.remove("entity");
             } else {
@@ -215,7 +216,7 @@ abstract class FormNpc extends FormEntities {
             return;
         }
         labelRow(DevUi.text("npc.share"));
-        int written = binding != null && binding.get("share") instanceof JsonPrimitive share && share.isNumber() ? Math.clamp(share.getAsInt(), 1, 100) : 100;
+        int written = binding != null && binding.get("share") instanceof JsonPrimitive share && share.isNumber() ? Mth.clamp(share.getAsInt(), 1, 100) : 100;
         AbstractSliderButton slider = new AbstractSliderButton(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H, Component.empty(), (written - 1) / 99.0) {
             {
                 updateMessage();
@@ -266,7 +267,7 @@ abstract class FormNpc extends FormEntities {
             @Override
             public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
                 if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT) {
-                    int next = Math.clamp(percent() + (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT ? 1 : -1), 1, 100);
+                    int next = Mth.clamp(percent() + (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT ? 1 : -1), 1, 100);
                     value = (next - 1) / 99.0;
                     updateMessage();
                     return true;

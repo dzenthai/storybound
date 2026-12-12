@@ -21,7 +21,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryCodecs;
-import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.nbt.CompoundTag;
+import dev.dzenthai.storybound.platform.StackData;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -36,6 +37,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /**
  * {@code data/<ns>/storybound/world_rules/<path>.json}. Server-only world-level rules edited in Dev Mode's
@@ -44,19 +47,19 @@ import net.minecraft.world.level.biome.Biome;
 public sealed interface WorldRuleDefinition permits WorldRuleDefinition.ItemLock, WorldRuleDefinition.MobLock,
         WorldRuleDefinition.PlaceLock, WorldRuleDefinition.LootModifierRule {
 
-    Codec<WorldRuleDefinition> CODEC = Codec.lazyInitialized(() -> Kind.CODEC.dispatch("type", WorldRuleDefinition::kind, Kind::codec));
+    Codec<WorldRuleDefinition> CODEC = Codecs.lazyInitialized(() -> Kind.CODEC.dispatch("type", WorldRuleDefinition::kind, kind -> kind.codec().codec()));
 
     Codec<List<ResourceLocation>> ID_LIST = Codec.either(ResourceLocation.CODEC, ResourceLocation.CODEC.listOf())
             .xmap(either -> either.map(List::of, Function.identity()),
-                    list -> list.size() == 1 ? Either.left(list.getFirst()) : Either.right(list));
+                    list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
     Codec<List<StructureRef>> STRUCTURES = Codec.either(StructureRef.CODEC, StructureRef.CODEC.listOf())
             .xmap(either -> either.map(List::of, Function.identity()),
-                    list -> list.size() == 1 ? Either.left(list.getFirst()) : Either.right(list));
+                    list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
     Codec<List<EntryRef>> ENTRY_REFS = Codec.either(EntryRef.CODEC, EntryRef.CODEC.listOf())
             .xmap(either -> either.map(List::of, Function.identity()),
-                    list -> list.size() == 1 ? Either.left(list.getFirst()) : Either.right(list));
+                    list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
     Kind kind();
 
@@ -181,19 +184,19 @@ public sealed interface WorldRuleDefinition permits WorldRuleDefinition.ItemLock
                     boolean blockUse, boolean blockAttack, boolean blockEquip, boolean blockCraft,
                     boolean blockPickup, boolean hideInJei, Optional<StoryText> message) implements WorldRuleDefinition {
 
-        public static final MapCodec<ItemLock> CODEC = RecordCodecBuilder.<ItemLock>mapCodec(instance -> instance.group(
-                Codec.STRING.optionalFieldOf("title").forGetter(ItemLock::title),
-                Codec.BOOL.optionalFieldOf("enabled", true).forGetter(ItemLock::enabled),
+        public static final MapCodec<ItemLock> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<ItemLock>mapCodec(instance -> instance.group(
+                Codecs.optionalFieldOf(Codec.STRING, "title").forGetter(ItemLock::title),
+                Codecs.optionalFieldOf(Codec.BOOL, "enabled", true).forGetter(ItemLock::enabled),
                 ENTRY_REFS.fieldOf("items").forGetter(ItemLock::items),
-                LogicCodecs.CONDITION.optionalFieldOf("unlock").forGetter(ItemLock::unlock),
-                Codec.BOOL.optionalFieldOf("block_use", true).forGetter(ItemLock::blockUse),
-                Codec.BOOL.optionalFieldOf("block_attack", true).forGetter(ItemLock::blockAttack),
-                Codec.BOOL.optionalFieldOf("block_equip", true).forGetter(ItemLock::blockEquip),
-                Codec.BOOL.optionalFieldOf("block_craft", false).forGetter(ItemLock::blockCraft),
-                Codec.BOOL.optionalFieldOf("block_pickup", false).forGetter(ItemLock::blockPickup),
-                Codec.BOOL.optionalFieldOf("hide_in_jei", false).forGetter(ItemLock::hideInJei),
-                StoryText.CODEC.optionalFieldOf("message").forGetter(ItemLock::message)
-        ).apply(instance, ItemLock::new)).validate(lock -> lock.items().isEmpty()
+                Codecs.optionalFieldOf(LogicCodecs.CONDITION, "unlock").forGetter(ItemLock::unlock),
+                Codecs.optionalFieldOf(Codec.BOOL, "block_use", true).forGetter(ItemLock::blockUse),
+                Codecs.optionalFieldOf(Codec.BOOL, "block_attack", true).forGetter(ItemLock::blockAttack),
+                Codecs.optionalFieldOf(Codec.BOOL, "block_equip", true).forGetter(ItemLock::blockEquip),
+                Codecs.optionalFieldOf(Codec.BOOL, "block_craft", false).forGetter(ItemLock::blockCraft),
+                Codecs.optionalFieldOf(Codec.BOOL, "block_pickup", false).forGetter(ItemLock::blockPickup),
+                Codecs.optionalFieldOf(Codec.BOOL, "hide_in_jei", false).forGetter(ItemLock::hideInJei),
+                Codecs.optionalFieldOf(StoryText.CODEC, "message").forGetter(ItemLock::message)
+        ).apply(instance, ItemLock::new)), lock -> lock.items().isEmpty()
                 ? DataResult.error(() -> "Item lock needs at least one item or #tag in 'items'")
                 : DataResult.success(lock));
 
@@ -215,18 +218,18 @@ public sealed interface WorldRuleDefinition permits WorldRuleDefinition.ItemLock
                    boolean despawnExisting, boolean blockSpawners,
                    Optional<Holder<EntityType<?>>> replaceWith) implements WorldRuleDefinition {
 
-        public static final MapCodec<MobLock> CODEC = RecordCodecBuilder.<MobLock>mapCodec(instance -> instance.group(
-                Codec.STRING.optionalFieldOf("title").forGetter(MobLock::title),
-                Codec.BOOL.optionalFieldOf("enabled", true).forGetter(MobLock::enabled),
+        public static final MapCodec<MobLock> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<MobLock>mapCodec(instance -> instance.group(
+                Codecs.optionalFieldOf(Codec.STRING, "title").forGetter(MobLock::title),
+                Codecs.optionalFieldOf(Codec.BOOL, "enabled", true).forGetter(MobLock::enabled),
                 ENTRY_REFS.fieldOf("entities").forGetter(MobLock::entities),
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(MobLock::dimension),
-                RegistryCodecs.homogeneousList(Registries.BIOME).optionalFieldOf("biome").forGetter(MobLock::biome),
-                STRUCTURES.optionalFieldOf("structure").forGetter(MobLock::structure),
-                LogicCodecs.CONDITION.optionalFieldOf("unlock").forGetter(MobLock::unlock),
-                Codec.BOOL.optionalFieldOf("despawn_existing", true).forGetter(MobLock::despawnExisting),
-                Codec.BOOL.optionalFieldOf("block_spawners", false).forGetter(MobLock::blockSpawners),
-                BuiltInRegistries.ENTITY_TYPE.holderByNameCodec().optionalFieldOf("replace_with").forGetter(MobLock::replaceWith)
-        ).apply(instance, MobLock::new)).validate(lock -> lock.entities().isEmpty()
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension").forGetter(MobLock::dimension),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.BIOME), "biome").forGetter(MobLock::biome),
+                Codecs.optionalFieldOf(STRUCTURES, "structure").forGetter(MobLock::structure),
+                Codecs.optionalFieldOf(LogicCodecs.CONDITION, "unlock").forGetter(MobLock::unlock),
+                Codecs.optionalFieldOf(Codec.BOOL, "despawn_existing", true).forGetter(MobLock::despawnExisting),
+                Codecs.optionalFieldOf(Codec.BOOL, "block_spawners", false).forGetter(MobLock::blockSpawners),
+                Codecs.optionalFieldOf(BuiltInRegistries.ENTITY_TYPE.holderByNameCodec(), "replace_with").forGetter(MobLock::replaceWith)
+        ).apply(instance, MobLock::new)), lock -> lock.entities().isEmpty()
                 ? DataResult.error(() -> "Mob lock needs at least one entity or #tag in 'entities'")
                 : DataResult.success(lock));
 
@@ -248,18 +251,18 @@ public sealed interface WorldRuleDefinition permits WorldRuleDefinition.ItemLock
                      Optional<Condition> unlock, PlaceMode mode, List<HazardEffect> effects,
                      float damage, Optional<StoryText> message) implements WorldRuleDefinition {
 
-        public static final MapCodec<PlaceLock> CODEC = RecordCodecBuilder.<PlaceLock>mapCodec(instance -> instance.group(
-                Codec.STRING.optionalFieldOf("title").forGetter(PlaceLock::title),
-                Codec.BOOL.optionalFieldOf("enabled", true).forGetter(PlaceLock::enabled),
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(PlaceLock::dimension),
-                RegistryCodecs.homogeneousList(Registries.BIOME).optionalFieldOf("biome").forGetter(PlaceLock::biome),
-                STRUCTURES.optionalFieldOf("structure").forGetter(PlaceLock::structure),
-                LogicCodecs.CONDITION.optionalFieldOf("unlock").forGetter(PlaceLock::unlock),
-                PlaceMode.CODEC.optionalFieldOf("mode", PlaceMode.BARRIER).forGetter(PlaceLock::mode),
-                HazardEffect.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(PlaceLock::effects),
-                Codec.floatRange(0.0f, 20.0f).optionalFieldOf("damage", 0.0f).forGetter(PlaceLock::damage),
-                StoryText.CODEC.optionalFieldOf("message").forGetter(PlaceLock::message)
-        ).apply(instance, PlaceLock::new)).validate(lock -> lock.place().isEmpty()
+        public static final MapCodec<PlaceLock> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<PlaceLock>mapCodec(instance -> instance.group(
+                Codecs.optionalFieldOf(Codec.STRING, "title").forGetter(PlaceLock::title),
+                Codecs.optionalFieldOf(Codec.BOOL, "enabled", true).forGetter(PlaceLock::enabled),
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension").forGetter(PlaceLock::dimension),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.BIOME), "biome").forGetter(PlaceLock::biome),
+                Codecs.optionalFieldOf(STRUCTURES, "structure").forGetter(PlaceLock::structure),
+                Codecs.optionalFieldOf(LogicCodecs.CONDITION, "unlock").forGetter(PlaceLock::unlock),
+                Codecs.optionalFieldOf(PlaceMode.CODEC, "mode", PlaceMode.BARRIER).forGetter(PlaceLock::mode),
+                Codecs.optionalFieldOf(HazardEffect.CODEC.listOf(), "effects", List.of()).forGetter(PlaceLock::effects),
+                Codecs.optionalFieldOf(Codec.floatRange(0.0f, 20.0f), "damage", 0.0f).forGetter(PlaceLock::damage),
+                Codecs.optionalFieldOf(StoryText.CODEC, "message").forGetter(PlaceLock::message)
+        ).apply(instance, PlaceLock::new)), lock -> lock.place().isEmpty()
                 ? DataResult.error(() -> "Place lock needs at least one of 'dimension', 'biome', or 'structure'")
                 : DataResult.success(lock));
 
@@ -299,12 +302,12 @@ public sealed interface WorldRuleDefinition permits WorldRuleDefinition.ItemLock
     record HazardEffect(Holder<MobEffect> effect, int amplifier, int durationSeconds) {
         public static final Codec<HazardEffect> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 BuiltInRegistries.MOB_EFFECT.holderByNameCodec().fieldOf("effect").forGetter(HazardEffect::effect),
-                Codec.intRange(0, 10).optionalFieldOf("amplifier", 0).forGetter(HazardEffect::amplifier),
-                Codec.intRange(1, 60).optionalFieldOf("duration", 4).forGetter(HazardEffect::durationSeconds)
+                Codecs.optionalFieldOf(Codec.intRange(0, 10), "amplifier", 0).forGetter(HazardEffect::amplifier),
+                Codecs.optionalFieldOf(Codec.intRange(1, 60), "duration", 4).forGetter(HazardEffect::durationSeconds)
         ).apply(instance, HazardEffect::new));
 
         public MobEffectInstance createInstance() {
-            return new MobEffectInstance(effect, durationSeconds * 20, amplifier, true, true);
+            return new MobEffectInstance(effect.value(), durationSeconds * 20, amplifier, true, true);
         }
     }
 
@@ -317,26 +320,26 @@ public sealed interface WorldRuleDefinition permits WorldRuleDefinition.ItemLock
                             Optional<List<StructureRef>> structure, Optional<Condition> conditions,
                             float chance, DocumentDefinition.LootRule.Once once,
                             List<EntryRef> target, Optional<Holder<Item>> item,
-                            int minCount, int maxCount, DataComponentPatch components) implements WorldRuleDefinition {
+                            int minCount, int maxCount, CompoundTag components) implements WorldRuleDefinition {
 
-        public static final MapCodec<LootModifierRule> CODEC = RecordCodecBuilder.<LootModifierRule>mapCodec(instance -> instance.group(
-                Codec.STRING.optionalFieldOf("title").forGetter(LootModifierRule::title),
-                Codec.BOOL.optionalFieldOf("enabled", true).forGetter(LootModifierRule::enabled),
-                LootOperation.CODEC.optionalFieldOf("operation", LootOperation.ADD).forGetter(LootModifierRule::operation),
-                ID_LIST.optionalFieldOf("tables", List.of()).forGetter(LootModifierRule::tables),
-                ENTRY_REFS.optionalFieldOf("entities", List.of()).forGetter(LootModifierRule::entities),
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(LootModifierRule::dimension),
-                RegistryCodecs.homogeneousList(Registries.BIOME).optionalFieldOf("biome").forGetter(LootModifierRule::biome),
-                STRUCTURES.optionalFieldOf("structure").forGetter(LootModifierRule::structure),
-                LogicCodecs.CONDITION.optionalFieldOf("conditions").forGetter(LootModifierRule::conditions),
-                Codec.floatRange(0.0f, 1.0f).optionalFieldOf("chance", 1.0f).forGetter(LootModifierRule::chance),
-                DocumentDefinition.LootRule.Once.CODEC.optionalFieldOf("once", DocumentDefinition.LootRule.Once.NONE).forGetter(LootModifierRule::once),
-                ENTRY_REFS.optionalFieldOf("target", List.of()).forGetter(LootModifierRule::target),
-                ItemStack.ITEM_NON_AIR_CODEC.optionalFieldOf("item").forGetter(LootModifierRule::item),
-                Codec.intRange(1, 64).optionalFieldOf("min_count", 1).forGetter(LootModifierRule::minCount),
-                Codec.intRange(1, 64).optionalFieldOf("max_count", 1).forGetter(LootModifierRule::maxCount),
-                DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(LootModifierRule::components)
-        ).apply(instance, LootModifierRule::new)).validate(LootModifierRule::validate);
+        public static final MapCodec<LootModifierRule> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<LootModifierRule>mapCodec(instance -> instance.group(
+                Codecs.optionalFieldOf(Codec.STRING, "title").forGetter(LootModifierRule::title),
+                Codecs.optionalFieldOf(Codec.BOOL, "enabled", true).forGetter(LootModifierRule::enabled),
+                Codecs.optionalFieldOf(LootOperation.CODEC, "operation", LootOperation.ADD).forGetter(LootModifierRule::operation),
+                Codecs.optionalFieldOf(ID_LIST, "tables", List.of()).forGetter(LootModifierRule::tables),
+                Codecs.optionalFieldOf(ENTRY_REFS, "entities", List.of()).forGetter(LootModifierRule::entities),
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension").forGetter(LootModifierRule::dimension),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.BIOME), "biome").forGetter(LootModifierRule::biome),
+                Codecs.optionalFieldOf(STRUCTURES, "structure").forGetter(LootModifierRule::structure),
+                Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions").forGetter(LootModifierRule::conditions),
+                Codecs.optionalFieldOf(Codec.floatRange(0.0f, 1.0f), "chance", 1.0f).forGetter(LootModifierRule::chance),
+                Codecs.optionalFieldOf(DocumentDefinition.LootRule.Once.CODEC, "once", DocumentDefinition.LootRule.Once.NONE).forGetter(LootModifierRule::once),
+                Codecs.optionalFieldOf(ENTRY_REFS, "target", List.of()).forGetter(LootModifierRule::target),
+                Codecs.optionalFieldOf(StackData.ITEM_NON_AIR, "item").forGetter(LootModifierRule::item),
+                Codecs.optionalFieldOf(Codec.intRange(1, 64), "min_count", 1).forGetter(LootModifierRule::minCount),
+                Codecs.optionalFieldOf(Codec.intRange(1, 64), "max_count", 1).forGetter(LootModifierRule::maxCount),
+                Codecs.optionalFieldOf(StackData.TAG, "components", new CompoundTag()).forGetter(LootModifierRule::components)
+        ).apply(instance, LootModifierRule::new)), LootModifierRule::validate);
 
         private static DataResult<LootModifierRule> validate(LootModifierRule rule) {
             if (rule.operation() == LootOperation.ADD && rule.item().isEmpty()) {
@@ -395,8 +398,8 @@ public sealed interface WorldRuleDefinition permits WorldRuleDefinition.ItemLock
 
         public ItemStack createStack(int count) {
             Holder<Item> holder = item.orElseThrow();
-            int clamped = Math.max(1, Math.min(count, holder.value().getDefaultMaxStackSize()));
-            return new ItemStack(holder, clamped, components);
+            int clamped = Math.max(1, Math.min(count, holder.value().getMaxStackSize()));
+            return StackData.stack(holder, clamped, components);
         }
     }
 

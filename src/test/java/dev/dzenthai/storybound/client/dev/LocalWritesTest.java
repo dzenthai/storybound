@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
  * deleted quickly lined up before vanishing; an undone or redone delete blinked).
  */
 class LocalWritesTest {
-    private static final ResourceLocation CHAPTER = ResourceLocation.parse("example:one");
-    private static final ResourceLocation QUEST = ResourceLocation.parse("example:wolf");
+    private static final ResourceLocation CHAPTER = new ResourceLocation("example:one");
+    private static final ResourceLocation QUEST = new ResourceLocation("example:wolf");
     private static final String OLD = "{\"nodes\":[]}";
     private static final String NEW = "{\"nodes\":[{\"quest\":\"example:wolf\",\"x\":48,\"y\":24}]}";
     private static final String WOLF = "{\"title\":\"Wolf hunt\"}";

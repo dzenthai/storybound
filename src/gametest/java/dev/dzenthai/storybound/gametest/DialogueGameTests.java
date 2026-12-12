@@ -63,11 +63,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Dialogues on a real server: the node graph, reply checks, parallel sessions, interruptions, timers, NPC bindings, validation. */
 @SuppressWarnings("removal")
@@ -108,7 +110,7 @@ public final class DialogueGameTests {
 
     @GameTest(template = "empty")
     public static void dialogueWalksEveryNodeType(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withDialogues(helper, "walk", true, () -> with(helper, CoreDefinitions.EVENTS.serverStore(), StoryEvent.CODEC, Map.of(key("walk_ended"),
                 "{ \"trigger\": { \"type\": \"dialogue_ended\", \"dialogue\": \"gametest:talk\", \"node\": \"bye\" },"
                         + " \"actions\": { \"type\": \"add_var\", \"key\": \"gametest:walk_ended\", \"scope\": \"world\", \"amount\": 1 } }"), () -> {
@@ -151,8 +153,8 @@ public final class DialogueGameTests {
 
     @GameTest(template = "empty")
     public static void forgedRepliesAreRejected(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        ServerPlayer other = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
+        ServerPlayer other = MockPlayers.inLevel(helper);
         withDialogues(helper, "forged", false, () -> {
             Dialogues.start(player, TALK, null);
             Dialogues.State line = state(player);
@@ -181,10 +183,10 @@ public final class DialogueGameTests {
     @GameTest(template = "empty")
     public static void playersTalkToOneNpcInParallel(GameTestHelper helper) {
         Villager npc = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 1, 2, 1);
-        ServerPlayer first = near(helper, helper.makeMockServerPlayerInLevel(), 2, 2, 1);
-        ServerPlayer second = near(helper, helper.makeMockServerPlayerInLevel(), 1, 2, 2);
-        ServerPlayer watcher = near(helper, helper.makeMockServerPlayerInLevel(), 3, 2, 3);
-        ServerPlayer far = near(helper, helper.makeMockServerPlayerInLevel(), 1, 2, 40);
+        ServerPlayer first = near(helper, MockPlayers.inLevel(helper), 2, 2, 1);
+        ServerPlayer second = near(helper, MockPlayers.inLevel(helper), 1, 2, 2);
+        ServerPlayer watcher = near(helper, MockPlayers.inLevel(helper), 3, 2, 3);
+        ServerPlayer far = near(helper, MockPlayers.inLevel(helper), 1, 2, 40);
         withDialogues(helper, "parallel", true, () -> {
             helper.assertTrue(Dialogues.start(first, TALK, npc), "first player starts");
             helper.assertTrue(Dialogues.start(second, TALK, npc), "second player talks to the same NPC");
@@ -209,7 +211,7 @@ public final class DialogueGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void walkingAwayInterrupts(GameTestHelper helper) {
         Villager npc = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 1, 2, 1);
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 2, 2, 1);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 2, 2, 1);
         Map<ResourceLocation, DialogueDefinition> previous = install(helper, "walk_away", true);
         Dialogues.start(player, TALK, npc);
         player.moveTo(helper.absoluteVec(new Vec3(1, 2, 30)));
@@ -230,7 +232,7 @@ public final class DialogueGameTests {
     @GameTest(template = "empty")
     public static void aJumpToAnotherDialogueTakesItsPresentation(GameTestHelper helper) {
         Villager npc = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 0, 2, 0);
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 0.5, 2, 0.5);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 0.5, 2, 0.5);
         ResourceLocation callOut = key("call_out");
         ResourceLocation talk = key("call_out_talk");
         with(helper, DialogueRegistries.DIALOGUES.serverStore(), DialogueDefinition.CODEC, Map.of(
@@ -273,7 +275,7 @@ public final class DialogueGameTests {
         npc.setYRot(0);
         net.minecraft.world.entity.LivingEntity pig = helper.spawnWithNoFreeWill(EntityType.PIG, 4, 2, 4);
         pig.addTag("gametest_look");
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 0.5, 2, 1.5);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 0.5, 2, 1.5);
         ResourceLocation scene = key("look_scene");
         // A few ticks later: in a batch of many tests the pig's chunk may still be loading, and a search does not see it yet.
         helper.runAfterDelay(5, () -> lookAround(helper, npc, pig, player, scene));
@@ -306,7 +308,7 @@ public final class DialogueGameTests {
     @GameTest(template = "empty")
     public static void cameraCuesFollowTheDialogue(GameTestHelper helper) {
         Villager npc = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 0, 2, 0);
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 0.5, 2, 0.5);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 0.5, 2, 0.5);
         ResourceLocation scene = key("camera_scene");
         ResourceLocation off = key("camera_off");
         ResourceLocation hud = key("camera_hud");
@@ -355,7 +357,7 @@ public final class DialogueGameTests {
 
     @GameTest(template = "empty")
     public static void damageInterrupts(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withDialogues(helper, "damage", true, () -> {
             Dialogues.start(player, TALK, null);
             player.hurt(player.damageSources().fellOutOfWorld(), 1f);
@@ -373,7 +375,7 @@ public final class DialogueGameTests {
      */
     @GameTest(template = "empty")
     public static void monologuesQueuesAndGreetingsGiveWayAsTheyShould(GameTestHelper helper) {
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 2, 2, 2);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 2, 2, 2);
         Villager talker = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 1, 2, 1);
         talker.addTag("gametest_talker");
         Villager greeter = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 3, 2, 3);
@@ -394,7 +396,7 @@ public final class DialogueGameTests {
             MinecraftServer server = helper.getLevel().getServer();
             var ops = ops(helper);
             var startMono = LogicCodecs.ACTIONS.parse(ops, JsonParser.parseString("{ \"type\": \"start_dialogue\", \"dialogue\": \"gametest:mono\" }"))
-                    .getOrThrow(GameTestAssertException::new);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
 
             // Damage does not stop a monologue in subtitles; it still stops a dialogue on the screen (damageInterrupts).
             Dialogues.start(player, mono, null);
@@ -448,19 +450,19 @@ public final class DialogueGameTests {
     /** A dialogue the game stopped in the middle of (a crash: no logout) has its on_abort run when the player joins again. */
     @GameTest(template = "empty")
     public static void aDialogueCutShortByACrashAbortsOnJoining(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withDialogues(helper, "crash", true, () -> {
             Dialogues.start(player, TALK, null);
-            expect(helper, player.getData(DialogueRegistries.OPEN_DIALOGUE), TALK.toString(), "kept with the player while it runs");
+            expect(helper, Attachments.getData(player, DialogueRegistries.OPEN_DIALOGUE), TALK.toString(), "kept with the player while it runs");
             Dialogues.end(player);
-            expect(helper, player.getData(DialogueRegistries.OPEN_DIALOGUE), "", "and gone when it ends");
+            expect(helper, Attachments.getData(player, DialogueRegistries.OPEN_DIALOGUE), "", "and gone when it ends");
 
             // As the player's data is after a crash in the middle of it: open, and no session (the server restarted).
-            player.setData(DialogueRegistries.OPEN_DIALOGUE, TALK.toString());
+            Attachments.setData(player, DialogueRegistries.OPEN_DIALOGUE, TALK.toString());
             int aborts = world(helper, "crash_aborts");
             Dialogues.recoverOpen(player);
             expect(helper, world(helper, "crash_aborts"), aborts + 1, "its on_abort runs on joining");
-            expect(helper, player.getData(DialogueRegistries.OPEN_DIALOGUE), "", "once");
+            expect(helper, Attachments.getData(player, DialogueRegistries.OPEN_DIALOGUE), "", "once");
             Dialogues.recoverOpen(player);
             expect(helper, world(helper, "crash_aborts"), aborts + 1, "not again");
         });
@@ -470,7 +472,7 @@ public final class DialogueGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void timedLinesAndChoiceTimeoutsMoveOn(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         DefinitionStore<DialogueDefinition> store = DialogueRegistries.DIALOGUES.serverStore();
         Map<ResourceLocation, DialogueDefinition> previous = store.all();
         ResourceLocation timed = key("timed");
@@ -495,8 +497,8 @@ public final class DialogueGameTests {
         Villager tagged = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 1, 2, 1);
         tagged.addTag("gametest_talker");
         Villager plain = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 3, 2, 1);
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 2, 2, 2);
-        ServerPlayer walker = near(helper, helper.makeMockServerPlayerInLevel(), 1, 2, 20);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 2, 2, 2);
+        ServerPlayer walker = near(helper, MockPlayers.inLevel(helper), 1, 2, 20);
         withDialogues(helper, "bindings", true, () -> with(helper, DialogueRegistries.NPC_BINDINGS.serverStore(), NpcBinding.CODEC, Map.of(key("talker"), """
                 { "entity": { "type": "minecraft:villager", "tag": "gametest_talker" },
                   "dialogues": [
@@ -528,7 +530,7 @@ public final class DialogueGameTests {
 
             NpcBindings.talkRequested(player, plain.getId());
             expect(helper, Dialogues.state(player), Optional.empty(), "no dialogue from an unbound villager");
-            plain.setData(DialogueRegistries.NPC_BINDING, new NpcBinding.Attached(ASIDE, true, false));
+            Attachments.setData(plain, DialogueRegistries.NPC_BINDING, new NpcBinding.Attached(ASIDE, true, false));
             NpcBindings.talkRequested(player, plain.getId());
             expect(helper, state(player).dialogue(), ASIDE, "a binding stored on the entity works");
             Dialogues.interrupt(player, EndReason.STOPPED);
@@ -565,7 +567,7 @@ public final class DialogueGameTests {
         smith.addTag("gametest_smith");
         Villager closed = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 3, 2, 1);
         closed.addTag("gametest_closed");
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 2, 2, 2);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 2, 2, 2);
         withDialogues(helper, "override", true, () -> with(helper, DialogueRegistries.NPC_BINDINGS.serverStore(), NpcBinding.CODEC, Map.of(
                 key("smith"), """
                         { "entity": { "type": "minecraft:villager", "tag": "gametest_smith" },
@@ -650,8 +652,8 @@ public final class DialogueGameTests {
 
     @GameTest(template = "empty")
     public static void openTradeOpensTheMerchantScreen(GameTestHelper helper) {
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 2, 2, 2);
-        ServerPlayer other = near(helper, helper.makeMockServerPlayerInLevel(), 2, 2, 3);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 2, 2, 2);
+        ServerPlayer other = near(helper, MockPlayers.inLevel(helper), 2, 2, 3);
         WanderingTrader trader = helper.spawnWithNoFreeWill(EntityType.WANDERING_TRADER, 1, 2, 1);
         Villager farmer = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 3, 2, 1);
         farmer.setVillagerData(farmer.getVillagerData().setProfession(VillagerProfession.FARMER));
@@ -690,13 +692,14 @@ public final class DialogueGameTests {
 
     @GameTest(template = "empty")
     public static void storyEventStartsDialogueOnInteraction(GameTestHelper helper) {
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 2, 2, 2);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 2, 2, 2);
         var trader = helper.spawnWithNoFreeWill(EntityType.WANDERING_TRADER, 1, 2, 1);
         withDialogues(helper, "event", true, () -> with(helper, CoreDefinitions.EVENTS.serverStore(), StoryEvent.CODEC, Map.of(key("event_talk"),
                 "{ \"trigger\": { \"type\": \"entity_interacted\", \"entity\": \"minecraft:wandering_trader\" },"
                         + " \"actions\": { \"type\": \"start_dialogue\", \"dialogue\": \"gametest:talk\" } }"), () -> {
             StoryEvents.rebuild();
-            PlayerInteractEvent.EntityInteract event = NeoForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, trader));
+            PlayerInteractEvent.EntityInteract event = new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, trader);
+            MinecraftForge.EVENT_BUS.post(event);
             helper.assertTrue(event.isCanceled(), "the click that started the dialogue is consumed");
             expect(helper, state(player).dialogue(), TALK, "start_dialogue from a story event");
             helper.assertTrue(interact(player, trader), "clicking the NPC you talk to does nothing else");
@@ -812,7 +815,7 @@ public final class DialogueGameTests {
 
     /** Fires a main-hand right-click as the game would; returns whether something consumed it. */
     private static boolean interact(ServerPlayer player, net.minecraft.world.entity.Entity target) {
-        return NeoForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, target)).isCanceled();
+        return MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, target));
     }
 
     /** The action must fail with a message whose translation key ends with {@code key}. */
@@ -860,8 +863,8 @@ public final class DialogueGameTests {
     public static void anExclusiveNpcTalksWithOnePlayerAtATime(GameTestHelper helper) {
         Villager npc = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 1, 2, 1);
         npc.addTag("gametest_exclusive");
-        ServerPlayer first = near(helper, helper.makeMockServerPlayerInLevel(), 2, 2, 2);
-        ServerPlayer second = near(helper, helper.makeMockServerPlayerInLevel(), 2, 2, 1);
+        ServerPlayer first = near(helper, MockPlayers.inLevel(helper), 2, 2, 2);
+        ServerPlayer second = near(helper, MockPlayers.inLevel(helper), 2, 2, 1);
         withDialogues(helper, "exclusive", true, () -> with(helper, DialogueRegistries.NPC_BINDINGS.serverStore(), NpcBinding.CODEC, Map.of(
                 key("exclusive"), """
                         { "entity": { "type": "minecraft:villager", "tag": "gametest_exclusive" }, "exclusive": true,
@@ -942,7 +945,7 @@ public final class DialogueGameTests {
         NpcBinding binding = NpcBinding.CODEC.parse(ops(helper), JsonParser.parseString("""
                 { "entity": [ { "type": "minecraft:villager", "tag": "elder" }, { "type": "minecraft:cat", "name": "Murka" } ],
                   "dialogues": [ { "dialogue": "%s" } ] }
-                """.formatted(TALK))).getOrThrow(GameTestAssertException::new);
+                """.formatted(TALK))).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         expect(helper, binding.tags(), Set.of("elder"), "the tags the validator knows the NPC by");
         Villager elder = helper.spawn(EntityType.VILLAGER, new BlockPos(1, 2, 1));
         Cat murka = helper.spawn(EntityType.CAT, new BlockPos(2, 2, 1));
@@ -955,10 +958,10 @@ public final class DialogueGameTests {
         helper.assertTrue(why.contains("tag elder missing") && !why.contains("type is"), "the cat's selector is left out of a villager's reasons: " + why);
         NpcBinding single = NpcBinding.CODEC.parse(ops(helper), JsonParser.parseString("""
                 { "entity": [ { "tag": "elder" } ] }
-                """)).getOrThrow(GameTestAssertException::new);
-        JsonElement written = NpcBinding.CODEC.encodeStart(JsonOps.INSTANCE, single).getOrThrow(GameTestAssertException::new);
+                """)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
+        JsonElement written = NpcBinding.CODEC.encodeStart(JsonOps.INSTANCE, single).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         helper.assertTrue(written.getAsJsonObject().get("entity").isJsonObject(), "one entity is written as an object: " + written);
-        helper.assertTrue(NpcBinding.CODEC.parse(ops(helper), JsonParser.parseString("{ \"entity\": [] }")).isError(), "an empty list is refused");
+        helper.assertTrue(NpcBinding.CODEC.parse(ops(helper), JsonParser.parseString("{ \"entity\": [] }")).error().isPresent(), "an empty list is refused");
         elder.discard();
         murka.discard();
         stranger.discard();
@@ -967,12 +970,12 @@ public final class DialogueGameTests {
 
     @GameTest(template = "empty")
     public static void aGoneDialogueIsPassedOverAndMismatchesAreExplained(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         withDialogues(helper, "gone", true, () -> {
             NpcBinding binding = NpcBinding.CODEC.parse(ops(helper), JsonParser.parseString("""
                     { "entity": { "type": "minecraft:villager", "tag": "quest_man", "name": "Quest Man" },
                       "dialogues": [ { "dialogue": "gametest:deleted", "priority": 10 }, { "dialogue": "%s" } ] }
-                    """.formatted(TALK))).getOrThrow(GameTestAssertException::new);
+                    """.formatted(TALK))).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
             expect(helper, binding.pick(StoryContext.of(player)).flatMap(NpcBinding.Entry::dialogue), Optional.of(TALK), "the next entry talks when the first dialogue is gone");
             Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(1, 2, 1));
             villager.addTag("npc_4");
@@ -994,10 +997,10 @@ public final class DialogueGameTests {
      */
     @GameTest(template = "empty")
     public static void aVoiceOverStopsWhenThePlayerMovesOn(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ResourceLocation voiced = key("voiced");
-        ResourceLocation first = ResourceLocation.fromNamespaceAndPath("gametest", "voice_first");
-        ResourceLocation second = ResourceLocation.fromNamespaceAndPath("gametest", "voice_second");
+        ResourceLocation first = new ResourceLocation("gametest", "voice_first");
+        ResourceLocation second = new ResourceLocation("gametest", "voice_second");
         DefinitionStore<DialogueDefinition> store = DialogueRegistries.DIALOGUES.serverStore();
         Map<ResourceLocation, DialogueDefinition> previous = store.all();
         installAll(helper, store, DialogueDefinition.CODEC, Map.of(voiced, "{ \"start\": \"a\", \"participants\": {}, \"nodes\": {"
@@ -1006,16 +1009,16 @@ public final class DialogueGameTests {
                 + " \"c\": { \"type\": \"line\", \"speaker\": \"player\", \"text\": \"gametest.voice.c\" } } }"));
         try {
             Dialogues.start(player, voiced, null);
-            helper.assertValueEqual(Dialogues.voiceOver(player), Optional.of(first), "the first line's voice-over plays");
+            helper.assertTrue(Dialogues.voiceOver(player).equals(Optional.of(first)), "the first line's voice-over plays");
             advance(player);
-            helper.assertValueEqual(Dialogues.voiceOver(player), Optional.of(second), "the next line's replaces it");
+            helper.assertTrue(Dialogues.voiceOver(player).equals(Optional.of(second)), "the next line's replaces it");
             advance(player);
-            helper.assertValueEqual(Dialogues.voiceOver(player), Optional.empty(), "a line without one: nothing plays");
+            helper.assertTrue(Dialogues.voiceOver(player).equals(Optional.empty()), "a line without one: nothing plays");
             Dialogues.interrupt(player, EndReason.STOPPED);
             Dialogues.start(player, voiced, null);
-            helper.assertValueEqual(Dialogues.voiceOver(player), Optional.of(first), "it plays again");
+            helper.assertTrue(Dialogues.voiceOver(player).equals(Optional.of(first)), "it plays again");
             Dialogues.interrupt(player, EndReason.STOPPED);
-            helper.assertValueEqual(Dialogues.voiceOver(player), Optional.empty(), "closing the dialogue stops it");
+            helper.assertTrue(Dialogues.voiceOver(player).equals(Optional.empty()), "closing the dialogue stops it");
         } finally {
             store.replace(previous);
         }
@@ -1035,7 +1038,7 @@ public final class DialogueGameTests {
         guard.addTag("gametest_multi_guard");
         Villager scout = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 2, 2, 3);
         scout.addTag("gametest_multi_scout");
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 2.5);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 1.5, 2, 2.5);
         helper.runAfterDelay(2, () -> runMultiNpcTest(helper, elder, guard, scout, player));
     }
 
@@ -1148,8 +1151,8 @@ public final class DialogueGameTests {
         Villager elder = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 1, 2, 1);
         Villager guard = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 3, 2, 1);
         guard.addTag("gametest_busy_guard");
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 2.5);
-        ServerPlayer other = near(helper, helper.makeMockServerPlayerInLevel(), 3.5, 2, 2.5);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 1.5, 2, 2.5);
+        ServerPlayer other = near(helper, MockPlayers.inLevel(helper), 3.5, 2, 2.5);
         ResourceLocation soloId = key("busy_solo");
         ResourceLocation trioId = key("busy_trio");
         with(helper, DialogueRegistries.DIALOGUES.serverStore(), DialogueDefinition.CODEC, Map.of(
@@ -1201,7 +1204,7 @@ public final class DialogueGameTests {
         second.addTag("gametest_jump_second");
         Villager extra = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 2, 2, 3);
         extra.addTag("gametest_jump_extra");
-        ServerPlayer player = near(helper, helper.makeMockServerPlayerInLevel(), 1.5, 2, 2.5);
+        ServerPlayer player = near(helper, MockPlayers.inLevel(helper), 1.5, 2, 2.5);
         ResourceLocation fromId = key("jump_from");
         ResourceLocation toId = key("jump_to");
         with(helper, DialogueRegistries.DIALOGUES.serverStore(), DialogueDefinition.CODEC, Map.of(
@@ -1250,11 +1253,11 @@ public final class DialogueGameTests {
         helper.assertTrue(DialogueDefinition.CODEC.parse(ops(helper), JsonParser.parseString("""
                 { "start": "a", "participants": { "x": { "type": "entity" } },
                   "nodes": { "a": { "type": "line", "speaker": "x", "text": { "literal": "hi" } } } }
-                """)).isError(), "entity participant without npc or entity fails codec");
+                """)).error().isPresent(), "entity participant without npc or entity fails codec");
         helper.assertTrue(DialogueDefinition.CODEC.parse(ops(helper), JsonParser.parseString("""
                 { "start": "a", "participants": { "x": { "type": "entity", "npc": "gametest:a", "entity": { "tag": "t" } } },
                   "nodes": { "a": { "type": "line", "speaker": "x", "text": { "literal": "hi" } } } }
-                """)).isError(), "entity participant with both npc and entity fails codec");
+                """)).error().isPresent(), "entity participant with both npc and entity fails codec");
 
         ResourceLocation badId = key("multi_bad");
         with(helper, DialogueRegistries.DIALOGUES.serverStore(), DialogueDefinition.CODEC, Map.of(
@@ -1346,7 +1349,7 @@ public final class DialogueGameTests {
 
     private static <T> void installAll(GameTestHelper helper, DefinitionStore<T> store, Codec<T> codec, Map<ResourceLocation, String> definitions) {
         Map<ResourceLocation, T> installed = new LinkedHashMap<>(store.all());
-        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new)));
+        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         store.replace(installed);
     }
 
@@ -1355,7 +1358,7 @@ public final class DialogueGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static void ok(ThrowingRunnable action) {

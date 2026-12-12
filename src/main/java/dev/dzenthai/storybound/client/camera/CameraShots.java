@@ -4,6 +4,7 @@ import dev.dzenthai.storybound.module.dialogue.CameraCue;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.util.Mth;
 
 /**
  * Where to put the dialogue camera for a shot, keeping it out of walls.
@@ -232,7 +233,7 @@ public final class CameraShots {
                     needed = Math.max(needed, forward + lateral / hLimit);
                     needed = Math.max(needed, forward + vertical / vLimit);
                 }
-                double idealDist = Math.clamp(needed, MIN_GROUP_DISTANCE, MAX_GROUP_DISTANCE);
+                double idealDist = Mth.clamp(needed, MIN_GROUP_DISTANCE, MAX_GROUP_DISTANCE);
                 Vec3 ideal = middle.add(viewDir.scale(idealDist)).add(0, 0.35, 0);
                 Vec3 pos = reach(middle, ideal, obstacles);
                 double actualDist = pos.distanceTo(middle);
@@ -253,7 +254,7 @@ public final class CameraShots {
                 float fov = GROUP_SHOT_FOV;
                 if (actualDist < needed) {
                     double ratio = Math.min(1.6, needed / Math.max(0.5, actualDist));
-                    fov = (float) Math.clamp(Math.toDegrees(2.0 * Math.atan(tanBase * ratio)), GROUP_SHOT_FOV, MAX_FOV);
+                    fov = (float) Mth.clamp(Math.toDegrees(2.0 * Math.atan(tanBase * ratio)), GROUP_SHOT_FOV, MAX_FOV);
                 }
                 Pose pose = Pose.looking(pos, middle, fov);
                 int visible = 0;
@@ -395,13 +396,13 @@ public final class CameraShots {
     /** A field of view showing {@code height} blocks at {@code distance}; the same shot size whatever the distance. */
     static float lensFor(double distance, double height) {
         double fov = Math.toDegrees(2 * Math.atan(height / 2 / Math.max(0.1, distance)));
-        return (float) Math.clamp(fov, MIN_FOV, MAX_FOV);
+        return (float) Mth.clamp(fov, MIN_FOV, MAX_FOV);
     }
 
     private static @Nullable Framing twoShot(Vec3 player, Vec3 partner, Vec3 right, int side, Obstacles obstacles) {
         Vec3 middle = player.add(partner).scale(0.5).add(0, -0.1, 0);
         double apart = Math.hypot(partner.x - player.x, partner.z - player.z);
-        double distance = Math.clamp(apart * 0.9 + 1.0, 1.8, 4.5);
+        double distance = Mth.clamp(apart * 0.9 + 1.0, 1.8, 4.5);
         Vec3 ideal = middle.add(right.scale(side * distance)).add(0, 0.3, 0);
         Vec3 pos = reach(middle, ideal, obstacles);
         if (pos.distanceTo(middle) < MIN_TWO_SHOT_DISTANCE || !sees(pos, player, obstacles) || !sees(pos, partner, obstacles)) {

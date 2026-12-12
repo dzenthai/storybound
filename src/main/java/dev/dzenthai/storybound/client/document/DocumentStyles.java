@@ -44,9 +44,9 @@ public final class DocumentStyles extends SimpleJsonResourceReloadListener {
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager resourceManager, ProfilerFiller profiler) {
         Map<ResourceLocation, DocumentStyle> loaded = new HashMap<>();
-        files.forEach((id, json) -> DocumentStyle.CODEC.parse(JsonOps.INSTANCE, json)
-                .ifSuccess(style -> loaded.put(id, style))
-                .ifError(error -> Storybound.LOGGER.error("Storybound: invalid document style {}: {}", id, error.message())));
+        files.forEach((id, json) -> DocumentStyle.CODEC.parse(JsonOps.INSTANCE, json).get()
+                .ifLeft(style -> loaded.put(id, style))
+                .ifRight(error -> Storybound.LOGGER.error("Storybound: invalid document style {}: {}", id, error.message())));
         styles = Map.copyOf(loaded);
     }
 }

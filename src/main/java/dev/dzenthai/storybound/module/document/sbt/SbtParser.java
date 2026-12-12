@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * Parses the {@code .sbt} long-text markup:
@@ -55,14 +56,14 @@ public final class SbtParser {
             if (image.matches()) {
                 int width = image.group(2) != null ? Integer.parseInt(image.group(2)) : DEFAULT_IMAGE_SIZE;
                 int height = image.group(3) != null ? Integer.parseInt(image.group(3)) : DEFAULT_IMAGE_SIZE;
-                blocks.add(new SbtBlock.Image(ResourceLocation.parse(image.group(1)), width, height));
+                blocks.add(new SbtBlock.Image(new ResourceLocation(image.group(1)), width, height));
                 continue;
             }
             blocks.add(new SbtBlock.Paragraph(parseLine(line)));
         }
         // A trailing newline in the file is not an extra blank line.
-        if (!blocks.isEmpty() && blocks.getLast() instanceof SbtBlock.Paragraph paragraph && paragraph.spans().isEmpty()) {
-            blocks.removeLast();
+        if (!blocks.isEmpty() && Lists.last(blocks) instanceof SbtBlock.Paragraph paragraph && paragraph.spans().isEmpty()) {
+            Lists.removeLast(blocks);
         }
         return blocks;
     }
@@ -118,7 +119,7 @@ public final class SbtParser {
         String value = tag.substring(colon + 1);
         switch (name) {
             case "color" -> {
-                TextColor color = TextColor.parseColor(value).result().orElse(null);
+                TextColor color = TextColor.parseColor(value);
                 if (color == null) {
                     return false;
                 }

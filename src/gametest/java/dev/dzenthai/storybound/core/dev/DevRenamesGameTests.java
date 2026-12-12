@@ -17,8 +17,8 @@ import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Renaming a node in a story folder of its own: the files move with what belongs to them by name, what names them is
@@ -30,7 +30,7 @@ public final class DevRenamesGameTests {
     private DevRenamesGameTests() {}
 
     private static ResourceLocation id(String id) {
-        return ResourceLocation.parse(id);
+        return new ResourceLocation(id);
     }
 
     private static void write(Path root, ResourceLocation type, String id, String json) throws IOException {

@@ -17,8 +17,9 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
 
 /** The Codex rules: counting sightings, kills and reads, opening sections, syncing and announcing them. */
 public final class Codex {
@@ -34,7 +35,7 @@ public final class Codex {
     }
 
     public static CodexData data(ServerPlayer player) {
-        return player.getData(CodexRegistries.DATA);
+        return Attachments.getData(player, CodexRegistries.DATA);
     }
 
     /**
@@ -58,14 +59,17 @@ public final class Codex {
             return;
         }
         CodexData data = data(context.player());
-        int counter = switch (source) {
-            case Unlock.Source.Seen seen -> data.countSeen(entry);
-            case Unlock.Source.Killed killed -> data.countKill(entry);
-            case Unlock.Source.Visited visited -> Integer.MAX_VALUE;
-            case Unlock.Source.Read read -> Integer.MAX_VALUE;
-            case Unlock.Source.Observed observed -> Integer.MAX_VALUE;
-            case Unlock.Source.Manual manual -> 0;
-        };
+        int counter;
+        if (source instanceof Unlock.Source.Seen) {
+            counter = data.countSeen(entry);
+        } else if (source instanceof Unlock.Source.Killed) {
+            counter = data.countKill(entry);
+        } else if (source instanceof Unlock.Source.Manual) {
+            counter = 0;
+        } else {
+            // Visited, read and observed: one time is enough.
+            counter = Integer.MAX_VALUE;
+        }
         boolean wasNew = data.sections(entry).isEmpty();
         List<String> opened = new ArrayList<>();
         for (CodexDefinition.Section section : definition.sections()) {
@@ -152,7 +156,7 @@ public final class Codex {
             Notifications.send(player, wasNew ? NotifyKind.CODEX_NEW : NotifyKind.CODEX_UPDATED, definition.title().resolve(player), Optional.empty());
         }
         for (int i = 0; i < opened.size(); i++) {
-            NeoForge.EVENT_BUS.post(new CodexUnlockedEvent(player, entry, opened.get(i), wasNew && i == 0));
+            MinecraftForge.EVENT_BUS.post(new CodexUnlockedEvent(player, entry, opened.get(i), wasNew && i == 0));
         }
     }
 }

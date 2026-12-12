@@ -64,6 +64,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * The server side of the dev mode editor. Every request needs permission level 2. A save writes the story folder
@@ -183,7 +184,7 @@ public final class DevModeServer {
                 return "spawn is not an object";
             }
             JsonObject spawnObj = spawn.getAsJsonObject();
-            if (!spawnObj.isEmpty()) {
+            if (!spawnObj.entrySet().isEmpty()) {
                 try {
                     dev.dzenthai.storybound.module.world.StoryWorldSpawn.parse(spawnObj);
                 } catch (IllegalArgumentException e) {
@@ -199,9 +200,9 @@ public final class DevModeServer {
      * and loot tables.
      */
     static Map<String, List<String>> serverLists(net.minecraft.server.MinecraftServer server) {
-        List<String> advancements = server.getAdvancements().getAllAdvancements().stream().map(holder -> holder.id())
+        List<String> advancements = server.getAdvancements().getAllAdvancements().stream().map(net.minecraft.advancements.Advancement::getId)
                 .filter(id -> !id.getPath().startsWith("recipes/")).map(ResourceLocation::toString).sorted().toList();
-        List<String> lootTables = server.reloadableRegistries().getKeys(net.minecraft.core.registries.Registries.LOOT_TABLE).stream()
+        List<String> lootTables = server.getLootData().getKeys(net.minecraft.world.level.storage.loot.LootDataType.TABLE).stream()
                 .map(ResourceLocation::toString).sorted().toList();
         Map<String, List<String>> lists = new LinkedHashMap<>();
         lists.put("advancement", advancements);
@@ -253,7 +254,7 @@ public final class DevModeServer {
                 return null;
             }
             JsonElement json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
-            return type.codec().parse(ops, json).isSuccess() ? json : null;
+            return type.codec().parse(ops, json).result().isPresent() ? json : null;
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -465,7 +466,7 @@ public final class DevModeServer {
         }
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, registries);
         DataResult<T> parsed = type.codec().parse(ops, element);
-        T value = parsed.getOrThrow(IOException::new);
+        T value = parsed.getOrThrow(false, Codecs.throwing(IOException::new));
         // The codec only checks it: the file keeps what was sent, so the author's field order, written-out defaults
         // and fields the game does not know survive a save from the editor.
         Path target = ConfigStorySource.fileFor(root, type, id);

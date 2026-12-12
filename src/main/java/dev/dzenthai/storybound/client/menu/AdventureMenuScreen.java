@@ -81,7 +81,7 @@ public class AdventureMenuScreen extends Screen {
                 return tab;
             }
         }
-        return tabs.isEmpty() ? null : tabs.getFirst();
+        return tabs.isEmpty() ? null : tabs.get(0);
     }
 
     private MenuView view(MenuTab tab) {
@@ -149,7 +149,7 @@ public class AdventureMenuScreen extends Screen {
         int canvasHeight = height;
         width = minecraft.getWindow().getGuiScaledWidth();
         height = minecraft.getWindow().getGuiScaledHeight();
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        renderBackground(graphics);
         JournalSkin.dimWorld(graphics, width, height);
         width = canvasWidth;
         height = canvasHeight;
@@ -200,10 +200,10 @@ public class AdventureMenuScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         mouseX = viewport.toBookX(mouseX);
         mouseY = viewport.toBookY(mouseY);
-        return current != null && view(current).mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return current != null && view(current).mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override

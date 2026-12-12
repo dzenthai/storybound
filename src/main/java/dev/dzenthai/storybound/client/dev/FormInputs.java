@@ -29,6 +29,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * The form's plain inputs ({@link FormView}): text, choices, yes/no, colours, icons, sounds, positions, ids.
@@ -75,7 +76,7 @@ abstract class FormInputs extends FormPickers {
             int rowTop = rowY(CONTROL_H);
             Component wrong = problem.apply(ids.get(i));
             String shown = idName(ids.get(i), names);
-            Component text = wrong == null ? Component.literal(shown) : Component.literal("⚠ " + shown).withColor(DevUi.ERROR);
+            Component text = wrong == null ? Component.literal(shown) : Component.literal("⚠ " + shown).withStyle(style -> style.withColor(DevUi.ERROR));
             Component tip = wrong == null ? Component.literal(ids.get(i)) : Component.empty().append(wrong).append("\n" + ids.get(i));
             screen.add(DevButton.value(Button.builder(text, b -> pick(picker, entry -> {
                 List<String> next = new ArrayList<>(ids);
@@ -104,7 +105,7 @@ abstract class FormInputs extends FormPickers {
         if (ids.isEmpty()) {
             owner.remove(name);
         } else if (ids.size() == 1) {
-            owner.addProperty(name, ids.getFirst());
+            owner.addProperty(name, ids.get(0));
         } else {
             JsonArray list = new JsonArray();
             ids.forEach(list::add);
@@ -400,7 +401,7 @@ abstract class FormInputs extends FormPickers {
             screen.add(DevSoundPreview.button(() -> sound, buttonX - 20, rowY, 18, CONTROL_H));
         }
         // A microphone with a tick while it has one.
-        Button button = Button.builder(Component.literal(sound != null ? "🎙" : "🎤").withColor(sound != null ? DevUi.ACCENT : DevUi.MUTED), b -> {
+        Button button = Button.builder(Component.literal(sound != null ? "🎙" : "🎤").withStyle(style -> style.withColor(sound != null ? DevUi.ACCENT : DevUi.MUTED)), b -> {
             screen.catalog().open(DevUi.text("sound.pick"), Catalog.Kind.SOUND, sound, (kind, entry) -> {
                 if (entry.id().startsWith(Catalog.PROBLEM)) {
                     screen.status(DevUi.text("sound.problem." + entry.id().substring(Catalog.PROBLEM.length())), DevUi.BAD);
@@ -484,7 +485,7 @@ abstract class FormInputs extends FormPickers {
         labelRow(label);
         List<String> values = new ArrayList<>(Schemas.enumValues(node));
         if (!required) {
-            values.addFirst("");
+            values.add(0, "");
         }
         String current = value != null && value.isJsonPrimitive() ? value.getAsString() : "";
         JsonElement fallback = node.defaultValue() != null ? node.defaultValue() : Schemas.resolve(node).defaultValue();
@@ -530,7 +531,7 @@ abstract class FormInputs extends FormPickers {
             if (next >= choices.size()) {
                 root.remove(name);
             } else {
-                root.add(name, QuestDefinition.Difficulty.CODEC.encodeStart(JsonOps.INSTANCE, choices.get(next)).getOrThrow());
+                root.add(name, QuestDefinition.Difficulty.CODEC.encodeStart(JsonOps.INSTANCE, choices.get(next)).getOrThrow(false, Codecs.THROW));
             }
             host.changed();
         }).bounds(x, rowY(LABEL_H + CONTROL_H) + LABEL_H, w, CONTROL_H).build();
@@ -738,7 +739,7 @@ abstract class FormInputs extends FormPickers {
                         }
                     }
                     if (ids.size() == 1) {
-                        yield new JsonPrimitive(ids.getFirst());
+                        yield new JsonPrimitive(ids.get(0));
                     }
                     JsonArray array = new JsonArray();
                     ids.forEach(array::add);

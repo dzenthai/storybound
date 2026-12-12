@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * {@code data/<ns>/storybound/documents/<path>.json}. The text itself lives in the resource pack
@@ -34,13 +35,13 @@ public record DocumentDefinition(DocumentKind kind, StoryText title, Optional<Re
     public static final Codec<DocumentDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             DocumentKind.CODEC.fieldOf("kind").forGetter(DocumentDefinition::kind),
             StoryText.CODEC.fieldOf("title").forGetter(DocumentDefinition::title),
-            ResourceLocation.CODEC.optionalFieldOf("content").forGetter(DocumentDefinition::content),
-            StoryIds.CODEC.optionalFieldOf("style").forGetter(DocumentDefinition::style),
-            JournalSettings.CODEC.optionalFieldOf("journal", JournalSettings.DEFAULT).forGetter(DocumentDefinition::journal),
-            LogicCodecs.ACTIONS.optionalFieldOf("on_read", List.of()).forGetter(DocumentDefinition::onRead),
-            Codec.INT.optionalFieldOf("custom_model_data").forGetter(DocumentDefinition::customModelData),
-            Contract.CODEC.optionalFieldOf("contract").forGetter(DocumentDefinition::contract),
-            LootRule.CODEC.listOf().optionalFieldOf("loot", List.of()).forGetter(DocumentDefinition::loot)
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "content").forGetter(DocumentDefinition::content),
+            Codecs.optionalFieldOf(StoryIds.CODEC, "style").forGetter(DocumentDefinition::style),
+            Codecs.optionalFieldOf(JournalSettings.CODEC, "journal", JournalSettings.DEFAULT).forGetter(DocumentDefinition::journal),
+            Codecs.optionalFieldOf(LogicCodecs.ACTIONS, "on_read", List.of()).forGetter(DocumentDefinition::onRead),
+            Codecs.optionalFieldOf(Codec.INT, "custom_model_data").forGetter(DocumentDefinition::customModelData),
+            Codecs.optionalFieldOf(Contract.CODEC, "contract").forGetter(DocumentDefinition::contract),
+            Codecs.optionalFieldOf(LootRule.CODEC.listOf(), "loot", List.of()).forGetter(DocumentDefinition::loot)
     ).apply(instance, DocumentDefinition::new));
 
     public DocumentDefinition(DocumentKind kind, StoryText title, Optional<ResourceLocation> content, Optional<ResourceLocation> style,
@@ -79,17 +80,17 @@ public record DocumentDefinition(DocumentKind kind, StoryText title, Optional<Re
     public record JournalSettings(Optional<ResourceLocation> category, boolean addOnRead) {
         public static final JournalSettings DEFAULT = new JournalSettings(Optional.empty(), true);
         public static final Codec<JournalSettings> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                StoryIds.CODEC.optionalFieldOf("category").forGetter(JournalSettings::category),
-                Codec.BOOL.optionalFieldOf("add_on_read", true).forGetter(JournalSettings::addOnRead)
+                Codecs.optionalFieldOf(StoryIds.CODEC, "category").forGetter(JournalSettings::category),
+                Codecs.optionalFieldOf(Codec.BOOL, "add_on_read", true).forGetter(JournalSettings::addOnRead)
         ).apply(instance, JournalSettings::new));
     }
 
     public record Contract(Optional<ResourceLocation> quest, Optional<StoryText> conditions, Optional<StoryText> reward, Optional<StoryText> hint) {
         public static final Codec<Contract> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("quest").forGetter(Contract::quest),
-                StoryText.CODEC.optionalFieldOf("conditions").forGetter(Contract::conditions),
-                StoryText.CODEC.optionalFieldOf("reward").forGetter(Contract::reward),
-                StoryText.CODEC.optionalFieldOf("hint").forGetter(Contract::hint)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "quest").forGetter(Contract::quest),
+                Codecs.optionalFieldOf(StoryText.CODEC, "conditions").forGetter(Contract::conditions),
+                Codecs.optionalFieldOf(StoryText.CODEC, "reward").forGetter(Contract::reward),
+                Codecs.optionalFieldOf(StoryText.CODEC, "hint").forGetter(Contract::hint)
         ).apply(instance, Contract::new));
     }
 
@@ -102,19 +103,19 @@ public record DocumentDefinition(DocumentKind kind, StoryText title, Optional<Re
                            float chance, Once once, Optional<Condition> conditions) {
         private static final Codec<List<ResourceLocation>> TABLES = Codec.either(ResourceLocation.CODEC, ResourceLocation.CODEC.listOf())
                 .xmap(either -> either.map(List::of, Function.identity()),
-                        list -> list.size() == 1 ? Either.left(list.getFirst()) : Either.right(list));
+                        list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
         private static final Codec<List<StructureRef>> STRUCTURES = Codec.either(StructureRef.CODEC, StructureRef.CODEC.listOf())
                 .xmap(either -> either.map(List::of, Function.identity()),
-                        list -> list.size() == 1 ? Either.left(list.getFirst()) : Either.right(list));
+                        list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
         public static final Codec<LootRule> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                TABLES.optionalFieldOf("tables", List.of()).forGetter(LootRule::tables),
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(LootRule::dimension),
-                RegistryCodecs.homogeneousList(Registries.BIOME).optionalFieldOf("biome").forGetter(LootRule::biome),
-                STRUCTURES.optionalFieldOf("structure").forGetter(LootRule::structure),
-                Codec.floatRange(0.0f, 1.0f).optionalFieldOf("chance", 1.0f).forGetter(LootRule::chance),
-                Once.CODEC.optionalFieldOf("once", Once.NONE).forGetter(LootRule::once),
-                LogicCodecs.CONDITION.optionalFieldOf("conditions").forGetter(LootRule::conditions)
+                Codecs.optionalFieldOf(TABLES, "tables", List.of()).forGetter(LootRule::tables),
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension").forGetter(LootRule::dimension),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.BIOME), "biome").forGetter(LootRule::biome),
+                Codecs.optionalFieldOf(STRUCTURES, "structure").forGetter(LootRule::structure),
+                Codecs.optionalFieldOf(Codec.floatRange(0.0f, 1.0f), "chance", 1.0f).forGetter(LootRule::chance),
+                Codecs.optionalFieldOf(Once.CODEC, "once", Once.NONE).forGetter(LootRule::once),
+                Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions").forGetter(LootRule::conditions)
         ).apply(instance, LootRule::new));
 
         public WorldPlaces.Place place() {

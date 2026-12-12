@@ -23,7 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -297,7 +297,7 @@ public final class TriggerDispatcher {
 
     /** The single entry point for {@code custom} triggers: notifies listeners of {@link CustomTriggerEvent}, then story logic. */
     public static void fireCustom(ServerPlayer player, ResourceLocation id) {
-        NeoForge.EVENT_BUS.post(new CustomTriggerEvent(player, id));
+        MinecraftForge.EVENT_BUS.post(new CustomTriggerEvent(player, id));
         fire(BuiltinTriggers.CUSTOM.get(), StoryContext.of(player), id);
     }
 
@@ -376,7 +376,7 @@ public final class TriggerDispatcher {
     private static boolean enter(TriggerType<?, ?> type) {
         if (depth >= MAX_DEPTH) {
             Storybound.LOGGER.error("Storybound: trigger chain deeper than {} at {}; stopping. Check story events that trigger each other.",
-                    MAX_DEPTH, LogicRegistries.TRIGGER_TYPES.getKey(type));
+                    MAX_DEPTH, LogicRegistries.TRIGGER_TYPES.get().getKey(type));
             return false;
         }
         depth++;

@@ -46,17 +46,17 @@ class SbtLayoutTest {
         List<SbtLayout.Page> pages = layout("a\nb\nc\nd\ne", 10, Integer.MAX_VALUE);
 
         assertEquals(1, pages.size());
-        assertEquals(50, pages.getFirst().height());
+        assertEquals(50, pages.get(0).height());
     }
 
     @Test
     void imagesShrinkToFitAndBlankLinesKeepHeight() {
         List<SbtLayout.Page> pages = layout("{img:a:b.png 200x100}\n\nx", 50, 1000);
-        SbtLayout.ImageLine image = assertInstanceOf(SbtLayout.ImageLine.class, pages.getFirst().lines().getFirst());
+        SbtLayout.ImageLine image = assertInstanceOf(SbtLayout.ImageLine.class, pages.get(0).lines().get(0));
 
         assertEquals(50, image.width());
         assertEquals(25, image.height());
-        assertEquals(25 + 10 + 10, pages.getFirst().height());
+        assertEquals(25 + 10 + 10, pages.get(0).height());
     }
 
     @Test

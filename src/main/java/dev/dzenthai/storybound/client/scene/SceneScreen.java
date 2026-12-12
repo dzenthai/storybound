@@ -89,11 +89,6 @@ final class SceneScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Nothing: the world is the picture.
-    }
-
-    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         float holdProgress = updateSkipHold();
         int bar = Math.round(height * BAR * ClientScene.letterboxProgress(partialTick));

@@ -5,12 +5,14 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import dev.dzenthai.storybound.platform.Attachments;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Quest rewards waiting for the player to claim them in the Journal (attachment {@code storybound:quest_rewards}):
@@ -20,11 +22,11 @@ import net.minecraft.world.item.ItemStack;
 public record QuestRewardData(List<Pending> pending, List<Received> received) {
     public static final QuestRewardData EMPTY = new QuestRewardData(List.of(), List.of());
     private static final Codec<QuestRewardData> OBJECT = RecordCodecBuilder.create(instance -> instance.group(
-            Pending.CODEC.listOf().optionalFieldOf("pending", List.of()).forGetter(QuestRewardData::pending),
-            Received.CODEC.listOf().optionalFieldOf("received", List.of()).forGetter(QuestRewardData::received)
+            Codecs.optionalFieldOf(Pending.CODEC.listOf(), "pending", List.of()).forGetter(QuestRewardData::pending),
+            Codecs.optionalFieldOf(Received.CODEC.listOf(), "received", List.of()).forGetter(QuestRewardData::received)
     ).apply(instance, QuestRewardData::new));
     /** Older saves hold only the waiting list. */
-    public static final Codec<QuestRewardData> CODEC = Codec.withAlternative(OBJECT,
+    public static final Codec<QuestRewardData> CODEC = Codecs.withAlternative(OBJECT,
             Pending.CODEC.listOf().xmap(pending -> new QuestRewardData(pending, List.of()), QuestRewardData::pending));
 
     public QuestRewardData {
@@ -36,11 +38,11 @@ public record QuestRewardData(List<Pending> pending, List<Received> received) {
     public record Pending(ResourceLocation quest, List<ItemStack> loot) {
         public static final Codec<Pending> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("quest").forGetter(Pending::quest),
-                ItemStack.CODEC.listOf().optionalFieldOf("loot", List.of()).forGetter(Pending::loot)
+                Codecs.optionalFieldOf(ItemStack.CODEC.listOf(), "loot", List.of()).forGetter(Pending::loot)
         ).apply(instance, Pending::new));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Pending> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, Pending::quest,
-                ItemStack.LIST_STREAM_CODEC, Pending::loot,
+        public static final StreamCodec<FriendlyByteBuf, Pending> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.RESOURCE_LOCATION, Pending::quest,
+                ByteBufCodecs.ITEM_STACK_LIST, Pending::loot,
                 Pending::new);
 
         public Pending {
@@ -52,12 +54,12 @@ public record QuestRewardData(List<Pending> pending, List<Received> received) {
     public record Received(ResourceLocation quest, List<ItemStack> items, int xp) {
         public static final Codec<Received> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("quest").forGetter(Received::quest),
-                ItemStack.CODEC.listOf().optionalFieldOf("items", List.of()).forGetter(Received::items),
-                Codec.INT.optionalFieldOf("xp", 0).forGetter(Received::xp)
+                Codecs.optionalFieldOf(ItemStack.CODEC.listOf(), "items", List.of()).forGetter(Received::items),
+                Codecs.optionalFieldOf(Codec.INT, "xp", 0).forGetter(Received::xp)
         ).apply(instance, Received::new));
-        public static final StreamCodec<RegistryFriendlyByteBuf, Received> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, Received::quest,
-                ItemStack.LIST_STREAM_CODEC, Received::items,
+        public static final StreamCodec<FriendlyByteBuf, Received> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.RESOURCE_LOCATION, Received::quest,
+                ByteBufCodecs.ITEM_STACK_LIST, Received::items,
                 ByteBufCodecs.VAR_INT, Received::xp,
                 Received::new);
 
@@ -67,18 +69,18 @@ public record QuestRewardData(List<Pending> pending, List<Received> received) {
     }
 
     /** The waiting rewards as the quest sync sends them. */
-    public static final StreamCodec<RegistryFriendlyByteBuf, List<Pending>> LIST_STREAM_CODEC = Pending.STREAM_CODEC.apply(ByteBufCodecs.list());
+    public static final StreamCodec<FriendlyByteBuf, List<Pending>> LIST_STREAM_CODEC = Pending.STREAM_CODEC.apply(ByteBufCodecs.list());
     /** The rewards received as the quest sync sends them. */
-    public static final StreamCodec<RegistryFriendlyByteBuf, List<Received>> RECEIVED_STREAM_CODEC = Received.STREAM_CODEC.apply(ByteBufCodecs.list());
+    public static final StreamCodec<FriendlyByteBuf, List<Received>> RECEIVED_STREAM_CODEC = Received.STREAM_CODEC.apply(ByteBufCodecs.list());
 
     public static QuestRewardData of(ServerPlayer player) {
-        return player.getData(QuestRegistries.REWARDS);
+        return Attachments.getData(player, QuestRegistries.REWARDS);
     }
 
     static void add(ServerPlayer player, Pending pending) {
         List<Pending> next = new ArrayList<>(of(player).pending());
         next.add(pending);
-        player.setData(QuestRegistries.REWARDS, new QuestRewardData(next, of(player).received()));
+        Attachments.setData(player, QuestRegistries.REWARDS, new QuestRewardData(next, of(player).received()));
     }
 
     static Optional<Pending> first(ServerPlayer player, ResourceLocation quest) {
@@ -88,7 +90,7 @@ public record QuestRewardData(List<Pending> pending, List<Received> received) {
     static void remove(ServerPlayer player, Pending pending) {
         List<Pending> next = new ArrayList<>(of(player).pending());
         next.remove(pending);
-        player.setData(QuestRegistries.REWARDS, new QuestRewardData(next, of(player).received()));
+        Attachments.setData(player, QuestRegistries.REWARDS, new QuestRewardData(next, of(player).received()));
     }
 
     /** Keeps what the quest gave, in place of what it gave before (a repeatable quest shows its last time). */
@@ -96,7 +98,7 @@ public record QuestRewardData(List<Pending> pending, List<Received> received) {
         List<Received> next = new ArrayList<>(of(player).received());
         next.removeIf(old -> old.quest().equals(received.quest()));
         next.add(received);
-        player.setData(QuestRegistries.REWARDS, new QuestRewardData(of(player).pending(), next));
+        Attachments.setData(player, QuestRegistries.REWARDS, new QuestRewardData(of(player).pending(), next));
     }
 
     public Optional<Received> received(ResourceLocation quest) {

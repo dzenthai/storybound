@@ -638,21 +638,32 @@ public final class Waypoints {
     /** Where the waypoint with this key is for this player; null when it has no place for them now. */
     /** @param companions who shares the waypoint's target with the player (see {@link #companions}) */
     private static @Nullable Place locate(ServerPlayer player, String key, WaypointTarget target, List<ServerPlayer> companions) {
-        return switch (target) {
-            case WaypointTarget.Fixed fixed -> new Place(fixed.dimension().location(), fixed.pos(), ClientWaypoint.NO_ENTITY);
-            case WaypointTarget.Follow follow -> follow(player, key, follow.entity());
-            // Not searched for in a dimension the player is not in (an End never visited is never touched); once there, it is.
-            case WaypointTarget.Structure structure -> player.level().dimension().equals(structure.dimension())
+        if (target instanceof WaypointTarget.Fixed fixed) {
+            return new Place(fixed.dimension().location(), fixed.pos(), ClientWaypoint.NO_ENTITY);
+        }
+        if (target instanceof WaypointTarget.Follow follow) {
+            return follow(player, key, follow.entity());
+        }
+        // Not searched for in a dimension the player is not in (an End never visited is never touched); once there, it is.
+        if (target instanceof WaypointTarget.Structure structure) {
+            return player.level().dimension().equals(structure.dimension())
                     ? nearestStructure(player, key, structure) : Place.elsewhere(structure.dimension().location());
-            case WaypointTarget.Nearest nearest -> nearestEntity(player, key, new Seek(nearest.entity()::matches, nearest.range()), companions);
-            case WaypointTarget.Npc npc -> npc(player, key, npc, companions);
-            case WaypointTarget.Poi poi -> PoiLookup.nearest(player, poi.poi(), poi.range())
+        }
+        if (target instanceof WaypointTarget.Nearest nearest) {
+            return nearestEntity(player, key, new Seek(nearest.entity()::matches, nearest.range()), companions);
+        }
+        if (target instanceof WaypointTarget.Npc npc) {
+            return npc(player, key, npc, companions);
+        }
+        if (target instanceof WaypointTarget.Poi poi) {
+            return PoiLookup.nearest(player, poi.poi(), poi.range())
                     .map(pos -> new Place(player.serverLevel().dimension().location(), Vec3.atCenterOf(pos), ClientWaypoint.NO_ENTITY))
                     .orElse(null);
-            // The boss's own selector: the first boss whose selector matches an entity is its boss, as for a fight.
-            case WaypointTarget.Boss boss -> nearestEntity(player, key, new Seek(entity -> dev.dzenthai.storybound.module.boss.Bosses.bossOf(entity)
-                    .map(boss.boss()::equals).orElse(false), boss.range()), companions);
-        };
+        }
+        // The boss's own selector: the first boss whose selector matches an entity is its boss, as for a fight.
+        WaypointTarget.Boss boss = (WaypointTarget.Boss) target;
+        return nearestEntity(player, key, new Seek(entity -> dev.dzenthai.storybound.module.boss.Bosses.bossOf(entity)
+                .map(boss.boss()::equals).orElse(false), boss.range()), companions);
     }
 
     /** An entity followed wherever it is loaded; while it is not, where it was last seen; null once it is gone for good. */

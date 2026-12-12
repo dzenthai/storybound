@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * The real tracks of creatures that trails follow ({@code "trace": { }} with a creature target): where each one has
@@ -204,7 +205,7 @@ public final class WaypointTracks {
             if (step.time() <= afterTick) {
                 continue;
             }
-            if (!combined.isEmpty() && combined.getLast().distanceToSqr(step.pos()) < 0.25) {
+            if (!combined.isEmpty() && Lists.last(combined).distanceToSqr(step.pos()) < 0.25) {
                 continue;
             }
             combined.add(step.pos());
@@ -416,12 +417,12 @@ public final class WaypointTracks {
             BlockPos bp = BlockPos.of(key);
             double top = topByKey.getOrDefault(key, (double) bp.getY());
             Vec3 point = new Vec3(bp.getX() + 0.5, top, bp.getZ() + 0.5);
-            if (path.getLast().distanceToSqr(point) >= 0.25) {
+            if (Lists.last(path).distanceToSqr(point) >= 0.25) {
                 path.add(point);
             }
         }
-        if (path.getLast().distanceToSqr(goalPos) >= 0.25) {
-            appendBridge(path, path.getLast(), goalPos, surface);
+        if (Lists.last(path).distanceToSqr(goalPos) >= 0.25) {
+            appendBridge(path, Lists.last(path), goalPos, surface);
         }
         if (path.size() < 2) {
             path.add(goalPos);
@@ -457,7 +458,7 @@ public final class WaypointTracks {
                     p = new Vec3(p.x, ground, p.z);
                 }
             }
-            if (out.isEmpty() || out.getLast().distanceToSqr(p) >= 0.16) {
+            if (out.isEmpty() || Lists.last(out).distanceToSqr(p) >= 0.16) {
                 out.add(p);
             }
         }

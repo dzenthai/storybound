@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.StringRepresentable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * {@code data/<ns>/storybound/phrases/<path>.json}: a list of an NPC's short lines, spoken one at a time without a
@@ -34,7 +35,7 @@ public record PhrasesDefinition(Order order, List<PhrasesDefinition.Line> lines)
 
     private static final Codec<Line> VOICED = RecordCodecBuilder.create(instance -> instance.group(
             StoryText.CODEC.fieldOf("text").forGetter(Line::text),
-            ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(Line::sound)
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "sound").forGetter(Line::sound)
     ).apply(instance, Line::new));
 
     /** An old line {@code { "dialogue": id }}, read only to say where it goes now. */
@@ -49,8 +50,8 @@ public record PhrasesDefinition(Order order, List<PhrasesDefinition.Line> lines)
             line -> DataResult.success(Either.right(line.sound().isPresent() ? Either.left(line) : Either.right(line.text()))));
 
     public static final Codec<PhrasesDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Order.CODEC.optionalFieldOf("order", Order.RANDOM).forGetter(PhrasesDefinition::order),
-            LINE.listOf().optionalFieldOf("lines", List.of()).forGetter(PhrasesDefinition::lines)
+            Codecs.optionalFieldOf(Order.CODEC, "order", Order.RANDOM).forGetter(PhrasesDefinition::order),
+            Codecs.optionalFieldOf(LINE.listOf(), "lines", List.of()).forGetter(PhrasesDefinition::lines)
     ).apply(instance, PhrasesDefinition::new));
 
     public enum Order implements StringRepresentable {

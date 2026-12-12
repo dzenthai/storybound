@@ -8,6 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
+import dev.dzenthai.storybound.platform.SavedDataFactory;
 
 /**
  * The story each operator last opened in the editor, kept with the world. In the world's data, not the story folder:
@@ -16,12 +17,12 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 final class DevSelections extends SavedData {
     private static final String NAME = "storybound_dev_selection";
-    private static final Factory<DevSelections> FACTORY = new Factory<>(DevSelections::new, DevSelections::load, null);
+    private static final SavedDataFactory<DevSelections> FACTORY = new SavedDataFactory<>(DevSelections::new, DevSelections::load);
 
     private final Map<UUID, String> stories = new HashMap<>();
 
     static DevSelections get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return FACTORY.get(server.overworld(), NAME);
     }
 
     Optional<String> of(UUID player) {
@@ -48,7 +49,7 @@ final class DevSelections extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         CompoundTag stories = new CompoundTag();
         this.stories.forEach((player, story) -> stories.putString(player.toString(), story));
         tag.put("stories", stories);

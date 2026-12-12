@@ -69,7 +69,7 @@ class StoryWorldSpawnTest {
     void candidateRingStartsAtTargetDistanceAndFacesStructure() {
         List<StoryWorldSpawn.Offset> offsets = StoryWorldSpawn.candidateOffsets(300, 0.0);
         assertTrue(offsets.size() >= 32);
-        StoryWorldSpawn.Offset first = offsets.getFirst();
+        StoryWorldSpawn.Offset first = offsets.get(0);
         assertEquals(300, first.dx());
         assertEquals(0, first.dz());
         for (int i = 0; i < 16; i++) {

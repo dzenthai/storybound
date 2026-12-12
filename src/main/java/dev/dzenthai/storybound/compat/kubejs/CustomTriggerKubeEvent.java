@@ -1,10 +1,10 @@
 package dev.dzenthai.storybound.compat.kubejs;
 
-import dev.latvian.mods.kubejs.player.KubePlayerEvent;
+import dev.latvian.mods.kubejs.player.PlayerEventJS;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
-public class CustomTriggerKubeEvent implements KubePlayerEvent {
+public class CustomTriggerKubeEvent extends PlayerEventJS {
     private final ServerPlayer player;
     private final ResourceLocation id;
 

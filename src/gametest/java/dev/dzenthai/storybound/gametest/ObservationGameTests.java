@@ -34,8 +34,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * The trigger "observed" on a real server: the time adding up while the player looks straight at the target, pausing
@@ -49,8 +50,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ObservationGameTests {
     private static final String SOURCE = "gametest observation";
     private static final int STEP = ObservationTracker.INTERVAL;
-    private static final ResourceLocation SCREEN_DIALOGUE = ResourceLocation.fromNamespaceAndPath("gametest", "observe_screen");
-    private static final ResourceLocation SUBTITLE_DIALOGUE = ResourceLocation.fromNamespaceAndPath("gametest", "observe_subtitles");
+    private static final ResourceLocation SCREEN_DIALOGUE = new ResourceLocation("gametest", "observe_screen");
+    private static final ResourceLocation SUBTITLE_DIALOGUE = new ResourceLocation("gametest", "observe_subtitles");
 
     private ObservationGameTests() {}
 
@@ -186,11 +187,11 @@ public final class ObservationGameTests {
     public static void studyingACreatureOpensACodexSection(GameTestHelper helper) {
         LivingEntity pig = helper.spawnWithNoFreeWill(EntityType.PIG, 2, 1, 2);
         ServerPlayer player = looking(helper, pig.getEyePosition(), 2.5, 1, 6);
-        ResourceLocation entry = ResourceLocation.fromNamespaceAndPath("gametest", "studied_pigs");
+        ResourceLocation entry = new ResourceLocation("gametest", "studied_pigs");
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
         CodexDefinition definition = CodexDefinition.CODEC.parse(ops, JsonParser.parseString("""
                 { "entity": "minecraft:pig", "title": "gametest.codex.studied",
-                  "sections": [ { "id": "habits", "unlock": { "on": ["observed:0.5"] } } ] }""")).getOrThrow(GameTestAssertException::new);
+                  "sections": [ { "id": "habits", "unlock": { "on": ["observed:0.5"] } } ] }""")).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
         Map<ResourceLocation, CodexDefinition> previous = CodexRegistries.CODEX.serverStore().all();
         Map<ResourceLocation, CodexDefinition> installed = new LinkedHashMap<>(previous);
         installed.put(entry, definition);
@@ -287,12 +288,12 @@ public final class ObservationGameTests {
         Map<ResourceLocation, DialogueDefinition> installed = new LinkedHashMap<>(previous);
         installed.put(SCREEN_DIALOGUE, DialogueDefinition.CODEC.parse(ops, JsonParser.parseString("""
                 { "start": "a", "nodes": { "a": { "type": "line", "speaker": "npc", "text": "gametest.a" } } }"""))
-                .getOrThrow(GameTestAssertException::new));
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)));
         installed.put(SUBTITLE_DIALOGUE, DialogueDefinition.CODEC.parse(ops, JsonParser.parseString("""
                 { "presentation": "hud", "start": "a", "nodes": {
                     "a": { "type": "line", "speaker": "npc", "text": "gametest.a", "next": "b" },
                     "b": { "type": "choice", "options": [ { "text": "gametest.b" } ] } } }"""))
-                .getOrThrow(GameTestAssertException::new));
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)));
         DialogueRegistries.DIALOGUES.serverStore().replace(installed);
         try {
             body.run();
@@ -416,7 +417,7 @@ public final class ObservationGameTests {
     }
 
     private static ServerPlayer looking(GameTestHelper helper, Vec3 target, double x, double y, double z) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.moveTo(helper.absoluteVec(new Vec3(x, y, z)));
         player.lookAt(EntityAnchorArgument.Anchor.EYES, target);
         return player;

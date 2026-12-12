@@ -9,8 +9,10 @@ import dev.dzenthai.storybound.core.logic.ConditionType;
 import dev.dzenthai.storybound.core.logic.StatRef;
 import dev.dzenthai.storybound.core.logic.StoryContext;
 import java.util.Optional;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /** The player's own progress: advancements, the experience level, statistics. */
 public final class ProgressConditions {
@@ -23,7 +25,7 @@ public final class ProgressConditions {
     public record Advancement(ResourceLocation advancement, boolean done) implements Condition {
         public static final MapCodec<Advancement> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("advancement").forGetter(Advancement::advancement),
-                Codec.BOOL.optionalFieldOf("done", true).forGetter(Advancement::done)
+                Codecs.optionalFieldOf(Codec.BOOL, "done", true).forGetter(Advancement::done)
         ).apply(instance, Advancement::new));
 
         @Override
@@ -37,13 +39,13 @@ public final class ProgressConditions {
         }
 
         private boolean isDone(StoryContext context) {
-            AdvancementHolder holder = context.server().getAdvancements().get(advancement);
+            net.minecraft.advancements.Advancement holder = context.server().getAdvancements().getAdvancement(advancement);
             return holder != null && context.player().getAdvancements().getOrStartProgress(holder).isDone();
         }
 
         @Override
         public String describe(StoryContext context) {
-            if (context.server().getAdvancements().get(advancement) == null) {
+            if (context.server().getAdvancements().getAdvancement(advancement) == null) {
                 return "no advancement " + advancement + " is loaded";
             }
             return "the advancement " + advancement + " is " + (isDone(context) ? "done" : "not done");
@@ -52,10 +54,10 @@ public final class ProgressConditions {
 
     /** {@code { "type": "level", "min": 30 }}: the player's experience level is in {@code min..max}. */
     public record Level(Optional<Integer> min, Optional<Integer> max) implements Condition {
-        public static final MapCodec<Level> CODEC = RecordCodecBuilder.<Level>mapCodec(instance -> instance.group(
-                Codec.intRange(0, 1_000_000).optionalFieldOf("min").forGetter(Level::min),
-                Codec.intRange(0, 1_000_000).optionalFieldOf("max").forGetter(Level::max)
-        ).apply(instance, Level::new)).validate(level -> level.min().isEmpty() && level.max().isEmpty()
+        public static final MapCodec<Level> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Level>mapCodec(instance -> instance.group(
+                Codecs.optionalFieldOf(Codec.intRange(0, 1_000_000), "min").forGetter(Level::min),
+                Codecs.optionalFieldOf(Codec.intRange(0, 1_000_000), "max").forGetter(Level::max)
+        ).apply(instance, Level::new)), level -> level.min().isEmpty() && level.max().isEmpty()
                 ? DataResult.error(() -> "A level condition needs 'min' or 'max'")
                 : DataResult.success(level));
 
@@ -80,7 +82,7 @@ public final class ProgressConditions {
     public record Stat(StatRef stat, int min) implements Condition {
         public static final MapCodec<Stat> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 StatRef.MAP_CODEC.forGetter(Stat::stat),
-                Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("min", 1).forGetter(Stat::min)
+                Codecs.optionalFieldOf(Codec.intRange(0, Integer.MAX_VALUE), "min", 1).forGetter(Stat::min)
         ).apply(instance, Stat::new));
 
         @Override

@@ -24,7 +24,7 @@ Install the mod on the server and on every client.
 
 ## Getting started
 
-1. Install Storybound (NeoForge 1.21.1) and start the game once. This creates the story folder,
+1. Install Storybound (NeoForge 1.21.1, or Forge 1.20.1: see [below](#minecraft-1201-forge)) and start the game once. This creates the story folder,
    `config/storybound/`, with an empty story and four blank documents.
 2. Try a scenario first (see below). Play it, then open it in the editor to see how it is made: press J, then click
    Dev Mode.
@@ -154,6 +154,26 @@ You can switch off any part of the mod in `config/storybound-common.toml`: `modu
 `bosses`, `waypoints` and `dialogues`. A part that is switched off does nothing in the game, and its tab disappears
 from the Adventure Menu. Its files are still loaded, so the validator keeps checking them. Other settings are listed
 in [Tools](tools.md#settings).
+
+## Minecraft 1.20.1 (Forge)
+
+The Forge 1.20.1 version has the same features and reads the same story files. Where the two games differ:
+
+- Items in 1.20.1 keep their extra data in an NBT tag, not in data components. In a story file, an item's
+  `"components"` (in `give_item`, quest rewards, world rules and bosses) is that tag written as JSON, the same data
+  that `/give` takes in braces on 1.20.1:
+
+  ```json
+  { "item": "minecraft:iron_sword", "components": { "display": { "Name": "{\"text\":\"Brann's sword\"}" }, "Damage": 10 } }
+  ```
+
+  In the editor, "Copy from main hand" writes it for you. Items with components in a story written for 1.21 have to
+  be rewritten this way.
+- Wolves have no variants. The trial spawner and the music discs `creator` and `precipice` do not exist yet.
+- The mod's settings have no screen in the game. Edit `config/storybound-common.toml` and
+  `config/storybound-client.toml` instead (see [Settings](tools.md#settings)).
+- KubeJS is version 6 (2001.6 or newer, with Architectury API). Scripts use the same `StoryboundEvents` as in
+  [Integrations](integrations.md#kubejs).
 
 ## Credits
 

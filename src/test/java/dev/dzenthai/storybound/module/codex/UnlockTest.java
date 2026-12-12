@@ -6,14 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
 import org.junit.jupiter.api.Test;
+import dev.dzenthai.storybound.platform.Codecs;
 
 class UnlockTest {
     private static Unlock.Source parse(String value) {
-        return Unlock.Source.CODEC.parse(JsonOps.INSTANCE, new JsonPrimitive(value)).getOrThrow();
+        return Unlock.Source.CODEC.parse(JsonOps.INSTANCE, new JsonPrimitive(value)).getOrThrow(false, Codecs.THROW);
     }
 
     private static String write(Unlock.Source source) {
-        return Unlock.Source.CODEC.encodeStart(JsonOps.INSTANCE, source).getOrThrow().getAsString();
+        return Unlock.Source.CODEC.encodeStart(JsonOps.INSTANCE, source).getOrThrow(false, Codecs.THROW).getAsString();
     }
 
     @Test

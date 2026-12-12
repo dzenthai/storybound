@@ -3,10 +3,11 @@ package dev.dzenthai.storybound.core.event;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.bus.api.Event;
+import net.minecraftforge.eventbus.api.Event;
 import org.jetbrains.annotations.Nullable;
+import net.minecraftforge.common.MinecraftForge;
 
-/** A player's dialogue started or ended. Posted on {@code NeoForge.EVENT_BUS}; backs the KubeJS dialogue events. */
+/** A player's dialogue started or ended. Posted on {@code MinecraftForge.EVENT_BUS}; backs the KubeJS dialogue events. */
 public abstract sealed class DialogueEvent extends Event {
     private final ServerPlayer player;
     private final ResourceLocation dialogue;

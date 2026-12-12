@@ -13,7 +13,7 @@ public interface CameraAccessor {
     void storybound$setPosition(Vec3 pos);
 
     @Invoker("setRotation")
-    void storybound$setRotation(float yRot, float xRot, float roll);
+    void storybound$setRotation(float yRot, float xRot);
 
     /** Detached: the player's own model is drawn, as in third person. */
     @Accessor("detached")

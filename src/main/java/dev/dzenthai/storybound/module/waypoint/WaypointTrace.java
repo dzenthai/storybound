@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.phys.Vec3;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * A waypoint's trail ({@code trace}), shown by its tracks or its scent instead of a marker. Either the points the author
@@ -52,10 +53,10 @@ public sealed interface WaypointTrace {
 
     /** Dynamic creature trail options; empty {@code { }} defaults {@code from} to {@link Origin#TRACKS}. */
     Codec<Found> FOUND_CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Origin.CODEC.optionalFieldOf("from", Origin.TRACKS).forGetter(Found::from)
+            Codecs.optionalFieldOf(Origin.CODEC, "from", Origin.TRACKS).forGetter(Found::from)
     ).apply(instance, Found::new));
 
-    Codec<WaypointTrace> CODEC = Codec.either(Vec3.CODEC.sizeLimitedListOf(MAX_POINTS), FOUND_CODEC).xmap(
+    Codec<WaypointTrace> CODEC = Codec.either(Codecs.listOf(Vec3.CODEC, 0, MAX_POINTS), FOUND_CODEC).xmap(
             either -> either.map(Recorded::new, found -> found),
             trace -> trace instanceof Recorded recorded ? Either.left(recorded.points()) : Either.right((Found) trace));
 

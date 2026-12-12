@@ -16,17 +16,18 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** The Codex module's additions to the logic language. */
 public final class CodexLogic {
     static final DeferredRegister<ConditionType<?>> REGISTER_CONDITIONS = DeferredRegister.create(LogicRegistries.CONDITION_TYPE_KEY, Storybound.MOD_ID);
     static final DeferredRegister<ActionType<?>> REGISTER_ACTIONS = DeferredRegister.create(LogicRegistries.ACTION_TYPE_KEY, Storybound.MOD_ID);
 
-    public static final DeferredHolder<ConditionType<?>, ConditionType<CodexUnlocked>> CODEX_UNLOCKED =
+    public static final RegistryObject<ConditionType<CodexUnlocked>> CODEX_UNLOCKED =
             REGISTER_CONDITIONS.register("codex_unlocked", () -> new ConditionType<>(CodexUnlocked.CODEC));
-    public static final DeferredHolder<ActionType<?>, ActionType<UnlockCodex>> UNLOCK_CODEX =
+    public static final RegistryObject<ActionType<UnlockCodex>> UNLOCK_CODEX =
             REGISTER_ACTIONS.register("unlock_codex", () -> new ActionType<>(UnlockCodex.CODEC));
 
     private CodexLogic() {}
@@ -35,7 +36,7 @@ public final class CodexLogic {
     public record CodexUnlocked(ResourceLocation entry, Optional<String> section) implements Condition {
         public static final MapCodec<CodexUnlocked> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("entry").forGetter(CodexUnlocked::entry),
-                Codec.STRING.optionalFieldOf("section").forGetter(CodexUnlocked::section)
+                Codecs.optionalFieldOf(Codec.STRING, "section").forGetter(CodexUnlocked::section)
         ).apply(instance, CodexUnlocked::new));
 
         @Override
@@ -59,8 +60,8 @@ public final class CodexLogic {
     public record UnlockCodex(ResourceLocation entry, Optional<String> section, UnlockTarget target) implements Action {
         public static final MapCodec<UnlockCodex> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("entry").forGetter(UnlockCodex::entry),
-                Codec.STRING.optionalFieldOf("section").forGetter(UnlockCodex::section),
-                UnlockTarget.CODEC.optionalFieldOf("target", UnlockTarget.PLAYER).forGetter(UnlockCodex::target)
+                Codecs.optionalFieldOf(Codec.STRING, "section").forGetter(UnlockCodex::section),
+                Codecs.optionalFieldOf(UnlockTarget.CODEC, "target", UnlockTarget.PLAYER).forGetter(UnlockCodex::target)
         ).apply(instance, UnlockCodex::new));
 
         @Override

@@ -20,11 +20,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Cutscene API (mod id {@code cutscene_api}) in the story: the action {@code play_cutscene}, the trigger
@@ -39,11 +40,11 @@ public final class Cutscenes {
     static final DeferredRegister<ConditionType<?>> REGISTER_CONDITIONS = DeferredRegister.create(LogicRegistries.CONDITION_TYPE_KEY, Storybound.MOD_ID);
     static final DeferredRegister<TriggerType<?, ?>> REGISTER_TRIGGERS = DeferredRegister.create(LogicRegistries.TRIGGER_TYPE_KEY, Storybound.MOD_ID);
 
-    public static final DeferredHolder<ActionType<?>, ActionType<PlayCutscene>> PLAY_CUTSCENE =
+    public static final RegistryObject<ActionType<PlayCutscene>> PLAY_CUTSCENE =
             REGISTER_ACTIONS.register("play_cutscene", () -> new ActionType<>(PlayCutscene.CODEC));
-    public static final DeferredHolder<ConditionType<?>, ConditionType<InCutscene>> IN_CUTSCENE =
+    public static final RegistryObject<ConditionType<InCutscene>> IN_CUTSCENE =
             REGISTER_CONDITIONS.register("in_cutscene", () -> new ConditionType<>(InCutscene.CODEC));
-    public static final DeferredHolder<TriggerType<?, ?>, TriggerType<CutsceneFinished, Finished>> CUTSCENE_FINISHED =
+    public static final RegistryObject<TriggerType<CutsceneFinished, Finished>> CUTSCENE_FINISHED =
             REGISTER_TRIGGERS.register("cutscene_finished", () -> new TriggerType<>(CutsceneFinished.CODEC));
 
     private static boolean installed;
@@ -101,8 +102,8 @@ public final class Cutscenes {
         public static final MapCodec<PlayCutscene> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("cutscene").forGetter(PlayCutscene::cutscene),
                 SceneActions.Place.MAP_CODEC.forGetter(PlayCutscene::place),
-                Vec3.CODEC.optionalFieldOf("rotation", Vec3.ZERO).forGetter(PlayCutscene::rotation),
-                Vec3.CODEC.optionalFieldOf("path_rotation", Vec3.ZERO).forGetter(PlayCutscene::pathRotation)
+                Codecs.optionalFieldOf(Vec3.CODEC, "rotation", Vec3.ZERO).forGetter(PlayCutscene::rotation),
+                Codecs.optionalFieldOf(Vec3.CODEC, "path_rotation", Vec3.ZERO).forGetter(PlayCutscene::pathRotation)
         ).apply(instance, PlayCutscene::new));
 
         @Override
@@ -125,7 +126,7 @@ public final class Cutscenes {
 
     /** {@code { "type": "in_cutscene", "cutscene": "mypack:kairen_arrives" }}: the player watches it (any one without an id). */
     public record InCutscene(Optional<ResourceLocation> cutscene) implements Condition {
-        public static final MapCodec<InCutscene> CODEC = ResourceLocation.CODEC.optionalFieldOf("cutscene").xmap(InCutscene::new, InCutscene::cutscene);
+        public static final MapCodec<InCutscene> CODEC = Codecs.optionalFieldOf(ResourceLocation.CODEC, "cutscene").xmap(InCutscene::new, InCutscene::cutscene);
 
         @Override
         public ConditionType<?> type() {
@@ -154,8 +155,8 @@ public final class Cutscenes {
      */
     public record CutsceneFinished(Optional<ResourceLocation> cutscene, Optional<Reason> reason) implements Trigger<Finished> {
         public static final MapCodec<CutsceneFinished> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("cutscene").forGetter(CutsceneFinished::cutscene),
-                Reason.CODEC.optionalFieldOf("reason").forGetter(CutsceneFinished::reason)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "cutscene").forGetter(CutsceneFinished::cutscene),
+                Codecs.optionalFieldOf(Reason.CODEC, "reason").forGetter(CutsceneFinished::reason)
         ).apply(instance, CutsceneFinished::new));
 
         @Override

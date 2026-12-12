@@ -1,13 +1,13 @@
 package dev.dzenthai.storybound.compat.kubejs;
 
 import dev.dzenthai.storybound.core.event.BossDefeatedEvent;
-import dev.latvian.mods.kubejs.event.KubeEvent;
+import dev.latvian.mods.kubejs.event.EventJS;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
 /** {@code bossDefeated}: posted for every player credited with the victory. */
-public class BossKubeEvent implements KubeEvent {
+public class BossKubeEvent extends EventJS {
     private final BossDefeatedEvent event;
 
     BossKubeEvent(BossDefeatedEvent event) {

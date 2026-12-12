@@ -8,11 +8,11 @@ import io.netty.buffer.ByteBuf;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * Values of {@code sync} flags. {@code full} replaces the whole client state,
@@ -23,7 +23,7 @@ public record SyncStoryValuesPayload(boolean full, Map<ResourceLocation, Optiona
     public static final StreamCodec<ByteBuf, SyncStoryValuesPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, SyncStoryValuesPayload::full,
             ByteBufCodecs.<ByteBuf, ResourceLocation, Optional<StoryValue>, Map<ResourceLocation, Optional<StoryValue>>>map(
-                    HashMap::new, ResourceLocation.STREAM_CODEC, ByteBufCodecs.optional(StoryValues.STREAM_CODEC)),
+                    HashMap::new, ByteBufCodecs.RESOURCE_LOCATION, ByteBufCodecs.optional(StoryValues.STREAM_CODEC)),
             SyncStoryValuesPayload::values,
             SyncStoryValuesPayload::new);
 

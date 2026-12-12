@@ -55,8 +55,11 @@ import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Attachments;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Waypoints on a real server: quest stage bindings, conditions, waypoints added by scope, entity-following, validation. */
 @SuppressWarnings("removal")
@@ -73,7 +76,7 @@ public final class WaypointGameTests {
 
     @GameTest(template = "open", batch = "poi_teleport", timeoutTicks = 80)
     public static void poiVisitFindsRoomAndRefusesUnsafeLanding(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         var level = helper.getLevel();
         var pois = level.getPoiManager();
         BlockPos bell = helper.absolutePos(new BlockPos(7, 5, 7));
@@ -127,7 +130,7 @@ public final class WaypointGameTests {
 
     @GameTest(template = "open", batch = "poi_waypoint", timeoutTicks = 80)
     public static void poiWaypointFindsAndUpdatesNearestBell(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         BlockPos start = helper.absolutePos(new BlockPos(4, 2, 4));
         BlockPos first = helper.absolutePos(new BlockPos(6, 2, 4));
         BlockPos second = helper.absolutePos(new BlockPos(11, 2, 4));
@@ -164,7 +167,7 @@ public final class WaypointGameTests {
 
     @GameTest(template = "empty")
     public static void stageWaypointsComeAndGoWithTheStage(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         with(helper, WaypointRegistries.WAYPOINTS.serverStore(), WaypointDefinition.CODEC, Map.of(
                 CAMP, "{ \"name\": \"gametest.camp\", \"target\": { \"pos\": [10, 64, 10] }, \"radius\": 16 }",
                 DEN, "{ \"name\": \"gametest.den\", \"target\": { \"pos\": [12, 64, 12] }, \"radius\": 24, \"show_ring\": false,"
@@ -194,7 +197,7 @@ public final class WaypointGameTests {
 
             Quests.setStage(player, QUEST, "second");
             expect(helper, keys(player), List.of(SHRINE.toString()), "the next stage hides the camp and shows the shrine");
-            expect(helper, Waypoints.visible(player).get(SHRINE.toString()).dimension(), ResourceLocation.withDefaultNamespace("the_nether"), "dimension kept");
+            expect(helper, Waypoints.visible(player).get(SHRINE.toString()).dimension(), new ResourceLocation("the_nether"), "dimension kept");
 
             ok(() -> StoryState.set(player, StoryScope.PLAYER, key("tower_known"), new StoryValue.Bool(true)));
             helper.assertTrue(Waypoints.visible(player).containsKey(TOWER.toString()), "conditions decide an unbound waypoint");
@@ -215,8 +218,8 @@ public final class WaypointGameTests {
      */
     @GameTest(template = "empty")
     public static void aPartyQuestsWaypointShowsWhatAMemberFound(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer member = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer member = MockPlayers.inLevel(helper);
         ok(() -> PartyManager.create(leader, "Trackers"));
         ok(() -> PartyManager.invite(leader, member));
         ok(() -> PartyManager.accept(member));
@@ -242,7 +245,7 @@ public final class WaypointGameTests {
                 Quests.setStatus(leader, QUEST, null);
             });
             // What the party showed the member is theirs now (they know where it is): a member who never learnt it.
-            member.setData(WaypointRegistries.SIGHTINGS, WaypointSightings.EMPTY);
+            Attachments.setData(member, WaypointRegistries.SIGHTINGS, WaypointSightings.EMPTY);
             with(helper, QuestRegistries.QUESTS.serverStore(), QuestDefinition.CODEC, Map.of(QUEST, quest.formatted("player")), () -> {
                 QuestEvents.rebuild();
                 Waypoints.rebuild();
@@ -265,9 +268,9 @@ public final class WaypointGameTests {
 
     @GameTest(template = "empty")
     public static void addedWaypointsFollowTheirVisibility(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer member = helper.makeMockServerPlayerInLevel();
-        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer member = MockPlayers.inLevel(helper);
+        ServerPlayer stranger = MockPlayers.inLevel(helper);
         ok(() -> PartyManager.create(leader, "Scouts"));
         ok(() -> PartyManager.invite(leader, member));
         ok(() -> PartyManager.accept(member));
@@ -312,15 +315,15 @@ public final class WaypointGameTests {
         for (int i = 0; i <= WaypointTrace.MAX_POINTS; i++) {
             many.append(i == 0 ? "" : ", ").append("[").append(i).append(", 64, 0]");
         }
-        helper.assertTrue(WaypointDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(many.append("] }").toString())).isError(),
+        helper.assertTrue(WaypointDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(many.append("] }").toString())).error().isPresent(),
                 "more than " + WaypointTrace.MAX_POINTS + " points are refused");
 
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         List<Vec3> points = ((WaypointTrace.Recorded) trail.trace().get()).points();
         ClientWaypoint sent = new ClientWaypoint("gametest:trail", dev.dzenthai.storybound.core.text.StoryText.key("gametest.trail").resolve(player),
                 net.minecraft.world.level.Level.OVERWORLD.location(), new Vec3(4, 64, 4), ClientWaypoint.NO_ENTITY, 0f, false, false,
                 WaypointDefinition.DEFAULT_COLOR, java.util.Optional.empty(), true, AreaLook.Marker.POINT, WaypointTrace.Kind.TRACKS, points, 0.6f);
-        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         ClientWaypoint.STREAM_CODEC.encode(buf, sent);
         ClientWaypoint received = ClientWaypoint.STREAM_CODEC.decode(buf);
         expect(helper, received, sent, "a trail sent intact");
@@ -332,19 +335,19 @@ public final class WaypointGameTests {
 
     /**
      * A waypoint whose selector names an entity tag loads with the world: the story's files are read again once
-     * Minecraft has bound its tags (on the first load of a world none are bound, and "#minecraft:undead" failed with
+     * Minecraft has bound its tags (on the first load of a world none are bound, and "#minecraft:skeletons" failed with
      * "Missing tag").
      */
     @GameTest(template = "empty")
     public static void aSelectorNamingATagLoadsWithTheWorld(GameTestHelper helper) {
-        WaypointDefinition tagged = WaypointRegistries.WAYPOINTS.serverStore().get(ResourceLocation.fromNamespaceAndPath("demo", "tagged_undead")).orElse(null);
+        WaypointDefinition tagged = WaypointRegistries.WAYPOINTS.serverStore().get(new ResourceLocation("demo", "tagged_undead")).orElse(null);
         helper.assertTrue(tagged != null && tagged.target() instanceof WaypointTarget.Nearest,
-                "the waypoint naming #minecraft:undead is loaded: " + tagged);
+                "the waypoint naming #minecraft:skeletons is loaded: " + tagged);
         helper.succeed();
     }
 
     private static WaypointDefinition parse(String json) {
-        return WaypointDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow();
+        return WaypointDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).getOrThrow(false, Codecs.THROW);
     }
 
     /**
@@ -354,7 +357,7 @@ public final class WaypointGameTests {
      */
     @GameTest(template = "empty")
     public static void anEventMarkerReachesTheClientAndIsKept(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         run(helper, player, "{ \"type\": \"add_waypoint\", \"id\": \"gametest:fight\", \"name\": \"gametest.fight\", \"pos\": [1, 2, 3], \"marker\": \"event\" }");
         run(helper, player, "{ \"type\": \"add_waypoint\", \"id\": \"gametest:calm\", \"name\": \"gametest.calm\", \"pos\": [4, 5, 6] }");
         run(helper, player, "{ \"type\": \"add_waypoint\", \"id\": \"gametest:riddle\", \"name\": \"gametest.riddle\", \"pos\": [7, 8, 9], \"marker\": \"question\" }");
@@ -364,7 +367,7 @@ public final class WaypointGameTests {
         helper.assertTrue(riddle != null && riddle.marker() == AreaLook.Marker.QUESTION, "an added question marker is a question on the client");
         helper.assertTrue(Waypoints.visible(player).get("player/gametest:calm").marker() == AreaLook.Marker.POINT, "without a marker: a point");
 
-        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         ClientWaypoint.STREAM_CODEC.encode(buf, fight);
         expect(helper, ClientWaypoint.STREAM_CODEC.decode(buf), fight, "sent intact");
         ClientWaypoint.STREAM_CODEC.encode(buf, riddle);
@@ -374,18 +377,18 @@ public final class WaypointGameTests {
                 new WaypointTarget.Fixed(new net.minecraft.world.phys.Vec3(1, 2, 3), net.minecraft.world.level.Level.OVERWORLD), WaypointDefinition.DEFAULT_COLOR, 0f,
                 new dev.dzenthai.storybound.module.waypoint.AreaLook(true, true, dev.dzenthai.storybound.module.waypoint.AreaLook.Marker.EVENT),
                 StoryScope.PLAYER, java.util.Optional.of(player.getUUID()));
-        JsonElement written = dev.dzenthai.storybound.module.waypoint.WaypointData.Added.CODEC.encodeStart(JsonOps.INSTANCE, saved).getOrThrow();
-        helper.assertTrue(dev.dzenthai.storybound.module.waypoint.WaypointData.Added.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow().look().marker() == AreaLook.Marker.EVENT,
+        JsonElement written = dev.dzenthai.storybound.module.waypoint.WaypointData.Added.CODEC.encodeStart(JsonOps.INSTANCE, saved).getOrThrow(false, Codecs.THROW);
+        helper.assertTrue(dev.dzenthai.storybound.module.waypoint.WaypointData.Added.CODEC.parse(JsonOps.INSTANCE, written).getOrThrow(false, Codecs.THROW).look().marker() == AreaLook.Marker.EVENT,
                 "the save keeps it: " + written);
 
         WaypointDefinition defined = WaypointDefinition.CODEC.parse(JsonOps.INSTANCE,
-                JsonParser.parseString("{ \"name\": \"gametest.fight\", \"target\": { \"pos\": [0, 0, 0] }, \"marker\": \"event\" }")).getOrThrow();
+                JsonParser.parseString("{ \"name\": \"gametest.fight\", \"target\": { \"pos\": [0, 0, 0] }, \"marker\": \"event\" }")).getOrThrow(false, Codecs.THROW);
         helper.assertTrue(defined.look().marker() == AreaLook.Marker.EVENT && !defined.look().areaChanged(), "a file's event marker; the area's switches untouched");
         helper.assertTrue(WaypointDefinition.CODEC.parse(JsonOps.INSTANCE,
-                JsonParser.parseString("{ \"name\": \"gametest.riddle\", \"target\": { \"pos\": [0, 0, 0] }, \"marker\": \"question\" }")).getOrThrow().look().marker()
+                JsonParser.parseString("{ \"name\": \"gametest.riddle\", \"target\": { \"pos\": [0, 0, 0] }, \"marker\": \"question\" }")).getOrThrow(false, Codecs.THROW).look().marker()
                 == AreaLook.Marker.QUESTION, "a file's question marker");
         helper.assertTrue(WaypointDefinition.CODEC.parse(JsonOps.INSTANCE,
-                JsonParser.parseString("{ \"name\": \"gametest.calm\", \"target\": { \"pos\": [0, 0, 0] } }")).getOrThrow().look().marker()
+                JsonParser.parseString("{ \"name\": \"gametest.calm\", \"target\": { \"pos\": [0, 0, 0] } }")).getOrThrow(false, Codecs.THROW).look().marker()
                 == AreaLook.Marker.POINT, "a file's default: a point");
 
         Waypoints.remove(player.server, key("fight"), StoryScope.PLAYER, player.getUUID());
@@ -399,11 +402,11 @@ public final class WaypointGameTests {
     // which hangs the server on shutdown.
     @GameTest(template = "open")
     public static void waypointFollowsAnEntity(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         LivingEntity guide = helper.spawnWithNoFreeWill(EntityType.VILLAGER, 2, 1, 2);
         Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(
                         "{ \"type\": \"add_waypoint\", \"id\": \"gametest:guide\", \"name\": \"gametest.guide\", \"follow\": true }"))
-                .getOrThrow(GameTestAssertException::new), new StoryContext(player, guide), "gametest", OnFail.ABORT);
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)), new StoryContext(player, guide), "gametest", OnFail.ABORT);
         Vec3 before = Waypoints.visible(player).get("player/gametest:guide").pos();
         helper.assertTrue(before.distanceTo(guide.position()) < 3, "the waypoint is at the entity");
         expect(helper, Waypoints.visible(player).get("player/gametest:guide").entity(), guide.getId(), "with the entity's id for the client");
@@ -430,7 +433,7 @@ public final class WaypointGameTests {
         helper.assertTrue(shorthand.target() instanceof WaypointTarget.Nearest nearest && nearest.entity().type().isPresent()
                 && nearest.range() == WaypointTarget.Nearest.DEFAULT_RANGE, "an entity type alone is a selector by type, range 64");
 
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setPos(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key("quarry_hunter"), new StoryValue.Bool(true)));
         LivingEntity near = helper.spawnWithNoFreeWill(EntityType.PIG, 3, 1, 1);
@@ -494,17 +497,17 @@ public final class WaypointGameTests {
 
             // Joined again far from it: only the saved sighting is known, in a chunk that is not loaded.
             Vec3 away = helper.absoluteVec(new Vec3(5000.5, 70, 5000.5));
-            player.setData(WaypointRegistries.SIGHTINGS, new WaypointSightings(Map.of(quarry.toString(),
+            Attachments.setData(player, WaypointRegistries.SIGHTINGS, new WaypointSightings(Map.of(quarry.toString(),
                     new WaypointSightings.Sighting(last.getUUID(), helper.getLevel().dimension().location(), away))));
             helper.assertFalse(Waypoints.visible(player).containsKey(quarry.toString()),
                     "not for an entity someone killed while the player was away, though nobody keeps its place loaded");
-            player.setData(WaypointRegistries.SIGHTINGS, new WaypointSightings(Map.of(quarry.toString(),
+            Attachments.setData(player, WaypointRegistries.SIGHTINGS, new WaypointSightings(Map.of(quarry.toString(),
                     new WaypointSightings.Sighting(UUID.randomUUID(), helper.getLevel().dimension().location(), away))));
             ClientWaypoint remembered = Waypoints.visible(player).get(quarry.toString());
             helper.assertTrue(remembered != null && remembered.pos().distanceTo(away) < 1 && remembered.radius() >= 16,
                     "after a relog, the area where it was last seen, got " + remembered);
         } finally {
-            player.setData(WaypointRegistries.SIGHTINGS, WaypointSightings.EMPTY);
+            Attachments.setData(player, WaypointRegistries.SIGHTINGS, WaypointSightings.EMPTY);
             store.replace(previous);
             Waypoints.rebuild();
             List.of(near, far, untagged).forEach(LivingEntity::discard);
@@ -527,7 +530,7 @@ public final class WaypointGameTests {
         helper.assertTrue(parsed.target() instanceof WaypointTarget.Boss boss && boss.boss().equals(key("beast"))
                 && boss.range() == WaypointTarget.Nearest.DEFAULT_RANGE, "a boss target, range 64");
 
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setPos(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
         LivingEntity plain = helper.spawnWithNoFreeWill(EntityType.PIG, 2, 1, 1);
         LivingEntity beast = helper.spawnWithNoFreeWill(EntityType.PIG, 5, 1, 1);
@@ -583,7 +586,7 @@ public final class WaypointGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void structureWaypointsAreSearchedInTheBackground(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         // Other tests run alongside and list every gametest waypoint they see: these show only for this player.
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key("structure_seeker"), new StoryValue.Bool(true)));
         ResourceLocation stronghold = key("stronghold");
@@ -600,7 +603,7 @@ public final class WaypointGameTests {
         helper.assertFalse(Waypoints.visible(player).containsKey(stronghold.toString()), "nothing while the background search runs");
         boolean done = Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(
                 "{ \"type\": \"add_waypoint\", \"id\": \"gametest:lost\", \"name\": \"gametest.l\", \"structure\": \"gametest:no_such_structure\" }"))
-                .getOrThrow(GameTestAssertException::new), StoryContext.of(player), "gametest", OnFail.ABORT);
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)), StoryContext.of(player), "gametest", OnFail.ABORT);
         helper.assertFalse(done, "add_waypoint fails at once for an unknown structure");
         StructureLocator.Search search = new StructureLocator.Search(StructureRef.of("minecraft:stronghold").orElseThrow(), Level.OVERWORLD,
                 Waypoints.structureSearchOrigin(player, Level.OVERWORLD), 256);
@@ -630,7 +633,7 @@ public final class WaypointGameTests {
      */
     @GameTest(template = "empty")
     public static void structureWaypointMovesToANearerStructure(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key("village_seeker"), new StoryValue.Bool(true)));
         ResourceLocation village = key("nearest_village");
         DefinitionStore<WaypointDefinition> store = WaypointRegistries.WAYPOINTS.serverStore();
@@ -676,7 +679,7 @@ public final class WaypointGameTests {
      */
     @GameTest(template = "empty")
     public static void aWaypointInAnotherDimensionNamesItAndSearchesNothing(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key("nether_seeker"), new StoryValue.Bool(true)));
         ResourceLocation fortress = key("nether_fortress");
         ResourceLocation point = key("nether_point");
@@ -714,7 +717,7 @@ public final class WaypointGameTests {
      */
     @GameTest(template = "empty")
     public static void addWaypointPointsAtTheNearestMobAndAtAnNpc(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setPos(helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
         net.minecraft.world.entity.npc.Villager child = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.VILLAGER, 1, 2, 1);
         child.setAge(-24000);
@@ -726,7 +729,7 @@ public final class WaypointGameTests {
             helper.assertTrue(shown != null && shown.entity() == grown.getId(), "the nearest grown villager, not the child: " + shown);
             boolean done = Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(
                     "{ \"type\": \"add_waypoint\", \"id\": \"gametest:to_nobody\", \"name\": \"gametest.n\", \"npc\": \"gametest:no_such_npc\" }"))
-                    .getOrThrow(GameTestAssertException::new), StoryContext.of(player), "gametest", OnFail.ABORT);
+                    .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)), StoryContext.of(player), "gametest", OnFail.ABORT);
             helper.assertFalse(done, "an NPC that does not exist fails the action");
         } finally {
             Waypoints.remove(player.server, key("to_grown"), StoryScope.PLAYER, player.getUUID());
@@ -751,7 +754,7 @@ public final class WaypointGameTests {
     }
 
     private static WaypointDefinition parse(GameTestHelper helper, String json) {
-        return WaypointDefinition.CODEC.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new);
+        return WaypointDefinition.CODEC.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
     }
 
     @GameTest(template = "empty")
@@ -788,7 +791,7 @@ public final class WaypointGameTests {
     }
 
     private static void run(GameTestHelper helper, ServerPlayer player, String json) {
-        boolean done = Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new),
+        boolean done = Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)),
                 StoryContext.of(player), "gametest", OnFail.ABORT);
         helper.assertTrue(done, "action failed: " + json);
     }
@@ -796,7 +799,7 @@ public final class WaypointGameTests {
     private static <T> void with(GameTestHelper helper, DefinitionStore<T> store, Codec<T> codec, Map<ResourceLocation, String> definitions, Runnable body) {
         Map<ResourceLocation, T> previous = store.all();
         Map<ResourceLocation, T> installed = new LinkedHashMap<>(previous);
-        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new)));
+        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         store.replace(installed);
         try {
             body.run();
@@ -810,7 +813,7 @@ public final class WaypointGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static void ok(ThrowingRunnable action) {

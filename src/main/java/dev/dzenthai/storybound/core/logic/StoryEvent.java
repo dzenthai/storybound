@@ -6,6 +6,7 @@ import dev.dzenthai.storybound.core.logic.condition.LogicConditions;
 import dev.dzenthai.storybound.core.state.StoryScope;
 import java.util.List;
 import java.util.Optional;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * A "when X and conditions, then actions" rule ({@code data/<ns>/storybound/events/*.json}).
@@ -24,16 +25,16 @@ public record StoryEvent(Trigger<?> trigger, Condition conditions, List<Action> 
     public record Cooldown(int seconds, StoryScope scope) {
         public static final Codec<Cooldown> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.intRange(1, 100_000_000).fieldOf("seconds").forGetter(Cooldown::seconds),
-                StoryScope.CODEC.optionalFieldOf("scope", StoryScope.PLAYER).forGetter(Cooldown::scope)
+                Codecs.optionalFieldOf(StoryScope.CODEC, "scope", StoryScope.PLAYER).forGetter(Cooldown::scope)
         ).apply(instance, Cooldown::new));
     }
 
     public static final Codec<StoryEvent> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             LogicCodecs.TRIGGER.fieldOf("trigger").forGetter(StoryEvent::trigger),
-            LogicCodecs.CONDITION.optionalFieldOf("conditions", LogicConditions.ALWAYS).forGetter(StoryEvent::conditions),
+            Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions", LogicConditions.ALWAYS).forGetter(StoryEvent::conditions),
             LogicCodecs.ACTIONS.fieldOf("actions").forGetter(StoryEvent::actions),
-            OnFail.CODEC.optionalFieldOf("on_fail", OnFail.ABORT).forGetter(StoryEvent::onFail),
-            StoryScope.CODEC.optionalFieldOf("once").forGetter(StoryEvent::once),
-            Cooldown.CODEC.optionalFieldOf("cooldown").forGetter(StoryEvent::cooldown)
+            Codecs.optionalFieldOf(OnFail.CODEC, "on_fail", OnFail.ABORT).forGetter(StoryEvent::onFail),
+            Codecs.optionalFieldOf(StoryScope.CODEC, "once").forGetter(StoryEvent::once),
+            Codecs.optionalFieldOf(Cooldown.CODEC, "cooldown").forGetter(StoryEvent::cooldown)
     ).apply(instance, StoryEvent::new));
 }

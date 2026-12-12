@@ -38,7 +38,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.neoforged.fml.loading.FMLPaths;
+import net.minecraftforge.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -285,7 +285,7 @@ public final class MobFields {
             }
         }
         List<Field> fields = new ArrayList<>();
-        String namespace = BuiltInRegistries.ENTITY_TYPE.getKey(kinds.getFirst()).getNamespace();
+        String namespace = BuiltInRegistries.ENTITY_TYPE.getKey(kinds.get(0)).getNamespace();
         if (shared == null) {
             return fields;
         }
@@ -324,7 +324,7 @@ public final class MobFields {
         ClientLevel level = Minecraft.getInstance().level;
         List<ResourceLocation> ids = new ArrayList<>();
         for (Tag tag : met.values()) {
-            if (!(tag instanceof StringTag text) || !text.getAsString().contains(":") || !(ResourceLocation.tryParse(text.getAsString()) instanceof ResourceLocation id)) {
+            if (!(tag instanceof StringTag text) || !text.getAsString().contains(":") || !((Object) ResourceLocation.tryParse(text.getAsString()) instanceof ResourceLocation id)) {
                 return met;
             }
             ids.add(id);
@@ -366,7 +366,7 @@ public final class MobFields {
         if (flag && tag instanceof NumericTag number) {
             return DevUi.yesNo(number.getAsInt() != 0);
         }
-        if (tag instanceof StringTag text && text.getAsString().contains(":") && ResourceLocation.tryParse(text.getAsString()) instanceof ResourceLocation id) {
+        if (tag instanceof StringTag text && text.getAsString().contains(":") && (Object) ResourceLocation.tryParse(text.getAsString()) instanceof ResourceLocation id) {
             return DevUi.humanize(id.getPath());
         }
         return tag instanceof StringTag text ? text.getAsString() : tag.getAsString();

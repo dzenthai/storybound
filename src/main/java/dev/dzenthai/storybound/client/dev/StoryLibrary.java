@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * The story editor's library: a workspace beside the quest map (the top bar's middle switches between them, Ctrl+F
@@ -227,9 +228,9 @@ final class StoryLibrary {
             if (row.depth() == 0 || groups.isEmpty()) {
                 groups.add(new ArrayList<>());
             }
-            groups.getLast().add(row);
+            Lists.last(groups).add(row);
         }
-        groups.sort((a, b) -> a.getFirst().title().compareToIgnoreCase(b.getFirst().title()));
+        groups.sort((a, b) -> a.get(0).title().compareToIgnoreCase(b.get(0).title()));
         List<Row> out = new ArrayList<>();
         groups.forEach(out::addAll);
         return out;
@@ -417,7 +418,7 @@ final class StoryLibrary {
     private void newOnShelf(DevModeScreen screen, int x, int y) {
         List<MenuItem> items = view.templateMenu(screen, shelf == Shelf.ALL ? null : Set.copyOf(shelf.kinds()), false);
         if (items.size() == 1) {
-            items.getFirst().action().run();
+            items.get(0).action().run();
         } else {
             screen.openMenu(x, y, items);
         }

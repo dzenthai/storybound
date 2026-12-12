@@ -32,13 +32,12 @@ final class SbtDetail {
                 13, detail.font()::split);
         for (SbtLayout.Page page : pages) {
             for (SbtLayout.Line line : page.lines()) {
-                switch (line) {
-                    case SbtLayout.TextLine textLine -> detail.line(textLine.text(), color, textLine.height());
-                    case SbtLayout.ImageLine image -> {
-                        ResourceLocation texture = StoryImageFiles.resolveTexture(image.texture());
-                        detail.block(image.height() + 2, (graphics, x, y, width, mouseX, mouseY, partialTick) ->
-                                graphics.blit(texture, x, y, 0, 0, image.width(), image.height(), image.width(), image.height()));
-                    }
+                if (line instanceof SbtLayout.TextLine textLine) {
+                    detail.line(textLine.text(), color, textLine.height());
+                } else if (line instanceof SbtLayout.ImageLine image) {
+                    ResourceLocation texture = StoryImageFiles.resolveTexture(image.texture());
+                    detail.block(image.height() + 2, (graphics, x, y, width, mouseX, mouseY, partialTick) ->
+                            graphics.blit(texture, x, y, 0, 0, image.width(), image.height(), image.width(), image.height()));
                 }
             }
         }

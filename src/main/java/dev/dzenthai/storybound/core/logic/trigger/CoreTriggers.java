@@ -42,6 +42,8 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /** Triggers backed by core systems and vanilla events. Module triggers live with their modules. */
 public final class CoreTriggers {
@@ -49,7 +51,7 @@ public final class CoreTriggers {
      * Which entities a trigger is about: types ({@code "minecraft:zombie"}, a {@code #tag} or a list) or a selector,
      * {@code { "type": "minecraft:pillager", "tag": "raider" }}, as an NPC binding's; omitted means any.
      */
-    private static final MapCodec<Optional<EntitySelector>> ENTITY_FILTER = EntitySelector.TYPES_OR_SELECTOR.optionalFieldOf("entity");
+    private static final MapCodec<Optional<EntitySelector>> ENTITY_FILTER = Codecs.optionalFieldOf(EntitySelector.TYPES_OR_SELECTOR, "entity");
 
     private CoreTriggers() {}
 
@@ -61,7 +63,7 @@ public final class CoreTriggers {
     public record FlagChanged(ResourceLocation key, Optional<StoryValue> value) implements Trigger<StoryValueChangedEvent> {
         public static final MapCodec<FlagChanged> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("key").forGetter(FlagChanged::key),
-                StoryValues.LOOSE_CODEC.optionalFieldOf("value").forGetter(FlagChanged::value)
+                Codecs.optionalFieldOf(StoryValues.LOOSE_CODEC, "value").forGetter(FlagChanged::value)
         ).apply(instance, FlagChanged::new));
 
         @Override
@@ -112,8 +114,8 @@ public final class CoreTriggers {
     public record EntityKilled(Optional<EntitySelector> entity, boolean shared, boolean byAnyone) implements Trigger<Kill> {
         public static final MapCodec<EntityKilled> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ENTITY_FILTER.forGetter(EntityKilled::entity),
-                Codec.BOOL.optionalFieldOf("shared", false).forGetter(EntityKilled::shared),
-                Codec.BOOL.optionalFieldOf("by_anyone", false).forGetter(EntityKilled::byAnyone)
+                Codecs.optionalFieldOf(Codec.BOOL, "shared", false).forGetter(EntityKilled::shared),
+                Codecs.optionalFieldOf(Codec.BOOL, "by_anyone", false).forGetter(EntityKilled::byAnyone)
         ).apply(instance, EntityKilled::new));
 
         @Override
@@ -168,16 +170,16 @@ public final class CoreTriggers {
                            float time, double distance, Optional<StoryText> text, Optional<HolderSet<Item>> item) implements Trigger<Observation> {
         public static final float DEFAULT_TIME = 3;
         public static final double DEFAULT_DISTANCE = 16;
-        public static final MapCodec<Observed> CODEC = RecordCodecBuilder.<Observed>mapCodec(instance -> instance.group(
-                EntitySelector.CODEC.optionalFieldOf("entity").forGetter(Observed::entity),
-                RegistryCodecs.homogeneousList(Registries.BLOCK).optionalFieldOf("block").forGetter(Observed::block),
-                BlockPos.CODEC.optionalFieldOf("pos").forGetter(Observed::pos),
-                ResourceLocation.CODEC.optionalFieldOf("dimension").forGetter(Observed::dimension),
-                Codec.floatRange(0.25f, 600f).optionalFieldOf("time", DEFAULT_TIME).forGetter(Observed::time),
-                Codec.doubleRange(1, 64).optionalFieldOf("distance", DEFAULT_DISTANCE).forGetter(Observed::distance),
-                StoryText.CODEC.optionalFieldOf("text").forGetter(Observed::text),
-                RegistryCodecs.homogeneousList(Registries.ITEM).optionalFieldOf("item").forGetter(Observed::item)
-        ).apply(instance, Observed::new)).validate(observed -> {
+        public static final MapCodec<Observed> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Observed>mapCodec(instance -> instance.group(
+                Codecs.optionalFieldOf(EntitySelector.CODEC, "entity").forGetter(Observed::entity),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.BLOCK), "block").forGetter(Observed::block),
+                Codecs.optionalFieldOf(BlockPos.CODEC, "pos").forGetter(Observed::pos),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "dimension").forGetter(Observed::dimension),
+                Codecs.optionalFieldOf(Codec.floatRange(0.25f, 600f), "time", DEFAULT_TIME).forGetter(Observed::time),
+                Codecs.optionalFieldOf(Codec.doubleRange(1, 64), "distance", DEFAULT_DISTANCE).forGetter(Observed::distance),
+                Codecs.optionalFieldOf(StoryText.CODEC, "text").forGetter(Observed::text),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.ITEM), "item").forGetter(Observed::item)
+        ).apply(instance, Observed::new)), observed -> {
             int kinds = (observed.entity().isPresent() ? 1 : 0) + (observed.block().isPresent() || observed.pos().isPresent() ? 1 : 0)
                     + (observed.item().isPresent() ? 1 : 0);
             return kinds > 1 ? DataResult.error(() -> "observed takes 'entity', 'block' and/or 'pos', or 'item': one kind of target")
@@ -312,7 +314,7 @@ public final class CoreTriggers {
     public record AreaEntered(Area area, boolean fireOnLogin) implements Entered {
         public static final MapCodec<AreaEntered> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Area.CODEC.fieldOf("area").forGetter(AreaEntered::area),
-                Codec.BOOL.optionalFieldOf("fire_on_login", false).forGetter(AreaEntered::fireOnLogin)
+                Codecs.optionalFieldOf(Codec.BOOL, "fire_on_login", false).forGetter(AreaEntered::fireOnLogin)
         ).apply(instance, AreaEntered::new));
 
         @Override
@@ -333,7 +335,7 @@ public final class CoreTriggers {
     public record StructureEntered(StructureRef structure, boolean fireOnLogin) implements Entered {
         public static final MapCodec<StructureEntered> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 StructureRef.CODEC.fieldOf("structure").forGetter(StructureEntered::structure),
-                Codec.BOOL.optionalFieldOf("fire_on_login", false).forGetter(StructureEntered::fireOnLogin)
+                Codecs.optionalFieldOf(Codec.BOOL, "fire_on_login", false).forGetter(StructureEntered::fireOnLogin)
         ).apply(instance, StructureEntered::new));
 
         @Override
@@ -350,7 +352,7 @@ public final class CoreTriggers {
     public record BiomeEntered(HolderSet<Biome> biome, boolean fireOnLogin) implements Entered {
         public static final MapCodec<BiomeEntered> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 RegistryCodecs.homogeneousList(Registries.BIOME).fieldOf("biome").forGetter(BiomeEntered::biome),
-                Codec.BOOL.optionalFieldOf("fire_on_login", false).forGetter(BiomeEntered::fireOnLogin)
+                Codecs.optionalFieldOf(Codec.BOOL, "fire_on_login", false).forGetter(BiomeEntered::fireOnLogin)
         ).apply(instance, BiomeEntered::new));
 
         @Override
@@ -367,8 +369,8 @@ public final class CoreTriggers {
     public record PoiEntered(HolderSet<PoiType> poi, int radius, boolean fireOnLogin) implements Entered {
         public static final MapCodec<PoiEntered> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).fieldOf("poi").forGetter(PoiEntered::poi),
-                Codec.intRange(1, 128).optionalFieldOf("radius", 12).forGetter(PoiEntered::radius),
-                Codec.BOOL.optionalFieldOf("fire_on_login", false).forGetter(PoiEntered::fireOnLogin)
+                Codecs.optionalFieldOf(Codec.intRange(1, 128), "radius", 12).forGetter(PoiEntered::radius),
+                Codecs.optionalFieldOf(Codec.BOOL, "fire_on_login", false).forGetter(PoiEntered::fireOnLogin)
         ).apply(instance, PoiEntered::new));
 
         @Override
@@ -459,7 +461,7 @@ public final class CoreTriggers {
      * {@code first_time}, only on their first visit to this world. The payload says whether it is the first.
      */
     public record LoggedIn(boolean firstTime) implements Trigger<Boolean> {
-        public static final MapCodec<LoggedIn> CODEC = Codec.BOOL.optionalFieldOf("first_time", false).xmap(LoggedIn::new, LoggedIn::firstTime);
+        public static final MapCodec<LoggedIn> CODEC = Codecs.optionalFieldOf(Codec.BOOL, "first_time", false).xmap(LoggedIn::new, LoggedIn::firstTime);
 
         @Override
         public TriggerType<?, Boolean> type() {

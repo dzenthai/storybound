@@ -5,7 +5,7 @@ import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.client.dialogue.TalkHint;
 import dev.dzenthai.storybound.client.menu.MenuThemes;
 import dev.dzenthai.storybound.core.logic.trigger.ObservationTracker;
-import net.minecraft.client.DeltaTracker;
+import dev.dzenthai.storybound.platform.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

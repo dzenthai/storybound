@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.core.logic;
 
+import dev.dzenthai.storybound.platform.Codecs;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.datafixers.util.Either;
@@ -13,13 +14,13 @@ import java.util.function.Function;
 
 /** Codecs for the logic language. Lazy, because the type registries are filled after class loading. */
 public final class LogicCodecs {
-    private static final Codec<Condition> SINGLE_CONDITION = Codec.lazyInitialized(() ->
+    private static final Codec<Condition> SINGLE_CONDITION = Codecs.lazyInitialized(() ->
             LogicRegistries.typeCodec(LogicRegistries.CONDITION_TYPES, "condition")
-                    .<Condition>dispatch("type", Condition::type, ConditionType::codec));
+                    .<Condition>dispatch("type", Condition::type, type -> type.codec().codec()));
 
-    private static final Codec<Action> SINGLE_ACTION = Codec.lazyInitialized(() ->
+    private static final Codec<Action> SINGLE_ACTION = Codecs.lazyInitialized(() ->
             LogicRegistries.typeCodec(LogicRegistries.ACTION_TYPES, "action")
-                    .<Action>dispatch("type", Action::type, ActionType::codec));
+                    .<Action>dispatch("type", Action::type, type -> type.codec().codec()));
 
     /** One action object. */
     public static final Codec<Action> ACTION = SINGLE_ACTION;
@@ -31,11 +32,11 @@ public final class LogicCodecs {
     /** An action object or an array of actions, run in order. */
     public static final Codec<List<Action>> ACTIONS = Codec.either(SINGLE_ACTION, SINGLE_ACTION.listOf())
             .xmap(either -> either.map(List::of, Function.identity()),
-                    actions -> actions.size() == 1 ? Either.left(actions.getFirst()) : Either.right(actions));
+                    actions -> actions.size() == 1 ? Either.left(actions.get(0)) : Either.right(actions));
 
-    public static final Codec<Trigger<?>> TRIGGER = Codec.lazyInitialized(() ->
+    public static final Codec<Trigger<?>> TRIGGER = Codecs.lazyInitialized(() ->
             LogicRegistries.typeCodec(LogicRegistries.TRIGGER_TYPES, "trigger")
-                    .<Trigger<?>>dispatch("type", Trigger::type, TriggerType::codec));
+                    .<Trigger<?>>dispatch("type", Trigger::type, type -> type.codec().codec()));
 
     /**
      * Any JSON object, kept as written: the {@code args} of script conditions and actions. Read through any ops

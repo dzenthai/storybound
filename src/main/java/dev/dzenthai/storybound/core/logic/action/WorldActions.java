@@ -24,7 +24,8 @@ import java.util.Arrays;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.nbt.CompoundTag;
+import dev.dzenthai.storybound.platform.StackData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,7 +34,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.ItemHandlerHelper;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Effects on the player and the world. */
 public final class WorldActions {
@@ -48,11 +50,11 @@ public final class WorldActions {
     private WorldActions() {}
 
     /** {@code { "type": "give_item", "item": "minecraft:emerald", "count": 10 }}; drops what does not fit. */
-    public record GiveItem(Holder<Item> item, int count, DataComponentPatch components) implements Action {
+    public record GiveItem(Holder<Item> item, int count, CompoundTag components) implements Action {
         public static final MapCodec<GiveItem> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                ItemStack.ITEM_NON_AIR_CODEC.fieldOf("item").forGetter(GiveItem::item),
-                Codec.intRange(1, 64 * 36).optionalFieldOf("count", 1).forGetter(GiveItem::count),
-                DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(GiveItem::components)
+                StackData.ITEM_NON_AIR.fieldOf("item").forGetter(GiveItem::item),
+                Codecs.optionalFieldOf(Codec.intRange(1, 64 * 36), "count", 1).forGetter(GiveItem::count),
+                Codecs.optionalFieldOf(StackData.TAG, "components", new CompoundTag()).forGetter(GiveItem::components)
         ).apply(instance, GiveItem::new));
 
         @Override
@@ -62,7 +64,7 @@ public final class WorldActions {
 
         @Override
         public void run(StoryContext context) {
-            ItemStack template = new ItemStack(item, 1, components);
+            ItemStack template = StackData.stack(item, 1, components);
             int remaining = count;
             while (remaining > 0) {
                 int stackSize = Math.min(remaining, template.getMaxStackSize());
@@ -79,7 +81,7 @@ public final class WorldActions {
     public record TakeItem(ItemMatcher matcher, int count) implements Action {
         public static final MapCodec<TakeItem> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ItemMatcher.MAP_CODEC.forGetter(TakeItem::matcher),
-                Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("count", 1).forGetter(TakeItem::count)
+                Codecs.optionalFieldOf(Codec.intRange(1, Integer.MAX_VALUE), "count", 1).forGetter(TakeItem::count)
         ).apply(instance, TakeItem::new));
 
         @Override
@@ -120,9 +122,9 @@ public final class WorldActions {
     public record PlaySound(ResourceLocation sound, SoundSource source, float volume, float pitch) implements Action {
         public static final MapCodec<PlaySound> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("sound").forGetter(PlaySound::sound),
-                SOUND_SOURCE_CODEC.optionalFieldOf("source", SoundSource.MASTER).forGetter(PlaySound::source),
-                Codec.floatRange(0, 10).optionalFieldOf("volume", 1f).forGetter(PlaySound::volume),
-                Codec.floatRange(0.5f, 2f).optionalFieldOf("pitch", 1f).forGetter(PlaySound::pitch)
+                Codecs.optionalFieldOf(SOUND_SOURCE_CODEC, "source", SoundSource.MASTER).forGetter(PlaySound::source),
+                Codecs.optionalFieldOf(Codec.floatRange(0, 10), "volume", 1f).forGetter(PlaySound::volume),
+                Codecs.optionalFieldOf(Codec.floatRange(0.5f, 2f), "pitch", 1f).forGetter(PlaySound::pitch)
         ).apply(instance, PlaySound::new));
 
         @Override
@@ -164,7 +166,7 @@ public final class WorldActions {
     public record Script(ResourceLocation id, JsonObject args) implements Action {
         public static final MapCodec<Script> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("id").forGetter(Script::id),
-                LogicCodecs.JSON_OBJECT.optionalFieldOf("args", new JsonObject()).forGetter(Script::args)
+                Codecs.optionalFieldOf(LogicCodecs.JSON_OBJECT, "args", new JsonObject()).forGetter(Script::args)
         ).apply(instance, Script::new));
 
         @Override
@@ -187,7 +189,7 @@ public final class WorldActions {
     public record Notify(StoryText title, Optional<StoryText> text) implements Action {
         public static final MapCodec<Notify> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 StoryText.CODEC.fieldOf("title").forGetter(Notify::title),
-                StoryText.CODEC.optionalFieldOf("text").forGetter(Notify::text)
+                Codecs.optionalFieldOf(StoryText.CODEC, "text").forGetter(Notify::text)
         ).apply(instance, Notify::new));
 
         @Override
@@ -211,7 +213,7 @@ public final class WorldActions {
     public record ShowTip(StoryText text, Optional<String> keybind) implements Action {
         public static final MapCodec<ShowTip> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 StoryText.CODEC.fieldOf("text").forGetter(ShowTip::text),
-                Codec.STRING.optionalFieldOf("keybind").forGetter(ShowTip::keybind)
+                Codecs.optionalFieldOf(Codec.STRING, "keybind").forGetter(ShowTip::keybind)
         ).apply(instance, ShowTip::new));
 
         @Override

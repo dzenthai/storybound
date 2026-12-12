@@ -7,7 +7,7 @@ import dev.dzenthai.storybound.compat.shouldersurfing.ShoulderSurfingCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 /**
  * Other camera mods, paused while the dialogue camera frames a shot and restored afterwards. Compat classes are

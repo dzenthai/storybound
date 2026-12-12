@@ -12,8 +12,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The party tab's actions and what it shows: the same rules as the commands, reached through {@link PartyManager#act},
@@ -29,8 +29,8 @@ public final class PartyTabGameTests {
     /** "Invite" from one in no party makes a party for them first; the invite shows on both sides. */
     @GameTest(template = "empty")
     public static void inviteFromNoPartyCreatesOneAndShowsOnBothSides(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer guest = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer guest = MockPlayers.inLevel(helper);
         ok(() -> PartyManager.act(leader, "invite", guest.getUUID()));
         helper.assertTrue(PartyData.get(leader.server).partyOf(leader.getUUID()).isPresent(), "the inviter now leads a party");
         PartySyncPayload leaderView = PartySync.snapshot(leader, null);
@@ -55,8 +55,8 @@ public final class PartyTabGameTests {
     /** Declining removes the invite: no accepting it afterwards, no declining twice; the inviter sees no "invited". */
     @GameTest(template = "empty")
     public static void declineRemovesTheInvite(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer guest = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer guest = MockPlayers.inLevel(helper);
         ok(() -> PartyManager.act(leader, "create", null));
         ok(() -> PartyManager.act(leader, "invite", guest.getUUID()));
         ok(() -> PartyManager.act(guest, "decline", null));
@@ -76,9 +76,9 @@ public final class PartyTabGameTests {
      */
     @GameTest(template = "empty")
     public static void leaderRemovesMembersAndOfflineShowsAsSuch(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
-        ServerPlayer member = helper.makeMockServerPlayerInLevel();
-        ServerPlayer other = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
+        ServerPlayer member = MockPlayers.inLevel(helper);
+        ServerPlayer other = MockPlayers.inLevel(helper);
         ok(() -> PartyManager.act(leader, "invite", member.getUUID()));
         ok(() -> PartyManager.act(member, "accept", null));
         helper.assertTrue(fails(helper, () -> PartyManager.act(member, "kick", leader.getUUID()), "a member kicking").isPresent(), "a member may not remove");
@@ -103,7 +103,7 @@ public final class PartyTabGameTests {
      */
     @GameTest(template = "empty")
     public static void createdPartyTakesTheTypedNameMadeSafe(GameTestHelper helper) {
-        ServerPlayer leader = helper.makeMockServerPlayerInLevel();
+        ServerPlayer leader = MockPlayers.inLevel(helper);
         ok(() -> PartyManager.act(leader, "create", null, "  §cWolves of the North and the Far Hills  "));
         String name = PartySync.snapshot(leader, null).party().map(PartySyncPayload.Info::name).orElse("?");
         helper.assertTrue(!name.contains("§"), "no formatting code in " + name);

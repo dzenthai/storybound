@@ -21,7 +21,7 @@ class SbtParserTest {
 
     @Test
     void boldAndItalicToggle() {
-        List<SbtBlock.Span> spans = spans(parse("a **b** *c* d").getFirst());
+        List<SbtBlock.Span> spans = spans(parse("a **b** *c* d").get(0));
 
         assertEquals(List.of("a ", "b", " ", "c", " d"), spans.stream().map(SbtBlock.Span::text).toList());
         assertTrue(spans.get(1).style().isBold());
@@ -31,10 +31,10 @@ class SbtParserTest {
 
     @Test
     void colorAndFontNestAndClose() {
-        List<SbtBlock.Span> spans = spans(parse("{color:#7a1f1f}red {font:mypack:runes}runes{/} red{/} plain").getFirst());
+        List<SbtBlock.Span> spans = spans(parse("{color:#7a1f1f}red {font:mypack:runes}runes{/} red{/} plain").get(0));
 
         assertEquals(TextColor.fromRgb(0x7a1f1f), spans.get(0).style().getColor());
-        assertEquals(ResourceLocation.parse("mypack:runes"), spans.get(1).style().getFont());
+        assertEquals(new ResourceLocation("mypack:runes"), spans.get(1).style().getFont());
         assertEquals(TextColor.fromRgb(0x7a1f1f), spans.get(1).style().getColor());
         assertEquals(" red", spans.get(2).text());
         assertNull(spans.get(3).style().getColor());
@@ -44,28 +44,28 @@ class SbtParserTest {
     void stylesCarryOverLines() {
         List<SbtBlock> blocks = parse("**one\ntwo**\nthree");
 
-        assertTrue(spans(blocks.get(1)).getFirst().style().isBold());
-        assertTrue(!spans(blocks.get(2)).getFirst().style().isBold());
+        assertTrue(spans(blocks.get(1)).get(0).style().isBold());
+        assertTrue(!spans(blocks.get(2)).get(0).style().isBold());
     }
 
     @Test
     void keysImagesAndPageBreaks() {
         List<SbtBlock> blocks = parse("Hello {key:mypack.name}!\r\n---page---\n{img:mypack:textures/doc/seal.png 40x20}\n{img:mypack:textures/doc/map.png}\n\nend\n");
 
-        assertEquals("Hello <mypack.name>!", spans(blocks.get(0)).getFirst().text());
+        assertEquals("Hello <mypack.name>!", spans(blocks.get(0)).get(0).text());
         assertInstanceOf(SbtBlock.PageBreak.class, blocks.get(1));
-        assertEquals(new SbtBlock.Image(ResourceLocation.parse("mypack:textures/doc/seal.png"), 40, 20), blocks.get(2));
-        assertEquals(new SbtBlock.Image(ResourceLocation.parse("mypack:textures/doc/map.png"), 32, 32), blocks.get(3));
+        assertEquals(new SbtBlock.Image(new ResourceLocation("mypack:textures/doc/seal.png"), 40, 20), blocks.get(2));
+        assertEquals(new SbtBlock.Image(new ResourceLocation("mypack:textures/doc/map.png"), 32, 32), blocks.get(3));
         assertTrue(spans(blocks.get(4)).isEmpty(), "blank line kept");
-        assertEquals("end", spans(blocks.get(5)).getFirst().text());
+        assertEquals("end", spans(blocks.get(5)).get(0).text());
         assertEquals(6, blocks.size(), "trailing newline adds no line");
     }
 
     @Test
     void escapesAndBrokenTagsStayText() {
-        assertEquals("*not italic* {not:tag} {unclosed \\", String.join("", spans(parse("\\*not italic\\* {not:tag} {unclosed \\\\").getFirst())
+        assertEquals("*not italic* {not:tag} {unclosed \\", String.join("", spans(parse("\\*not italic\\* {not:tag} {unclosed \\\\").get(0))
                 .stream().map(SbtBlock.Span::text).toList()));
-        assertEquals("{color:nonsense}x", spans(parse("{color:nonsense}x").getFirst()).getFirst().text());
-        assertEquals("inline {img:a:b.png} stays", spans(parse("inline {img:a:b.png} stays").getFirst()).getFirst().text());
+        assertEquals("{color:nonsense}x", spans(parse("{color:nonsense}x").get(0)).get(0).text());
+        assertEquals("inline {img:a:b.png} stays", spans(parse("inline {img:a:b.png} stays").get(0)).get(0).text());
     }
 }

@@ -1,6 +1,7 @@
 package dev.dzenthai.storybound.module.dialogue;
 
 import java.util.Optional;
+import net.minecraft.util.Mth;
 
 /**
  * The pause before an NPC answers a chosen option, shown as animated dots. Clients compute it from the
@@ -18,7 +19,7 @@ public final class ThinkTime {
 
     /** About 1 s plus 60 ms per character, between 1.5 and 4 seconds. */
     public static int forText(int characters) {
-        return Math.clamp(1000L + 60L * characters, MIN_MILLIS, MAX_MILLIS);
+        return (int) Math.max(MIN_MILLIS, Math.min(MAX_MILLIS, 1000L + 60L * characters));
     }
 
     /** {@link #NONE}, {@link #AUTO} or a fixed pause in milliseconds, from an option's {@code think} field. */

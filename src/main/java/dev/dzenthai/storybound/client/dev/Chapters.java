@@ -22,7 +22,7 @@ final class Chapters {
     private static ResourceLocation hiddenId(String path) {
         return ClientDevStore.byType(ClientDevStore.TYPE_CHAPTER).keySet().stream()
                 .filter(id -> id.getPath().equals(path)).findFirst().orElseGet(() ->
-                        ResourceLocation.fromNamespaceAndPath(ClientDevStore.namespace(), path));
+                        new ResourceLocation(ClientDevStore.namespace(), path));
     }
 
     private Chapters() {}

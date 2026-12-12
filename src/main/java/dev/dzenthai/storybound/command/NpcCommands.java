@@ -18,6 +18,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import dev.dzenthai.storybound.platform.Attachments;
 
 /**
  * {@code /storybound debug npc <entity>}: the bindings it matches, closest first, and which of them each setting comes
@@ -67,10 +68,10 @@ final class NpcCommands {
 
     private static int unbind(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         Entity entity = EntityArgument.getEntity(context, "entity");
-        if (!entity.hasData(DialogueRegistries.NPC_BINDING)) {
+        if (!Attachments.hasData(entity, DialogueRegistries.NPC_BINDING)) {
             throw new SimpleCommandExceptionType(Component.translatable("commands.storybound.npc.not_bound", entity.getDisplayName())).create();
         }
-        entity.removeData(DialogueRegistries.NPC_BINDING);
+        Attachments.removeData(entity, DialogueRegistries.NPC_BINDING);
         context.getSource().sendSuccess(() -> Component.translatable("commands.storybound.npc.unbound", entity.getDisplayName()), true);
         return 1;
     }

@@ -15,8 +15,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.players.ServerOpListEntry;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @SuppressWarnings("removal")
 @GameTestHolder(Storybound.MOD_ID)
@@ -28,15 +28,15 @@ public final class StoryProjectsGameTests {
 
     @GameTest(template = "empty")
     public static void authorsSwitchIndependentlyAndDisabledStoriesStayEditable(GameTestHelper helper) throws Exception {
-        var author = helper.makeMockServerPlayerInLevel();
-        var other = helper.makeMockServerPlayerInLevel();
-        var guest = helper.makeMockServerPlayerInLevel();
+        var author = MockPlayers.inLevel(helper);
+        var other = MockPlayers.inLevel(helper);
+        var guest = MockPlayers.inLevel(helper);
         var players = helper.getLevel().getServer().getPlayerList();
         players.getOps().add(new ServerOpListEntry(author.getGameProfile(), 4, false));
         players.getOps().add(new ServerOpListEntry(other.getGameProfile(), 4, false));
         Path root = StoryProjects.resolve(ConfigStorySource.root(), "project_edit_test");
-        var id = ResourceLocation.parse("project_edit_test:first");
-        var renamed = ResourceLocation.parse("project_edit_test:renamed");
+        var id = new ResourceLocation("project_edit_test:first");
+        var renamed = new ResourceLocation("project_edit_test:renamed");
         try {
             DevProjects.action(guest, "create", "project_edit_test", "Forbidden", false);
             helper.assertFalse(Files.exists(root), "guests cannot create stories");
@@ -71,11 +71,11 @@ public final class StoryProjectsGameTests {
 
     @GameTest(template = "empty", batch = "story_projects_runtime", timeoutTicks = 600)
     public static void togglingReloadsTheRuntimeWithoutChangingSelection(GameTestHelper helper) throws Exception {
-        var author = helper.makeMockServerPlayerInLevel();
+        var author = MockPlayers.inLevel(helper);
         var players = helper.getLevel().getServer().getPlayerList();
         players.getOps().add(new ServerOpListEntry(author.getGameProfile(), 4, false));
         Path root = StoryProjects.resolve(ConfigStorySource.root(), "project_runtime_test");
-        var id = ResourceLocation.parse("project_runtime_test:first");
+        var id = new ResourceLocation("project_runtime_test:first");
         DevProjects.action(author, "create", "project_runtime_test", "Runtime story", false);
         DevModeServer.saveDefinition(author, QuestRegistries.QUESTS.id(), id, QUEST, Optional.empty(), "en_us", Map.of());
         DevProjects.action(author, "update", "project_runtime_test", "Runtime story", true);

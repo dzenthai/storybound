@@ -63,7 +63,7 @@ public final class StoryRenames {
             text = text.substring(colon + 1);
         }
         return NAME.matcher(text).matches() && !text.equals(".") && !text.equals("..")
-                ? Optional.of(ResourceLocation.fromNamespaceAndPath(current.getNamespace(), text)) : Optional.empty();
+                ? Optional.of(new ResourceLocation(current.getNamespace(), text)) : Optional.empty();
     }
 
     /**
@@ -105,7 +105,7 @@ public final class StoryRenames {
     }
 
     public static ResourceLocation relationshipScale(ResourceLocation npc) {
-        return ResourceLocation.fromNamespaceAndPath(npc.getNamespace(), RELATIONSHIP_PREFIX + npc.getPath());
+        return new ResourceLocation(npc.getNamespace(), RELATIONSHIP_PREFIX + npc.getPath());
     }
 
     /** The renames one rename brings: an NPC's relationship scale goes with it. */

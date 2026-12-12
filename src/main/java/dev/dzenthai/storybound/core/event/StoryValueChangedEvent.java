@@ -7,11 +7,12 @@ import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.Event;
+import net.minecraftforge.eventbus.api.Event;
 import org.jetbrains.annotations.Nullable;
+import net.minecraftforge.common.MinecraftForge;
 
 /**
- * A story flag or variable changed. Posted on {@code NeoForge.EVENT_BUS}
+ * A story flag or variable changed. Posted on {@code MinecraftForge.EVENT_BUS}
  * on the server thread; the {@code flag_changed} trigger and KubeJS events build on it.
  */
 public final class StoryValueChangedEvent extends Event {

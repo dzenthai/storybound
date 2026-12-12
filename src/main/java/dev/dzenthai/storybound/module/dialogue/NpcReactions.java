@@ -26,9 +26,9 @@ import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -78,7 +78,7 @@ public final class NpcReactions {
     private NpcReactions() {}
 
     /** Before the damage: a player's hit is counted and reacted to; an invulnerable NPC then takes none. */
-    static void onIncomingDamage(LivingIncomingDamageEvent event) {
+    static void onIncomingDamage(LivingAttackEvent event) {
         LivingEntity npc = event.getEntity();
         if (!(npc.level() instanceof ServerLevel level) || !Dialogues.isEnabled() || !NpcBindings.mayReactToDamage(npc)) {
             return;
@@ -100,7 +100,7 @@ public final class NpcReactions {
 
     /** An NPC that holds a grudge it does not fight over is refused the player as a target (its kind's anger, a golem's). */
     static void onChangeTarget(LivingChangeTargetEvent event) {
-        if (event.getNewAboutToBeSetTarget() instanceof ServerPlayer player && event.getEntity().level() instanceof ServerLevel level) {
+        if (event.getNewTarget() instanceof ServerPlayer player && event.getEntity().level() instanceof ServerLevel level) {
             Grudge grudge = grudge(event.getEntity(), player);
             if (grudge != null && grudge.active(level.getServer().getTickCount()) && !grudge.fighting) {
                 event.setCanceled(true);

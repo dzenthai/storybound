@@ -3,6 +3,7 @@ package dev.dzenthai.storybound.core.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Map;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Where the dev mode draws a dialogue's nodes, in {@code config/storybound/dialogue_layouts/} under the dialogue's
@@ -11,7 +12,7 @@ import java.util.Map;
  */
 public record DialogueLayout(Map<String, Position> nodes) {
     public static final Codec<DialogueLayout> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.unboundedMap(Codec.STRING, Position.CODEC).optionalFieldOf("nodes", Map.of()).forGetter(DialogueLayout::nodes)
+            Codecs.optionalFieldOf(Codec.unboundedMap(Codec.STRING, Position.CODEC), "nodes", Map.of()).forGetter(DialogueLayout::nodes)
     ).apply(instance, DialogueLayout::new));
 
     public record Position(int x, int y) {

@@ -42,9 +42,9 @@ class ConfigTextsTest {
         assertEquals("en_us", texts.sourceLanguage());
         assertEquals("The Letter", texts.translations().get("en_us").get("mypack.title"));
         assertEquals(translatedTitle, texts.translations().get("ru_ru").get("mypack.title"));
-        assertEquals("**Hello**", texts.documents().get("en_us").get(ResourceLocation.fromNamespaceAndPath("mypack", "letter")));
-        assertEquals("plain", texts.documents().get("en_us").get(ResourceLocation.fromNamespaceAndPath("storybound", "note")), "a file right in the language folder");
-        assertEquals(translatedBody, texts.documents().get("ru_ru").get(ResourceLocation.fromNamespaceAndPath("mypack", "letter")));
+        assertEquals("**Hello**", texts.documents().get("en_us").get(new ResourceLocation("mypack", "letter")));
+        assertEquals("plain", texts.documents().get("en_us").get(new ResourceLocation("storybound", "note")), "a file right in the language folder");
+        assertEquals(translatedBody, texts.documents().get("ru_ru").get(new ResourceLocation("mypack", "letter")));
         assertEquals(3, issues.size(), "a value that is not text, a broken lang file, a bad file name: " + issues);
     }
 
@@ -59,7 +59,7 @@ class ConfigTextsTest {
         ConfigTexts.Texts decoded = ConfigTexts.Texts.STREAM_CODEC.decode(buf);
 
         assertEquals(texts, decoded);
-        assertTrue(decoded.documents().get("en_us").get(ResourceLocation.fromNamespaceAndPath("mypack", "long")).length() == 100_000,
+        assertTrue(decoded.documents().get("en_us").get(new ResourceLocation("mypack", "long")).length() == 100_000,
                 "long texts are not cut at the usual string limit");
     }
 

@@ -18,6 +18,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /**
  * What a line's camera looks at instead of the speakers ({@code look_at}), found as the line shows: the nearest living
@@ -52,14 +54,14 @@ public record LookAt(Optional<EntitySelector> entity, Optional<ResourceLocation>
         }
     }
 
-    public static final Codec<LookAt> CODEC = RecordCodecBuilder.<LookAt>mapCodec(instance -> instance.group(
-            EntitySelector.CODEC.optionalFieldOf("entity").forGetter(LookAt::entity),
-            ResourceLocation.CODEC.optionalFieldOf("waypoint").forGetter(LookAt::waypoint),
-            Vec3.CODEC.optionalFieldOf("offset").forGetter(LookAt::offset),
-            From.CODEC.optionalFieldOf("from", From.SPEAKER).forGetter(LookAt::from),
-            RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).optionalFieldOf("poi").forGetter(LookAt::poi),
-            Codec.intRange(1, PoiLookup.MAX_RANGE).optionalFieldOf("radius", DEFAULT_POI_RADIUS).forGetter(LookAt::radius)
-    ).apply(instance, LookAt::new)).validate(look -> (look.entity.isPresent() ? 1 : 0) + (look.waypoint.isPresent() ? 1 : 0)
+    public static final Codec<LookAt> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<LookAt>mapCodec(instance -> instance.group(
+            Codecs.optionalFieldOf(EntitySelector.CODEC, "entity").forGetter(LookAt::entity),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "waypoint").forGetter(LookAt::waypoint),
+            Codecs.optionalFieldOf(Vec3.CODEC, "offset").forGetter(LookAt::offset),
+            Codecs.optionalFieldOf(From.CODEC, "from", From.SPEAKER).forGetter(LookAt::from),
+            Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE), "poi").forGetter(LookAt::poi),
+            Codecs.optionalFieldOf(Codec.intRange(1, PoiLookup.MAX_RANGE), "radius", DEFAULT_POI_RADIUS).forGetter(LookAt::radius)
+    ).apply(instance, LookAt::new)), look -> (look.entity.isPresent() ? 1 : 0) + (look.waypoint.isPresent() ? 1 : 0)
             + (look.offset.isPresent() ? 1 : 0) + (look.poi.isPresent() ? 1 : 0) == 1
             ? DataResult.success(look)
             : DataResult.error(() -> "look_at needs exactly one of 'entity', 'waypoint', 'poi' or 'offset'")).codec();

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * A player's personal archive, stored on the player: which documents they have read, which of them
@@ -18,10 +19,10 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class JournalData {
     public static final Codec<JournalData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.listOf().optionalFieldOf("read", List.of()).forGetter(data -> List.copyOf(data.read)),
-            ResourceLocation.CODEC.listOf().optionalFieldOf("documents", List.of()).forGetter(data -> List.copyOf(data.documents)),
-            JournalNote.CODEC.listOf().optionalFieldOf("notes", List.of()).forGetter(data -> List.copyOf(data.notes.values())),
-            JournalBook.CODEC.listOf().optionalFieldOf("books", List.of()).forGetter(data -> List.copyOf(data.books.values()))
+            Codecs.optionalFieldOf(ResourceLocation.CODEC.listOf(), "read", List.of()).forGetter(data -> List.copyOf(data.read)),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC.listOf(), "documents", List.of()).forGetter(data -> List.copyOf(data.documents)),
+            Codecs.optionalFieldOf(JournalNote.CODEC.listOf(), "notes", List.of()).forGetter(data -> List.copyOf(data.notes.values())),
+            Codecs.optionalFieldOf(JournalBook.CODEC.listOf(), "books", List.of()).forGetter(data -> List.copyOf(data.books.values()))
     ).apply(instance, JournalData::new));
 
     /** How many signed books the Journal keeps; reading another drops the one read longest ago. */

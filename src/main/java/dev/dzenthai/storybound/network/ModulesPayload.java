@@ -6,10 +6,10 @@ import dev.dzenthai.storybound.config.StoryboundConfig;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /** The server's enabled modules; the client hides tabs and HUD parts of disabled ones. */
 public record ModulesPayload(List<String> enabled) implements CustomPacketPayload {

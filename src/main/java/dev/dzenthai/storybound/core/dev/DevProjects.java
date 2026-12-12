@@ -27,6 +27,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Which story each operator edits, and the stories' actions: every editor request comes wrapped with the story it was
@@ -179,7 +180,7 @@ public final class DevProjects {
             ConfigStorySource.scan(project.root(), type, files, issues);
             files.forEach((id, json) -> {
                 StoryProjects.checkWritable(project.root(), type, id);
-                type.codec().parse(ops, json).getOrThrow(IllegalArgumentException::new);
+                type.codec().parse(ops, json).getOrThrow(false, Codecs.throwing(IllegalArgumentException::new));
             });
         }
         ConfigTexts.load(project.root(), issues);

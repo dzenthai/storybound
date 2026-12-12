@@ -5,11 +5,11 @@ import dev.dzenthai.storybound.client.tip.Tips;
 import dev.dzenthai.storybound.core.logic.action.TipStage;
 import dev.dzenthai.storybound.core.text.ResolvedText;
 import java.util.Optional;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * A tip card for the player ({@code show_tip}): its words, the name of the key it is about if any, and the quest or
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public record TipPayload(ResolvedText text, Optional<String> key, Optional<TipStage> stage) implements CustomPacketPayload {
     public static final Type<TipPayload> TYPE = new Type<>(Storybound.id("tip"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, TipPayload> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, TipPayload> STREAM_CODEC = StreamCodec.composite(
             ResolvedText.STREAM_CODEC, TipPayload::text,
             ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), TipPayload::key,
             ByteBufCodecs.optional(TipStage.STREAM_CODEC), TipPayload::stage,

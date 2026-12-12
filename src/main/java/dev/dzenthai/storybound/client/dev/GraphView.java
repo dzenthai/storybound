@@ -388,7 +388,7 @@ abstract class GraphView {
         graphics.pose().translate(homeArrowX, homeArrowY, 150);
         graphics.pose().mulPose(com.mojang.math.Axis.ZP.rotation(angle));
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        graphics.blitSprite(dev.dzenthai.storybound.Storybound.id("waypoint/arrow"), -8, -8, 16, 16);
+        dev.dzenthai.storybound.platform.GuiSprites.blit(graphics, dev.dzenthai.storybound.Storybound.id("waypoint/arrow"), -8, -8, 16, 16);
         graphics.pose().popPose();
         graphics.setColor(1f, 1f, 1f, 1f);
     }

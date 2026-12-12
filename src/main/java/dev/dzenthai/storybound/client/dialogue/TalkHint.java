@@ -8,7 +8,7 @@ import dev.dzenthai.storybound.client.menu.MenuThemes;
 import dev.dzenthai.storybound.module.dialogue.DialogueDefinition.Presentation;
 import dev.dzenthai.storybound.network.TalkQueryPayload;
 import net.minecraft.Util;
-import net.minecraft.client.DeltaTracker;
+import dev.dzenthai.storybound.platform.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.EntityHitResult;
-import net.neoforged.neoforge.network.PacketDistributor;
+import dev.dzenthai.storybound.platform.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**

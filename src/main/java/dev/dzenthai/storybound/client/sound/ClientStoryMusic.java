@@ -12,7 +12,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.neoforged.neoforge.client.event.SelectMusicEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -129,8 +128,11 @@ public final class ClientStoryMusic {
         duck = 1.0f;
     }
 
-    /** Every tick, as vanilla picks its music: keeps the track playing, and vanilla quiet while it should be. */
-    public static void onSelectMusic(SelectMusicEvent event) {
+    /**
+     * Every tick, as vanilla picks its music (MusicManagerMixin): keeps the track playing; true while vanilla should
+     * keep quiet, its own music stopped.
+     */
+    public static boolean silences(Music vanilla) {
         ticks++;
         boolean previewing = dev.dzenthai.storybound.client.dev.DevSoundPreview.isActive()
                 || dev.dzenthai.storybound.client.dev.ScenePreview.isPlayingAudio();
@@ -151,7 +153,7 @@ public final class ClientStoryMusic {
                 current = null;
             }
             // The screen's music plays, ours fading under it.
-            return;
+            return false;
         }
         if (waiting != null) {
             ResourceLocation back = waiting;
@@ -166,12 +168,7 @@ public final class ClientStoryMusic {
             }
         }
         if (current != null || !fading.isEmpty() || previewing) {
-            event.setMusic(null);
-            return;
-        }
-        Music vanilla = event.getOriginalMusic();
-        if (vanilla == null) {
-            return;
+            return true;
         }
         // Music that replaces at once and never waits (the dragon's, the credits'): no pause before it.
         boolean urgent = vanilla.replaceCurrentMusic() && vanilla.getMaxDelay() == 0;
@@ -180,11 +177,11 @@ public final class ClientStoryMusic {
         }
         if (restUntil > 0) {
             if (ticks < restUntil && !urgent) {
-                event.setMusic(null);
-            } else {
-                restUntil = 0;
+                return true;
             }
+            restUntil = 0;
         }
+        return false;
     }
 
     /** A screen showing music of its own: the credits, the title screen. */

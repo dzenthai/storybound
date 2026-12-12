@@ -33,7 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+import dev.dzenthai.storybound.platform.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -470,7 +470,7 @@ public class QuestsView extends ListDetailView<QuestsView.Entry> {
         Component label = DifficultyScale.forQuest(quest).render(difficulty);
         int rank = DifficultyScale.forQuest(quest).stars(difficulty);
         int ink = rank <= 1 ? UiPalette.GREEN_DARK : rank == 2 ? UiPalette.OCHRE_DARK : UiPalette.RED_SHADOW;
-        return Component.literal(label.getString()).withColor(ink);
+        return Component.literal(label.getString()).withStyle(style -> style.withColor(ink));
     }
 
     public record Entry(ResourceLocation id, QuestDefinition definition, QuestProgress progress) {

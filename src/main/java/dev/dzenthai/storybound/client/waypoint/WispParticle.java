@@ -6,7 +6,7 @@ import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraft.core.particles.ColorParticleOption;
+import dev.dzenthai.storybound.platform.ColorParticleOption;
 import net.minecraft.util.Mth;
 
 /**

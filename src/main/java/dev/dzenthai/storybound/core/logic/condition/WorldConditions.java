@@ -36,6 +36,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /** Checks against the player's inventory, position and party. */
 public final class WorldConditions {
@@ -99,8 +101,8 @@ public final class WorldConditions {
     public record HasItem(ItemMatcher matcher, int count, boolean worn) implements Condition {
         public static final MapCodec<HasItem> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ItemMatcher.MAP_CODEC.forGetter(HasItem::matcher),
-                Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("count", 1).forGetter(HasItem::count),
-                Codec.BOOL.optionalFieldOf("worn", false).forGetter(HasItem::worn)
+                Codecs.optionalFieldOf(Codec.intRange(1, Integer.MAX_VALUE), "count", 1).forGetter(HasItem::count),
+                Codecs.optionalFieldOf(Codec.BOOL, "worn", false).forGetter(HasItem::worn)
         ).apply(instance, HasItem::new));
 
         private int found(StoryContext context) {
@@ -139,13 +141,13 @@ public final class WorldConditions {
         }
 
         public static final MapCodec<Location> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension").forGetter(Location::dimension),
-                RegistryCodecs.homogeneousList(Registries.BIOME).optionalFieldOf("biome").forGetter(Location::biome),
-                Area.CODEC.optionalFieldOf("area").forGetter(Location::area),
-                StructureRef.CODEC.optionalFieldOf("structure").forGetter(Location::structure),
-                Codec.BOOL.optionalFieldOf("outdoors").forGetter(Location::outdoors),
-                RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).optionalFieldOf("poi").forGetter(Location::poi),
-                Codec.intRange(1, PoiLookup.MAX_RANGE).optionalFieldOf("poi_radius", DEFAULT_POI_RADIUS).forGetter(Location::poiRadius)
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension").forGetter(Location::dimension),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.BIOME), "biome").forGetter(Location::biome),
+                Codecs.optionalFieldOf(Area.CODEC, "area").forGetter(Location::area),
+                Codecs.optionalFieldOf(StructureRef.CODEC, "structure").forGetter(Location::structure),
+                Codecs.optionalFieldOf(Codec.BOOL, "outdoors").forGetter(Location::outdoors),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE), "poi").forGetter(Location::poi),
+                Codecs.optionalFieldOf(Codec.intRange(1, PoiLookup.MAX_RANGE), "poi_radius", DEFAULT_POI_RADIUS).forGetter(Location::poiRadius)
         ).apply(instance, Location::new));
 
         /**
@@ -195,7 +197,7 @@ public final class WorldConditions {
 
     /** True when the player is in a real party (not the implicit solo one) of at least {@code min_size} members. */
     public record InParty(int minSize) implements Condition {
-        public static final MapCodec<InParty> CODEC = Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("min_size", 1)
+        public static final MapCodec<InParty> CODEC = Codecs.optionalFieldOf(Codec.intRange(1, Integer.MAX_VALUE), "min_size", 1)
                 .xmap(InParty::new, InParty::minSize);
 
         @Override
@@ -212,11 +214,11 @@ public final class WorldConditions {
     }
 
     public record Time(Optional<Period> period, Optional<Integer> min, Optional<Integer> max) implements Condition {
-        public static final MapCodec<Time> CODEC = RecordCodecBuilder.<Time>mapCodec(instance -> instance.group(
-                Period.CODEC.optionalFieldOf("period").forGetter(Time::period),
-                Codec.intRange(0, 24000).optionalFieldOf("min").forGetter(Time::min),
-                Codec.intRange(0, 24000).optionalFieldOf("max").forGetter(Time::max)
-        ).apply(instance, Time::new)).validate(time -> time.period().isEmpty() && time.min().isEmpty() && time.max().isEmpty()
+        public static final MapCodec<Time> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Time>mapCodec(instance -> instance.group(
+                Codecs.optionalFieldOf(Period.CODEC, "period").forGetter(Time::period),
+                Codecs.optionalFieldOf(Codec.intRange(0, 24000), "min").forGetter(Time::min),
+                Codecs.optionalFieldOf(Codec.intRange(0, 24000), "max").forGetter(Time::max)
+        ).apply(instance, Time::new)), time -> time.period().isEmpty() && time.min().isEmpty() && time.max().isEmpty()
                 ? DataResult.error(() -> "Time condition requires 'period', 'min', or 'max'")
                 : DataResult.success(time));
 
@@ -336,13 +338,13 @@ public final class WorldConditions {
      */
     public record Entities(EntitySelector entity, double radius, Optional<Integer> min, Optional<Integer> max, SceneActions.Place place)
             implements Condition {
-        public static final MapCodec<Entities> CODEC = RecordCodecBuilder.<Entities>mapCodec(instance -> instance.group(
+        public static final MapCodec<Entities> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Entities>mapCodec(instance -> instance.group(
                 EntitySelector.TYPES_OR_SELECTOR.fieldOf("entity").forGetter(Entities::entity),
-                Codec.doubleRange(1, 128).optionalFieldOf("radius", 32.0).forGetter(Entities::radius),
-                Codec.intRange(0, 10_000).optionalFieldOf("min").forGetter(Entities::min),
-                Codec.intRange(0, 10_000).optionalFieldOf("max").forGetter(Entities::max),
+                Codecs.optionalFieldOf(Codec.doubleRange(1, 128), "radius", 32.0).forGetter(Entities::radius),
+                Codecs.optionalFieldOf(Codec.intRange(0, 10_000), "min").forGetter(Entities::min),
+                Codecs.optionalFieldOf(Codec.intRange(0, 10_000), "max").forGetter(Entities::max),
                 SceneActions.Place.MAP_CODEC.forGetter(Entities::place)
-        ).apply(instance, Entities::new)).validate(entities -> entities.min().isPresent() && entities.max().isPresent()
+        ).apply(instance, Entities::new)), entities -> entities.min().isPresent() && entities.max().isPresent()
                 && entities.min().get() > entities.max().get()
                 ? DataResult.error(() -> "An entities condition's 'min' is above its 'max'")
                 : DataResult.success(entities));

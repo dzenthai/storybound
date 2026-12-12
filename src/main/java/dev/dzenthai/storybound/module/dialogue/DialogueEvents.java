@@ -31,15 +31,16 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.TagsUpdatedEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
+import dev.dzenthai.storybound.platform.Lists;
 
 public final class DialogueEvents {
     private DialogueEvents() {}
@@ -47,11 +48,15 @@ public final class DialogueEvents {
     public static void register(IEventBus gameBus) {
         gameBus.addListener(EventPriority.HIGH, DialogueEvents::onTagsUpdated);
         gameBus.addListener(DialogueEvents::onServerTick);
-        gameBus.addListener((ServerTickEvent.Pre event) -> NpcReactions.beforeTick());
+        gameBus.addListener((TickEvent.ServerTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.START) {
+                NpcReactions.beforeTick();
+            }
+        });
         gameBus.addListener(DialogueEvents::onLoggedIn);
         gameBus.addListener(DialogueEvents::onLoggedOut);
         gameBus.addListener(DialogueEvents::onDeath);
-        gameBus.addListener(DialogueEvents::onDamage);
+        gameBus.addListener(EventPriority.LOWEST, DialogueEvents::onDamage);
         gameBus.addListener(DialogueEvents::onBoundInteract);
         // LOWEST: a story event may have started the dialogue from this very click.
         gameBus.addListener(EventPriority.LOWEST, DialogueEvents::onEntityInteract);
@@ -99,7 +104,10 @@ public final class DialogueEvents {
         }
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         Dialogues.tick(event.getServer());
         NpcBindings.tick(event.getServer());
         NpcReactions.tick(event.getServer());
@@ -122,13 +130,13 @@ public final class DialogueEvents {
         }
     }
 
-    private static void onDamage(LivingDamageEvent.Post event) {
-        if (event.getNewDamage() > 0 && event.getEntity().level() instanceof ServerLevel level) {
+    private static void onDamage(LivingDamageEvent event) {
+        if (event.getAmount() > 0 && event.getEntity().level() instanceof ServerLevel level) {
             // First, so a dialogue a fight pauses is paused rather than interrupted below.
             Dialogues.hit(event.getEntity(), event.getSource().getEntity(), level.getServer().getTickCount());
         }
         // Only a dialogue that holds the screen: subtitles (a monologue in a fight) let the player fight on.
-        if (event.getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0 && StoryboundConfig.COMMON.dialogueInterruptOnDamage.get()
+        if (event.getEntity() instanceof ServerPlayer player && event.getAmount() > 0 && StoryboundConfig.COMMON.dialogueInterruptOnDamage.get()
                 && Dialogues.holdsTheScreen(player)) {
             // Not the one a fight paused: that one waits for the fight to end.
             Dialogues.interruptShown(player, EndReason.DAMAGED);
@@ -166,16 +174,19 @@ public final class DialogueEvents {
         dialogue.participants().values().forEach(participant -> participant.entity().ifPresent(selector -> references.place(selector.place())));
         dialogue.onAbort().forEach(action -> action.collectReferences(references));
         for (Node node : dialogue.nodes().values()) {
-            switch (node) {
-                case DialogueDefinition.Choice choice -> choice.options().forEach(option -> {
+            if (node instanceof DialogueDefinition.Choice choice) {
+                choice.options().forEach(option -> {
                     option.conditions().collectReferences(references);
                     option.actions().forEach(action -> action.collectReferences(references));
                 });
-                case DialogueDefinition.Branch branch -> branch.conditions().collectReferences(references);
-                case DialogueDefinition.Act act -> act.actions().forEach(action -> action.collectReferences(references));
-                case DialogueDefinition.End end -> end.actions().forEach(action -> action.collectReferences(references));
-                case DialogueDefinition.SceneNode scene -> references.scene(scene.scene());
-                default -> {}
+            } else if (node instanceof DialogueDefinition.Branch branch) {
+                branch.conditions().collectReferences(references);
+            } else if (node instanceof DialogueDefinition.Act act) {
+                act.actions().forEach(action -> action.collectReferences(references));
+            } else if (node instanceof DialogueDefinition.End end) {
+                end.actions().forEach(action -> action.collectReferences(references));
+            } else if (node instanceof DialogueDefinition.SceneNode scene) {
+                references.scene(scene.scene());
             }
         }
     }
@@ -225,33 +236,31 @@ public final class DialogueEvents {
                         error.accept("Node '" + nodeId + "' leads to unknown node '" + target + "'");
                     }
                 });
-                switch (node) {
-                    case DialogueDefinition.Line line -> {
-                        if (!line.speaker().equals(DialogueDefinition.PLAYER) && !dialogue.participants().containsKey(line.speaker())) {
-                            error.accept("Node '" + nodeId + "' has unknown speaker '" + line.speaker() + "'");
-                        }
-                        line.to().ifPresent(addressee -> {
-                            if (!addressee.equals(DialogueDefinition.PLAYER) && !dialogue.participants().containsKey(addressee)) {
-                                error.accept("Node '" + nodeId + "' addresses unknown participant '" + addressee + "'");
-                            } else if (addressee.equals(line.speaker())) {
-                                warning.accept("Node '" + nodeId + "' addresses itself ('" + addressee + "')");
-                            }
-                        });
+                if (node instanceof DialogueDefinition.Line line) {
+                    if (!line.speaker().equals(DialogueDefinition.PLAYER) && !dialogue.participants().containsKey(line.speaker())) {
+                        error.accept("Node '" + nodeId + "' has unknown speaker '" + line.speaker() + "'");
                     }
-                    case DialogueDefinition.Choice choice -> {
-                        if (choice.options().isEmpty()) {
-                            error.accept("Choice '" + nodeId + "' has no options");
+                    line.to().ifPresent(addressee -> {
+                        if (!addressee.equals(DialogueDefinition.PLAYER) && !dialogue.participants().containsKey(addressee)) {
+                            error.accept("Node '" + nodeId + "' addresses unknown participant '" + addressee + "'");
+                        } else if (addressee.equals(line.speaker())) {
+                            warning.accept("Node '" + nodeId + "' addresses itself ('" + addressee + "')");
                         }
-                        Set<String> optionIds = new HashSet<>();
-                        for (int i = 0; i < choice.options().size(); i++) {
-                            if (!optionIds.add(choice.optionId(i))) {
-                                error.accept("Choice '" + nodeId + "' has duplicate option id '" + choice.optionId(i) + "'");
-                            }
+                    });
+                } else if (node instanceof DialogueDefinition.Choice choice) {
+                    if (choice.options().isEmpty()) {
+                        error.accept("Choice '" + nodeId + "' has no options");
+                    }
+                    Set<String> optionIds = new HashSet<>();
+                    for (int i = 0; i < choice.options().size(); i++) {
+                        if (!optionIds.add(choice.optionId(i))) {
+                            error.accept("Choice '" + nodeId + "' has duplicate option id '" + choice.optionId(i) + "'");
                         }
                     }
-                    case DialogueDefinition.Jump jump -> jump.dialogue().ifPresent(other -> checkEntry(other, jump.node().orElse(null), nodeId, error));
-                    case DialogueDefinition.Call call -> checkEntry(call.dialogue(), call.node().orElse(null), nodeId, error);
-                    default -> {}
+                } else if (node instanceof DialogueDefinition.Jump jump) {
+                    jump.dialogue().ifPresent(other -> checkEntry(other, jump.node().orElse(null), nodeId, error));
+                } else if (node instanceof DialogueDefinition.Call call) {
+                    checkEntry(call.dialogue(), call.node().orElse(null), nodeId, error);
                 }
             });
             for (String unreachable : unreachable(dialogue)) {
@@ -438,7 +447,7 @@ public final class DialogueEvents {
                 return true;
             }
         }
-        path.removeLast();
+        Lists.removeLast(path);
         state.put(nodeId, 2);
         return false;
     }

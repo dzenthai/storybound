@@ -50,7 +50,17 @@ public final class ClientJournal {
             // The menu was closed while the pages came: no book in the middle of the game.
             return;
         }
-        minecraft.setScreen(new BookViewScreen(new BookViewScreen.BookAccess(pages)) {
+        minecraft.setScreen(new BookViewScreen(new BookViewScreen.BookAccess() {
+            @Override
+            public int getPageCount() {
+                return pages.size();
+            }
+
+            @Override
+            public net.minecraft.network.chat.FormattedText getPageRaw(int index) {
+                return pages.get(index);
+            }
+        }) {
             @Override
             public void onClose() {
                 minecraft.setScreen(back);

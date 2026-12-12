@@ -4,9 +4,9 @@ import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.client.text.ClientConfigTexts;
 import dev.dzenthai.storybound.core.text.ConfigTexts;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /** The story folder's translations and long texts, on login and after every data load. */
 public record ConfigTextsPayload(ConfigTexts.Texts texts) implements CustomPacketPayload {

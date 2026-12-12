@@ -17,8 +17,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.fml.LogicalSide;
-import net.neoforged.fml.util.thread.EffectiveSide;
+import net.minecraftforge.fml.LogicalSide;
+import net.minecraftforge.fml.util.thread.EffectiveSide;
 
 /** The single item behind every book, scroll, note and letter; the {@code storybound:document} component says which one. */
 public class DocumentItem extends Item {
@@ -37,7 +37,7 @@ public class DocumentItem extends Item {
         BlockPos pos = context.getClickedPos();
         BlockState state = level.getBlockState(pos);
         if (state.is(Blocks.LECTERN) && !state.getValue(LecternBlock.HAS_BOOK)) {
-            DocumentRef ref = stack.get(DocumentRegistries.DOCUMENT_COMPONENT.get());
+            DocumentRef ref = DocumentRegistries.document(stack);
             if (ref != null) {
                 DocumentDefinition definition = (level.isClientSide()
                         ? DocumentRegistries.DOCUMENTS.clientStore()
@@ -55,7 +55,7 @@ public class DocumentItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        DocumentRef ref = stack.get(DocumentRegistries.DOCUMENT_COMPONENT.get());
+        DocumentRef ref = DocumentRegistries.document(stack);
         if (ref == null) {
             return InteractionResultHolder.pass(stack);
         }
@@ -69,18 +69,18 @@ public class DocumentItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         StoryMigrations.Renames renames = StoryMigrations.current();
-        DocumentRef ref = stack.get(DocumentRegistries.DOCUMENT_COMPONENT.get());
+        DocumentRef ref = DocumentRegistries.document(stack);
         if (!level.isClientSide() && !renames.isEmpty() && ref != null) {
             ResourceLocation id = renames.id(StoryMigrations.Kind.DOCUMENTS, ref.id());
             if (!id.equals(ref.id())) {
-                stack.set(DocumentRegistries.DOCUMENT_COMPONENT.get(), new DocumentRef(id));
+                DocumentRegistries.setDocument(stack, new DocumentRef(id));
             }
         }
     }
 
     @Override
     public Component getName(ItemStack stack) {
-        DocumentRef ref = stack.get(DocumentRegistries.DOCUMENT_COMPONENT.get());
+        DocumentRef ref = DocumentRegistries.document(stack);
         if (ref == null) {
             return super.getName(stack);
         }

@@ -42,7 +42,7 @@ public final class NpcVoice {
         }
         if (only != null) {
             only.connection.send(new ClientboundSoundPacket(Holder.direct(voice.event()), SoundSource.NEUTRAL, speaker.getX(), speaker.getEyeY(),
-                    speaker.getZ(), 1.0f, voice.pitch(), speaker.getRandom().nextLong()));
+                    speaker.getZ(), 1.0f, voice.pitch(), speaker.level().getRandom().nextLong()));
         } else {
             speaker.level().playSound(null, speaker.getX(), speaker.getEyeY(), speaker.getZ(), voice.event(), SoundSource.NEUTRAL, 1.0f, voice.pitch());
         }

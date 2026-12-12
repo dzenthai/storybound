@@ -3,7 +3,7 @@ package dev.dzenthai.storybound.core.event;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.bus.api.Event;
+import net.minecraftforge.eventbus.api.Event;
 
 /**
  * A player right-clicked an NPC whose binding has {@code "custom": true}; a listener (usually a KubeJS

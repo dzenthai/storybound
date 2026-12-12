@@ -17,15 +17,15 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import org.lwjgl.glfw.GLFW;
 
 /** Client-only synthetic conversation checks. No connection, saved world or reply packets. */
-@EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
 public final class DialoguePreview {
     private static int ticks;
     private static int captures;
@@ -39,12 +39,15 @@ public final class DialoguePreview {
     public static void background(ScreenEvent.Render.Pre event) {
         if (!Boolean.getBoolean("storybound.dialoguePreview") || !(event.getScreen() instanceof DialogueScreen)) return;
         var graphics = event.getGuiGraphics();
-        graphics.blit(ResourceLocation.withDefaultNamespace("textures/gui/title/background/panorama_0.png"),
+        graphics.blit(new ResourceLocation("textures/gui/title/background/panorama_0.png"),
                 0, 0, graphics.guiWidth(), graphics.guiHeight(), 0, 0, 1024, 1024, 1024, 1024);
     }
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         if (!Boolean.getBoolean("storybound.dialoguePreview")) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.getOverlay() != null) return;
@@ -147,7 +150,7 @@ public final class DialoguePreview {
         if (longText) body = Component.literal((body.getString() + "\n\n").repeat(12));
         ClientDialogue.onLine(new DialogueLinePayload(++session, 1, DialogueDefinition.Presentation.SCREEN, true,
                 new DialogueLinePayload.Speaker(Optional.of(text("name")), Optional.empty(), -1,
-                        portrait ? Optional.of(ResourceLocation.fromNamespaceAndPath("storybound_preview", "textures/dialogue/portrait.png")) : Optional.empty()),
+                        portrait ? Optional.of(new ResourceLocation("storybound_preview", "textures/dialogue/portrait.png")) : Optional.empty()),
                 ResolvedText.literal(body.getString()), false, ThinkTime.NONE, CameraCue.OFF));
         // The first press reveals text without dispatching an advance packet.
         screen(minecraft).keyPressed(GLFW.GLFW_KEY_SPACE, 0, 0);

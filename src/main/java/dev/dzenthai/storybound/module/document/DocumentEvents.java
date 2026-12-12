@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.module.document;
 
+import dev.dzenthai.storybound.platform.DatapackSync;
 import dev.dzenthai.storybound.core.data.DefinitionType;
 import dev.dzenthai.storybound.core.data.ValidationIssue;
 import dev.dzenthai.storybound.core.data.ValidationService;
@@ -20,11 +21,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 public final class DocumentEvents {
     private DocumentEvents() {}
@@ -61,7 +62,7 @@ public final class DocumentEvents {
             return;
         }
         Player player = event.getEntity();
-        DocumentRef ref = book.get(DocumentRegistries.DOCUMENT_COMPONENT.get());
+        DocumentRef ref = DocumentRegistries.document(book);
         // Sneaking takes it, as "Take Book" under it does; one who may not build reads it instead, as vanilla's lectern.
         if (player.isSecondaryUseActive() && player.mayBuild()) {
             if (player instanceof ServerPlayer serverPlayer && ref != null) {
@@ -84,7 +85,7 @@ public final class DocumentEvents {
     public static boolean takeFromLectern(ServerPlayer player, BlockPos pos, ResourceLocation document) {
         Level level = player.level();
         if (!player.isAlive() || player.isSpectator() || !player.mayBuild() || !level.isLoaded(pos)
-                || !player.canInteractWithBlock(pos, 4.0)) {
+                || !player.canReach(pos, 4.0)) {
             return false;
         }
         BlockState state = level.getBlockState(pos);
@@ -93,7 +94,7 @@ public final class DocumentEvents {
             return false;
         }
         ItemStack book = lectern.getBook();
-        DocumentRef ref = book.get(DocumentRegistries.DOCUMENT_COMPONENT.get());
+        DocumentRef ref = DocumentRegistries.document(book);
         if (!book.is(DocumentRegistries.DOCUMENT_ITEM.get()) || ref == null || !ref.id().equals(document)) {
             return false;
         }
@@ -106,7 +107,7 @@ public final class DocumentEvents {
     }
 
     private static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(player -> {
+        DatapackSync.players(event).forEach(player -> {
             Journal.archiveMissing(player, document -> {
                 DocumentDefinition definition = DocumentRegistries.DOCUMENTS.serverStore().getOrNull(document);
                 return definition != null && definition.journal().addOnRead();

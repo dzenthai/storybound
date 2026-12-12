@@ -47,12 +47,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * The demo story as shipped (the GameTest story folder is a copy of the starter files), played through its own
@@ -86,10 +87,10 @@ public final class DemoGameTests {
         helper.startSequence()
                 .thenExecute(() -> whisper(player))
                 .thenExecute(() -> {
-                    NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(player));
+                    MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(player));
                     expect(helper, Dialogues.state(player), Optional.empty(), "the whisper ends with the player gone");
                     expect(helper, stage(player, SMOKE), Optional.of("road"), "its on_abort gives the quest");
-                    NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
+                    MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(player));
                 })
                 .thenIdle(20)
                 .thenExecute(() -> {
@@ -119,7 +120,7 @@ public final class DemoGameTests {
         arrive(helper, player)
                 .thenWaitUntil(() -> inDialogue(player, "elder_meeting"))
                 .thenExecute(() -> {
-                    first[0] = elders(helper).getFirst();
+                    first[0] = elders(helper).get(0);
                     first[0].kill();
                 })
                 .thenExecuteAfter(2, () -> {
@@ -128,7 +129,7 @@ public final class DemoGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(elders(helper).size() == 1, "the elder comes back"))
                 .thenExecute(() -> {
-                    Entity elder = elders(helper).getFirst();
+                    Entity elder = elders(helper).get(0);
                     expect(helper, elder.getUUID(), first[0].getUUID(), "the same elder");
                     interact(player, elder);
                     inDialogue(player, "elder_meeting");
@@ -182,11 +183,11 @@ public final class DemoGameTests {
                 .thenWaitUntil(() -> expect(helper, stage(player, NIGHT), Optional.of("dusk"), "torches and the journal: on to dusk"))
                 .thenExecute(() -> {
                     level.setDayTime(6000);
-                    interact(player, elders(helper).getFirst());
+                    interact(player, elders(helper).get(0));
                     inDialogue(player, "elder_not_yet");
                     talkToEnd(player);
                     level.setDayTime(18000);
-                    interact(player, elders(helper).getFirst());
+                    interact(player, elders(helper).get(0));
                     inDialogue(player, "elder_night");
                     helper.assertTrue(talkOn(player), "the night scene asks what to do");
                 })
@@ -206,7 +207,7 @@ public final class DemoGameTests {
                 })
                 .thenExecuteAfter(2, () -> {
                     expect(helper, stage(player, NIGHT), Optional.of("fight"), "a kill nobody can claim does not count");
-                    interact(player, elders(helper).getFirst());
+                    interact(player, elders(helper).get(0));
                     inDialogue(player, "elder");
                     pick(player, "reaper_lost");
                     talkToEnd(player);
@@ -225,7 +226,7 @@ public final class DemoGameTests {
                 .thenWaitUntil(() -> expect(helper, stage(player, NIGHT), Optional.of("report"), "the reaper and the horde are down"))
                 .thenExecute(() -> {
                     level.setDayTime(dayTime);
-                    interact(player, elders(helper).getFirst());
+                    interact(player, elders(helper).get(0));
                     pick(player, "reaper_report");
                     talkToEnd(player);
                     expect(helper, status(player, NIGHT), Optional.of(QuestStatus.COMPLETED), "the report completes the watch");
@@ -268,7 +269,7 @@ public final class DemoGameTests {
                     expect(helper, stage(player, HARVEST), Optional.of("deliver"), "reading it takes the contract");
                     // A sack too light: nothing is taken, the contract waits.
                     player.getInventory().add(new ItemStack(Items.WHEAT, 5));
-                    interact(player, elders(helper).getFirst());
+                    interact(player, elders(helper).get(0));
                     pick(player, "harvest");
                     helper.assertTrue(talkOn(player), "short: back to the topics");
                     expect(helper, player.getInventory().countItem(Items.WHEAT), 5, "nothing taken");
@@ -276,18 +277,18 @@ public final class DemoGameTests {
                     talkToEnd(player);
                     expect(helper, status(player, HARVEST), Optional.of(QuestStatus.ACTIVE), "the contract still open");
                     player.getInventory().add(new ItemStack(Items.WHEAT, 7));
-                    interact(player, elders(helper).getFirst());
+                    interact(player, elders(helper).get(0));
                     pick(player, "harvest");
                     talkToEnd(player);
                     expect(helper, player.getInventory().countItem(Items.WHEAT), 0, "twelve handed in");
                     expect(helper, status(player, HARVEST), Optional.of(QuestStatus.COMPLETED), "the contract done");
                     // Murka: offered, and lost to the time limit.
-                    interact(player, elders(helper).getFirst());
+                    interact(player, elders(helper).get(0));
                     pick(player, "more_work");
                     talkToEnd(player);
                     expect(helper, stage(player, MURKA), Optional.of("search"), "the search begins");
                     expect(helper, tagged(helper, EntityType.CAT, "demo_murka").size(), 1, "Murka is out there");
-                    Entity lost = tagged(helper, EntityType.CAT, "demo_murka").getFirst();
+                    Entity lost = tagged(helper, EntityType.CAT, "demo_murka").get(0);
                     // Asked for more work while she is out: she is out, not "asleep by the stove".
                     askForMoreWork(helper, player, "murka_searching");
                     // The fish lost: without it a skittish cat cannot be lured, so the elder gives more.
@@ -299,19 +300,19 @@ public final class DemoGameTests {
                     expect(helper, tagged(helper, EntityType.CAT, "demo_murka").size(), 0, "she came home on her own: nobody is searched for");
                     expect(helper, tagged(helper, EntityType.CAT, "demo_murka_home").size(), 1, "she is at home");
                     // Offered again: she runs off again, the same cat.
-                    interact(player, elders(helper).getFirst());
+                    interact(player, elders(helper).get(0));
                     pick(player, "more_work");
                     talkToEnd(player);
                     expect(helper, status(player, MURKA), Optional.of(QuestStatus.ACTIVE), "the search again");
                     expect(helper, murkas(helper), List.of(lost.getUUID()), "the same Murka runs off again, and no other");
-                    Entity murka = tagged(helper, EntityType.CAT, "demo_murka").getFirst();
+                    Entity murka = tagged(helper, EntityType.CAT, "demo_murka").get(0);
                     player.teleportTo(murka.getX(), murka.getY(), murka.getZ());
                     interact(player, murka);
                     inDialogue(player, "murka");
                     talkToEnd(player);
                     expect(helper, stage(player, MURKA), Optional.of("return"), "found: now home");
                     player.teleportTo(home.x, home.y, home.z);
-                    interact(player, elders(helper).getFirst());
+                    interact(player, elders(helper).get(0));
                     pick(player, "more_work");
                     expect(helper, node(player), "murka_following", "found and following: the elder sees her");
                     pick(player, "murka_back");
@@ -350,7 +351,7 @@ public final class DemoGameTests {
                 .thenExecute(() -> {
                     run(helper, player, retry);
                     expect(helper, murkas(helper).size(), 1, "the first search: a Murka is spawned");
-                    murka[0] = murkas(helper).getFirst();
+                    murka[0] = murkas(helper).get(0);
                     // Reset by a command: no on_failed ran, she is still out there with her tag.
                     run(helper, player, retry);
                     expect(helper, murkas(helper), List.of(murka[0]), "after a reset the one out there is searched for again");
@@ -360,7 +361,7 @@ public final class DemoGameTests {
                     expect(helper, murkas(helper), List.of(murka[0]), "after a failure she runs off again");
                     expect(helper, tagged(helper, EntityType.CAT, "demo_murka_home").size(), 0, "and is no longer at home");
                     // Killed where chunks tick (the search spreads her up to 12 blocks off).
-                    dead[0] = tagged(helper, EntityType.CAT, "demo_murka").getFirst();
+                    dead[0] = tagged(helper, EntityType.CAT, "demo_murka").get(0);
                     dead[0].teleportTo(player.getX(), player.getY(), player.getZ());
                     dead[0].kill();
                 })
@@ -379,7 +380,7 @@ public final class DemoGameTests {
 
     /** Asks the elder for more work, checks which line he answers with and says goodbye. */
     private static void askForMoreWork(GameTestHelper helper, ServerPlayer player, String answer) {
-        interact(player, elders(helper).getFirst());
+        interact(player, elders(helper).get(0));
         pick(player, "more_work");
         expect(helper, node(player), answer, "asked for more work");
         pick(player, "bye");
@@ -458,7 +459,7 @@ public final class DemoGameTests {
     }
 
     private static void interact(ServerPlayer player, Entity target) {
-        NeoForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, target));
+        MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, target));
     }
 
     private static List<Entity> elders(GameTestHelper helper) {
@@ -497,7 +498,7 @@ public final class DemoGameTests {
 
     private static void run(GameTestHelper helper, ServerPlayer player, String json) {
         Actions.runAll(LogicCodecs.ACTIONS.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()), JsonParser.parseString(json))
-                .getOrThrow(GameTestAssertException::new), StoryContext.of(player), "gametest", OnFail.ABORT);
+                .getOrThrow(false, Codecs.throwing(GameTestAssertException::new)), StoryContext.of(player), "gametest", OnFail.ABORT);
     }
 
     /**
@@ -505,7 +506,7 @@ public final class DemoGameTests {
      * search is planted: a real search would scan the whole radius and hold up the one search thread other tests use.
      */
     private static ServerPlayer newPlayer(GameTestHelper helper, double x, double y, double z) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.moveTo(helper.absoluteVec(new Vec3(x, y, z)));
         StructureLocator.remember(new StructureLocator.Search(StructureRef.of("#minecraft:village").orElseThrow(), Level.OVERWORLD,
                 Waypoints.structureSearchOrigin(player, Level.OVERWORLD), StructureRef.DEFAULT_SEARCH_RADIUS), Optional.empty());
@@ -513,7 +514,7 @@ public final class DemoGameTests {
     }
 
     private static ResourceLocation demo(String path) {
-        return ResourceLocation.fromNamespaceAndPath("demo", path);
+        return new ResourceLocation("demo", path);
     }
 
     private static void ok(ThrowingRunnable action) {

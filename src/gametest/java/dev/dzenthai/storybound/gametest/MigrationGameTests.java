@@ -27,11 +27,12 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Migrations: renamed ids carried over into saved progress. */
-// makeMockServerPlayerInLevel is marked for removal in later versions, but it is the standard way in 1.21.1.
+// Mock players come from MockPlayers: the game's own has a connection without a channel, which Forge cannot log in.
 @SuppressWarnings("removal")
 @GameTestHolder(Storybound.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -43,7 +44,7 @@ public final class MigrationGameTests {
 
     @GameTest(template = "empty")
     public static void renamedIdsMoveInSaves(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key("mig_old_flag"), new StoryValue.Int(3)));
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key("mig_old_taken"), new StoryValue.Int(1)));
         ok(() -> StoryState.set(player, StoryScope.PLAYER, key("mig_new_taken"), new StoryValue.Int(7)));
@@ -56,7 +57,7 @@ public final class MigrationGameTests {
         Quests.track(player, key("mig_old_quest"));
         DefinitionStore<QuestDefinition> quests = QuestRegistries.QUESTS.serverStore();
         put(quests, LIVE_QUEST, QuestDefinition.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()),
-                JsonParser.parseString("{ \"title\": \"gametest.quest.live\", \"stages\": [ { \"id\": \"a\" } ] }")).getOrThrow(GameTestAssertException::new));
+                JsonParser.parseString("{ \"title\": \"gametest.quest.live\", \"stages\": [ { \"id\": \"a\" } ] }")).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)));
         put(CoreDefinitions.MIGRATIONS.serverStore(), MIGRATION, Migration.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
                 { "flags": { "gametest:mig_old_flag": "gametest:mig_mid_flag", "gametest:mig_mid_flag": "gametest:mig_new_flag",
                              "gametest:mig_old_taken": "gametest:mig_new_taken" },
@@ -66,7 +67,7 @@ public final class MigrationGameTests {
                   "objectives": { "gametest:mig_new_quest": { "old_obj": "new_obj" } },
                   "events": { "gametest:mig_old_event": "gametest:mig_new_event" },
                   "dialogues": { "gametest:mig_old_dialogue": "gametest:mig_new_dialogue" } }
-                """)).getOrThrow(GameTestAssertException::new));
+                """)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)));
         try {
             StoryMigrations.reload();
             StoryMigrations.migrate(helper.getLevel().getServer());
@@ -108,7 +109,7 @@ public final class MigrationGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static void ok(ThrowingRunnable action) {

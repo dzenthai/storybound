@@ -45,7 +45,7 @@ public final class DocumentTexts {
     }
 
     private static Optional<String> read(ResourceLocation content, String language) {
-        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(content.getNamespace(),
+        ResourceLocation file = new ResourceLocation(content.getNamespace(),
                 "storybound/texts/" + language + "/" + content.getPath() + ".sbt");
         Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(file);
         if (resource.isEmpty()) {

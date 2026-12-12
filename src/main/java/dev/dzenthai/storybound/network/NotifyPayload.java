@@ -5,16 +5,16 @@ import dev.dzenthai.storybound.client.ClientPayloads;
 import dev.dzenthai.storybound.core.notify.NotifyKind;
 import dev.dzenthai.storybound.core.text.ResolvedText;
 import java.util.Optional;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /** Shows a toast. */
 public record NotifyPayload(NotifyKind kind, ResolvedText title, Optional<ResolvedText> text) implements CustomPacketPayload {
     public static final Type<NotifyPayload> TYPE = new Type<>(Storybound.id("notify"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, NotifyPayload> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, NotifyPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.idMapper(index -> NotifyKind.values()[index], NotifyKind::ordinal), NotifyPayload::kind,
             ResolvedText.STREAM_CODEC, NotifyPayload::title,
             ByteBufCodecs.optional(ResolvedText.STREAM_CODEC), NotifyPayload::text,

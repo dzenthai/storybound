@@ -90,7 +90,7 @@ final class StoryView extends StoryDrawing {
             menuWorldY = -NODE_H / 2;
             List<MenuItem> items = templateMenu(screen, Set.of(ClientDevStore.TYPE_QUEST), true);
             if (items.size() == 1) {
-                items.getFirst().action().run();
+                items.get(0).action().run();
             } else {
                 screen.openMenu((int) mouseX, (int) mouseY, items);
             }
@@ -331,7 +331,7 @@ final class StoryView extends StoryDrawing {
     /** One line runs at once; several are a menu at the mouse, and Esc there makes nothing. */
     static void grow(DevModeScreen screen, List<MenuItem> items, double mouseX, double mouseY) {
         if (items.size() == 1) {
-            items.getFirst().action().run();
+            items.get(0).action().run();
         } else {
             screen.openMenu((int) mouseX, (int) mouseY, items);
         }

@@ -148,7 +148,7 @@ public final class LangExtract {
         /** The key for the text at {@code path}: the canonical one, or with {@code _2}... when it holds another text. */
         private String place(List<String> path, String text) {
             List<String> segments = new ArrayList<>(path);
-            if (type.getPath().equals("dialogue") && !segments.isEmpty() && segments.getFirst().equals("nodes")) {
+            if (type.getPath().equals("dialogue") && !segments.isEmpty() && segments.get(0).equals("nodes")) {
                 segments.set(0, "node");
             }
             String base = id.getNamespace() + "." + type.getPath() + "." + id.getPath().replace('/', '.') + "." + String.join(".", segments);

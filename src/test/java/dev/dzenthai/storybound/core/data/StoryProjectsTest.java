@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class StoryProjectsTest {
     private static final DefinitionType<FlagDeclaration> FLAGS = DefinitionType.serverOnly(
-            ResourceLocation.fromNamespaceAndPath("project_test", "flag"), "storybound/flags", FlagDeclaration.CODEC);
+            new ResourceLocation("project_test", "flag"), "storybound/flags", FlagDeclaration.CODEC);
 
     @TempDir
     Path workspace;
@@ -104,11 +104,11 @@ class StoryProjectsTest {
         files.clear();
         StoryProjects.scan(workspace, FLAGS, files, issues);
         assertEquals(2, files.size());
-        assertEquals(second.root(), StoryProjects.owner(FLAGS, ResourceLocation.parse("second:started")));
+        assertEquals(second.root(), StoryProjects.owner(FLAGS, new ResourceLocation("second:started")));
         write(second.root(), "flags/legacy/started.json", "{\"type\":\"int\"}");
         files.clear();
         StoryProjects.scan(workspace, FLAGS, files, issues);
-        assertEquals("bool", files.get(ResourceLocation.parse("legacy:started")).getAsJsonObject().get("type").getAsString());
+        assertEquals("bool", files.get(new ResourceLocation("legacy:started")).getAsJsonObject().get("type").getAsString());
         assertTrue(issues.stream().anyMatch(ValidationIssue::isError));
     }
 
@@ -125,7 +125,7 @@ class StoryProjectsTest {
         var texts = ConfigTexts.loadProjects(workspace, issues);
         assertEquals("English", texts.sourceTranslations().get("legacy.title"));
         assertEquals("Русский", texts.sourceTranslations().get("second.title"));
-        assertEquals("Письмо", texts.sourceDocuments().get(ResourceLocation.parse("second:letter")));
+        assertEquals("Письмо", texts.sourceDocuments().get(new ResourceLocation("second:letter")));
         var buffer = Unpooled.buffer();
         try {
             ConfigTexts.Texts.STREAM_CODEC.encode(buffer, texts);

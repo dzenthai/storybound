@@ -42,7 +42,7 @@ public final class StoryExport {
     private StoryExport() {}
 
     public static Path file(MinecraftServer server) {
-        return server.getServerDirectory().resolve("logs").resolve("storybound-export.json");
+        return server.getServerDirectory().toPath().resolve("logs").resolve("storybound-export.json");
     }
 
     public static Path write(MinecraftServer server) throws IOException {
@@ -55,9 +55,9 @@ public final class StoryExport {
     public static JsonObject export(MinecraftServer server) {
         JsonObject root = new JsonObject();
         root.addProperty("written", LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME));
-        root.add("conditions", ids(LogicRegistries.CONDITION_TYPES));
-        root.add("actions", ids(LogicRegistries.ACTION_TYPES));
-        root.add("triggers", ids(LogicRegistries.TRIGGER_TYPES));
+        root.add("conditions", sorted(LogicRegistries.CONDITION_TYPES.get().getKeys()));
+        root.add("actions", sorted(LogicRegistries.ACTION_TYPES.get().getKeys()));
+        root.add("triggers", sorted(LogicRegistries.TRIGGER_TYPES.get().getKeys()));
         JsonObject scripts = new JsonObject();
         scripts.add("actions", sorted(ScriptHooks.actions()));
         scripts.add("conditions", sorted(ScriptHooks.conditions()));

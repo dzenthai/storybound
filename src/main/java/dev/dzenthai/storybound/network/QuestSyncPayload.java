@@ -8,12 +8,12 @@ import dev.dzenthai.storybound.module.quest.QuestRewardData;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * Every known quest of the receiving player (from whatever scope each quest uses), the pinned ones (the main one
@@ -23,15 +23,15 @@ public record QuestSyncPayload(Map<ResourceLocation, QuestProgress> quests, List
                                List<QuestRewardData.Pending> rewards, List<QuestRewardData.Received> received,
                                Map<ResourceLocation, DifficultyScale> questScales) implements CustomPacketPayload {
     public static final Type<QuestSyncPayload> TYPE = new Type<>(Storybound.id("sync_quests"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, QuestSyncPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.<RegistryFriendlyByteBuf, ResourceLocation, QuestProgress, Map<ResourceLocation, QuestProgress>>map(
-                    LinkedHashMap::new, ResourceLocation.STREAM_CODEC, QuestProgress.STREAM_CODEC), QuestSyncPayload::quests,
-            ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), QuestSyncPayload::pinned,
+    public static final StreamCodec<FriendlyByteBuf, QuestSyncPayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.<FriendlyByteBuf, ResourceLocation, QuestProgress, Map<ResourceLocation, QuestProgress>>map(
+                    LinkedHashMap::new, ByteBufCodecs.RESOURCE_LOCATION, QuestProgress.STREAM_CODEC), QuestSyncPayload::quests,
+            ByteBufCodecs.RESOURCE_LOCATION.apply(ByteBufCodecs.list()), QuestSyncPayload::pinned,
             DifficultyScale.STREAM_CODEC, QuestSyncPayload::difficulty,
             QuestRewardData.LIST_STREAM_CODEC, QuestSyncPayload::rewards,
             QuestRewardData.RECEIVED_STREAM_CODEC, QuestSyncPayload::received,
-            ByteBufCodecs.<RegistryFriendlyByteBuf, ResourceLocation, DifficultyScale, Map<ResourceLocation, DifficultyScale>>map(
-                    LinkedHashMap::new, ResourceLocation.STREAM_CODEC, DifficultyScale.STREAM_CODEC), QuestSyncPayload::questScales,
+            ByteBufCodecs.<FriendlyByteBuf, ResourceLocation, DifficultyScale, Map<ResourceLocation, DifficultyScale>>map(
+                    LinkedHashMap::new, ByteBufCodecs.RESOURCE_LOCATION, DifficultyScale.STREAM_CODEC), QuestSyncPayload::questScales,
             QuestSyncPayload::new);
 
     @Override

@@ -15,6 +15,7 @@ import dev.dzenthai.storybound.core.state.StoryValues;
 import java.util.Arrays;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Checks against Story State. An omitted scope means the flag's declared scope. */
 public final class StateConditions {
@@ -24,8 +25,8 @@ public final class StateConditions {
     public record Flag(ResourceLocation key, Optional<StoryScope> scope, boolean value) implements Condition {
         public static final MapCodec<Flag> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("key").forGetter(Flag::key),
-                StoryScope.CODEC.optionalFieldOf("scope").forGetter(Flag::scope),
-                Codec.BOOL.optionalFieldOf("value", true).forGetter(Flag::value)
+                Codecs.optionalFieldOf(StoryScope.CODEC, "scope").forGetter(Flag::scope),
+                Codecs.optionalFieldOf(Codec.BOOL, "value", true).forGetter(Flag::value)
         ).apply(instance, Flag::new));
 
         @Override
@@ -40,7 +41,7 @@ public final class StateConditions {
             if (stored.isEmpty()) {
                 return !value;
             }
-            return stored.get() instanceof StoryValue.Bool(boolean actual) && actual == value;
+            return stored.get() instanceof StoryValue.Bool actual && actual.value() == value;
         }
 
         @Override
@@ -60,8 +61,8 @@ public final class StateConditions {
     public record Var(ResourceLocation key, Optional<StoryScope> scope, Comparison op, StoryValue value) implements Condition {
         public static final MapCodec<Var> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("key").forGetter(Var::key),
-                StoryScope.CODEC.optionalFieldOf("scope").forGetter(Var::scope),
-                Comparison.CODEC.optionalFieldOf("op", Comparison.EQ).forGetter(Var::op),
+                Codecs.optionalFieldOf(StoryScope.CODEC, "scope").forGetter(Var::scope),
+                Codecs.optionalFieldOf(Comparison.CODEC, "op", Comparison.EQ).forGetter(Var::op),
                 StoryValues.LOOSE_CODEC.fieldOf("value").forGetter(Var::value)
         ).apply(instance, Var::new));
 
@@ -109,7 +110,9 @@ public final class StateConditions {
 
         /** Numbers support every operator; text and booleans only {@code =} and {@code !=}. */
         public boolean test(StoryValue actual, StoryValue expected) {
-            if (actual instanceof StoryValue.Int(int left) && expected instanceof StoryValue.Int(int right)) {
+            if (actual instanceof StoryValue.Int leftInt && expected instanceof StoryValue.Int rightInt) {
+                int left = leftInt.value();
+                int right = rightInt.value();
                 return switch (this) {
                     case EQ -> left == right;
                     case NE -> left != right;

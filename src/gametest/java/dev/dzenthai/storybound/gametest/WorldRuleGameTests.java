@@ -22,7 +22,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -59,18 +58,17 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.TriState;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Real-server verification for World Setup rules: item locks, mob locks, place locks, loot modifiers, and validation. */
 @SuppressWarnings("removal")
@@ -81,7 +79,7 @@ public final class WorldRuleGameTests {
 
     @GameTest(template = "empty")
     public static void itemLockBlocksActionsEquipCraftAndPickupUntilUnlocked(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setGameMode(GameType.SURVIVAL);
         player.setInvulnerable(false);
         player.getAbilities().invulnerable = false;
@@ -121,19 +119,19 @@ public final class WorldRuleGameTests {
 
             // Use blocked
             PlayerInteractEvent.RightClickItem rightClick = new PlayerInteractEvent.RightClickItem(player, InteractionHand.MAIN_HAND);
-            NeoForge.EVENT_BUS.post(rightClick);
+            MinecraftForge.EVENT_BUS.post(rightClick);
             helper.assertTrue(rightClick.isCanceled(), "locked item right-click is blocked");
 
             // Attack blocked
             AttackEntityEvent attack = new AttackEntityEvent(player, target);
-            NeoForge.EVENT_BUS.post(attack);
+            MinecraftForge.EVENT_BUS.post(attack);
             helper.assertTrue(attack.isCanceled(), "locked item attack is blocked");
 
             // Pickup blocked
             ItemEntity drop = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), new ItemStack(Items.DIAMOND_SWORD));
-            ItemEntityPickupEvent.Pre pickup = new ItemEntityPickupEvent.Pre(player, drop);
-            NeoForge.EVENT_BUS.post(pickup);
-            helper.assertTrue(pickup.canPickup() == TriState.FALSE, "locked item pickup is blocked");
+            EntityItemPickupEvent pickup = new EntityItemPickupEvent(player, drop);
+            MinecraftForge.EVENT_BUS.post(pickup);
+            helper.assertTrue(pickup.isCanceled(), "locked item pickup is blocked");
 
             // Craft result slot & Smithing/Stonecutter ResultContainer slot blocked via SlotMixin
             CraftingContainer craftGrid = new TransientCraftingContainer(player.inventoryMenu, 2, 2);
@@ -149,20 +147,20 @@ public final class WorldRuleGameTests {
 
             // Equip blocked (offhand returns to inventory)
             player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.DIAMOND_SWORD));
-            NeoForge.EVENT_BUS.post(new LivingEquipmentChangeEvent(player, EquipmentSlot.OFFHAND, ItemStack.EMPTY, player.getOffhandItem()));
+            MinecraftForge.EVENT_BUS.post(new LivingEquipmentChangeEvent(player, EquipmentSlot.OFFHAND, ItemStack.EMPTY, player.getOffhandItem()));
             helper.assertTrue(player.getOffhandItem().isEmpty(), "locked item is unequipped from offhand");
 
             // Disabled rule does not block iron sword
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
             AttackEntityEvent ironAttack = new AttackEntityEvent(player, target);
-            NeoForge.EVENT_BUS.post(ironAttack);
+            MinecraftForge.EVENT_BUS.post(ironAttack);
             helper.assertFalse(ironAttack.isCanceled(), "disabled item lock does not block");
 
             // Creative bypasses locks
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
             player.setGameMode(GameType.CREATIVE);
             AttackEntityEvent creativeAttack = new AttackEntityEvent(player, target);
-            NeoForge.EVENT_BUS.post(creativeAttack);
+            MinecraftForge.EVENT_BUS.post(creativeAttack);
             helper.assertFalse(creativeAttack.isCanceled(), "creative mode bypasses item lock");
             helper.assertTrue(resultSlot.mayPickup(player), "creative mode bypasses craft lock");
 
@@ -170,12 +168,12 @@ public final class WorldRuleGameTests {
             player.setGameMode(GameType.SURVIVAL);
             setFlag(player, "can_wield_diamond", true);
             AttackEntityEvent unlockedAttack = new AttackEntityEvent(player, target);
-            NeoForge.EVENT_BUS.post(unlockedAttack);
+            MinecraftForge.EVENT_BUS.post(unlockedAttack);
             helper.assertFalse(unlockedAttack.isCanceled(), "unlocked item attack passes");
             helper.assertTrue(resultSlot.mayPickup(player), "unlocked item crafting result passes");
-            ItemEntityPickupEvent.Pre unlockedPickup = new ItemEntityPickupEvent.Pre(player, drop);
-            NeoForge.EVENT_BUS.post(unlockedPickup);
-            helper.assertTrue(unlockedPickup.canPickup() != TriState.FALSE, "unlocked item pickup passes");
+            EntityItemPickupEvent unlockedPickup = new EntityItemPickupEvent(player, drop);
+            MinecraftForge.EVENT_BUS.post(unlockedPickup);
+            helper.assertFalse(unlockedPickup.isCanceled(), "unlocked item pickup passes");
         });
 
         remove(helper, player);
@@ -184,7 +182,7 @@ public final class WorldRuleGameTests {
 
     @GameTest(template = "empty")
     public static void mobLockCancelsNaturalSpawnAllowsSpawnersUnlessEnabledAndReplaces(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ServerLevel level = helper.getLevel();
         BlockPos abs = helper.absolutePos(new BlockPos(3, 2, 3));
         player.teleportTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5);
@@ -203,31 +201,31 @@ public final class WorldRuleGameTests {
             // Natural spawn blocked & replacement scheduled
             Zombie natural = EntityType.ZOMBIE.create(level);
             natural.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0, 0);
-            FinalizeSpawnEvent naturalEvent = new FinalizeSpawnEvent(natural, level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
-                    level.getCurrentDifficultyAt(abs), MobSpawnType.NATURAL, null, null);
-            NeoForge.EVENT_BUS.post(naturalEvent);
+            MobSpawnEvent.FinalizeSpawn naturalEvent = new MobSpawnEvent.FinalizeSpawn(natural, level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
+                    level.getCurrentDifficultyAt(abs), MobSpawnType.NATURAL, null, null, null);
+            MinecraftForge.EVENT_BUS.post(naturalEvent);
             helper.assertTrue(naturalEvent.isSpawnCancelled(), "natural spawn is cancelled while locked");
 
             // Spawner allowed when block_spawners is false
             Zombie spawner = EntityType.ZOMBIE.create(level);
-            FinalizeSpawnEvent spawnerEvent = new FinalizeSpawnEvent(spawner, level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
-                    level.getCurrentDifficultyAt(abs), MobSpawnType.SPAWNER, null, null);
-            NeoForge.EVENT_BUS.post(spawnerEvent);
+            MobSpawnEvent.FinalizeSpawn spawnerEvent = new MobSpawnEvent.FinalizeSpawn(spawner, level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
+                    level.getCurrentDifficultyAt(abs), MobSpawnType.SPAWNER, null, null, null);
+            MinecraftForge.EVENT_BUS.post(spawnerEvent);
             helper.assertFalse(spawnerEvent.isSpawnCancelled(), "spawner spawn allowed when block_spawners is false");
 
             // Command spawn always allowed
             Zombie command = EntityType.ZOMBIE.create(level);
-            FinalizeSpawnEvent commandEvent = new FinalizeSpawnEvent(command, level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
-                    level.getCurrentDifficultyAt(abs), MobSpawnType.COMMAND, null, null);
-            NeoForge.EVENT_BUS.post(commandEvent);
+            MobSpawnEvent.FinalizeSpawn commandEvent = new MobSpawnEvent.FinalizeSpawn(command, level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
+                    level.getCurrentDifficultyAt(abs), MobSpawnType.COMMAND, null, null, null);
+            MinecraftForge.EVENT_BUS.post(commandEvent);
             helper.assertFalse(commandEvent.isSpawnCancelled(), "command spawn is never blocked");
 
             // Unlock nearby player -> natural spawn passes
             setFlag(player, "zombies_unlocked", true);
             Zombie unlocked = EntityType.ZOMBIE.create(level);
-            FinalizeSpawnEvent unlockedEvent = new FinalizeSpawnEvent(unlocked, level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
-                    level.getCurrentDifficultyAt(abs), MobSpawnType.NATURAL, null, null);
-            NeoForge.EVENT_BUS.post(unlockedEvent);
+            MobSpawnEvent.FinalizeSpawn unlockedEvent = new MobSpawnEvent.FinalizeSpawn(unlocked, level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
+                    level.getCurrentDifficultyAt(abs), MobSpawnType.NATURAL, null, null, null);
+            MinecraftForge.EVENT_BUS.post(unlockedEvent);
             helper.assertFalse(unlockedEvent.isSpawnCancelled(), "natural spawn passes once nearby player satisfies unlock");
         });
 
@@ -256,9 +254,9 @@ public final class WorldRuleGameTests {
                         """
         ), () -> {
             var spider = EntityType.SPIDER.create(level);
-            FinalizeSpawnEvent spawnerEvent = new FinalizeSpawnEvent(spider, level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
-                    level.getCurrentDifficultyAt(abs), MobSpawnType.SPAWNER, null, null);
-            NeoForge.EVENT_BUS.post(spawnerEvent);
+            MobSpawnEvent.FinalizeSpawn spawnerEvent = new MobSpawnEvent.FinalizeSpawn(spider, level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
+                    level.getCurrentDifficultyAt(abs), MobSpawnType.SPAWNER, null, null, null);
+            MinecraftForge.EVENT_BUS.post(spawnerEvent);
             helper.assertTrue(spawnerEvent.isSpawnCancelled(), "spawner spawn is cancelled when block_spawners is true");
         });
         helper.succeed();
@@ -292,23 +290,23 @@ public final class WorldRuleGameTests {
                 Zombie natural = EntityType.ZOMBIE.create(level);
                 natural.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0, 0);
                 MobSpawnEvent.PositionCheck naturalCheck = new MobSpawnEvent.PositionCheck(natural, level, MobSpawnType.NATURAL, null);
-                NeoForge.EVENT_BUS.post(naturalCheck);
-                helper.assertTrue(naturalCheck.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL,
+                MinecraftForge.EVENT_BUS.post(naturalCheck);
+                helper.assertTrue(naturalCheck.getResult() == net.minecraftforge.eventbus.api.Event.Result.DENY,
                         "PositionCheck fails natural spawn for locked mob");
 
                 Zombie chunkGen = EntityType.ZOMBIE.create(level);
                 chunkGen.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0, 0);
                 MobSpawnEvent.PositionCheck chunkCheck = new MobSpawnEvent.PositionCheck(chunkGen, level, MobSpawnType.CHUNK_GENERATION, null);
-                NeoForge.EVENT_BUS.post(chunkCheck);
-                helper.assertTrue(chunkCheck.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL,
+                MinecraftForge.EVENT_BUS.post(chunkCheck);
+                helper.assertTrue(chunkCheck.getResult() == net.minecraftforge.eventbus.api.Event.Result.DENY,
                         "PositionCheck fails chunk-generation spawn for locked mob");
 
                 // 2. Spawner allowed when block_spawners is false -> tagged exempt so sweep spares it
                 Zombie spawner = EntityType.ZOMBIE.create(level);
                 spawner.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0, 0);
                 MobSpawnEvent.PositionCheck spawnerCheck = new MobSpawnEvent.PositionCheck(spawner, level, MobSpawnType.SPAWNER, null);
-                NeoForge.EVENT_BUS.post(spawnerCheck);
-                helper.assertTrue(spawnerCheck.getResult() != MobSpawnEvent.PositionCheck.Result.FAIL,
+                MinecraftForge.EVENT_BUS.post(spawnerCheck);
+                helper.assertTrue(spawnerCheck.getResult() != net.minecraftforge.eventbus.api.Event.Result.DENY,
                         "PositionCheck allows spawner when block_spawners is false");
                 helper.assertTrue(spawner.getTags().contains(WorldRules.EXEMPT_TAG),
                         "allowed spawner mob is tagged exempt from despawn_existing");
@@ -317,14 +315,14 @@ public final class WorldRuleGameTests {
                 Zombie diskPlain = EntityType.ZOMBIE.create(level);
                 diskPlain.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0, 0);
                 EntityJoinLevelEvent joinPlain = new EntityJoinLevelEvent(diskPlain, level, true);
-                NeoForge.EVENT_BUS.post(joinPlain);
+                MinecraftForge.EVENT_BUS.post(joinPlain);
                 helper.assertTrue(joinPlain.isCanceled(), "disk-loaded locked mob is cancelled when despawn_existing is true");
 
                 Zombie diskNamed = EntityType.ZOMBIE.create(level);
                 diskNamed.setCustomName(Component.literal("Boss Guard"));
                 diskNamed.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0, 0);
                 EntityJoinLevelEvent joinNamed = new EntityJoinLevelEvent(diskNamed, level, true);
-                NeoForge.EVENT_BUS.post(joinNamed);
+                MinecraftForge.EVENT_BUS.post(joinNamed);
                 helper.assertFalse(joinNamed.isCanceled(), "disk-loaded custom-named mob is protected");
 
                 // 4. Sweeping existing mobs removes plain zombie + spawns replacement skeleton, spares named & exempt
@@ -359,8 +357,8 @@ public final class WorldRuleGameTests {
                 Zombie fresh = EntityType.ZOMBIE.create(level);
                 fresh.moveTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5, 0, 0);
                 MobSpawnEvent.PositionCheck check = new MobSpawnEvent.PositionCheck(fresh, level, MobSpawnType.NATURAL, null);
-                NeoForge.EVENT_BUS.post(check);
-                helper.assertTrue(check.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL,
+                MinecraftForge.EVENT_BUS.post(check);
+                helper.assertTrue(check.getResult() == net.minecraftforge.eventbus.api.Event.Result.DENY,
                         "new natural spawn is still blocked when despawn_existing is false");
             });
             kept.discard();
@@ -378,7 +376,7 @@ public final class WorldRuleGameTests {
      */
     @GameTest(template = "empty")
     public static void mobLockSparesTheStorysOwnSpawns(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ServerLevel level = helper.getLevel();
         BlockPos abs = helper.absolutePos(new BlockPos(3, 2, 3));
         player.teleportTo(abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5);
@@ -400,8 +398,8 @@ public final class WorldRuleGameTests {
             List<Zombie> riders = level.getEntitiesOfClass(Zombie.class, box, zombie -> zombie.getTags().contains("gametest_story_rider"));
             helper.assertTrue(riders.size() == 1, "the rider from the NBT spawned");
             WorldRules.sweepExistingMobs(level.getServer());
-            helper.assertFalse(spawned.getFirst().isRemoved(), "the story's zombie is not removed by despawn_existing");
-            helper.assertFalse(riders.getFirst().isRemoved(), "its rider is not removed either");
+            helper.assertFalse(spawned.get(0).isRemoved(), "the story's zombie is not removed by despawn_existing");
+            helper.assertFalse(riders.get(0).isRemoved(), "its rider is not removed either");
             level.getEntitiesOfClass(Mob.class, box,
                     mob -> mob.getTags().stream().anyMatch(tag -> tag.startsWith("gametest_story_"))).forEach(Entity::discard);
         });
@@ -411,13 +409,13 @@ public final class WorldRuleGameTests {
 
     private static void runActions(GameTestHelper helper, ServerPlayer player, String json) {
         Actions.runAll(LogicCodecs.ACTIONS.parse(RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess()),
-                        JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new),
+                        JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)),
                 StoryContext.of(player), "gametest", OnFail.ABORT);
     }
 
     @GameTest(template = "empty")
     public static void placeLockBarrierPushNeverDependsOnLookDirection(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setGameMode(GameType.SURVIVAL);
         ServerLevel level = helper.getLevel();
         BlockPos abs = helper.absolutePos(new BlockPos(3, 2, 3));
@@ -459,7 +457,7 @@ public final class WorldRuleGameTests {
 
     @GameTest(template = "empty")
     public static void placeLockBlocksDimensionTravelAndAppliesHazard(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setGameMode(GameType.SURVIVAL);
         player.setInvulnerable(false);
         player.getAbilities().invulnerable = false;
@@ -491,13 +489,13 @@ public final class WorldRuleGameTests {
         ), () -> {
             // Barrier blocks travel to Nether
             EntityTravelToDimensionEvent blockedTravel = new EntityTravelToDimensionEvent(player, Level.NETHER);
-            NeoForge.EVENT_BUS.post(blockedTravel);
+            MinecraftForge.EVENT_BUS.post(blockedTravel);
             helper.assertTrue(blockedTravel.isCanceled(), "dimension barrier cancels travel while locked");
 
             // Unlock Nether -> travel passes
             setFlag(player, "nether_unlocked", true);
             EntityTravelToDimensionEvent openTravel = new EntityTravelToDimensionEvent(player, Level.NETHER);
-            NeoForge.EVENT_BUS.post(openTravel);
+            MinecraftForge.EVENT_BUS.post(openTravel);
             helper.assertFalse(openTravel.isCanceled(), "dimension barrier allows travel once unlocked");
 
             // Hazard applies effect + magic damage in Overworld
@@ -521,8 +519,8 @@ public final class WorldRuleGameTests {
 
     @GameTest(template = "empty")
     public static void worldLootModifierAddsReplacesAndRemovesItems(GameTestHelper helper) {
-        ServerPlayer playerA = helper.makeMockServerPlayerInLevel();
-        ServerPlayer playerB = helper.makeMockServerPlayerInLevel();
+        ServerPlayer playerA = MockPlayers.inLevel(helper);
+        ServerPlayer playerB = MockPlayers.inLevel(helper);
         ResourceLocation addRule = key("loot_add_emerald");
         ResourceLocation worldOnceRule = key("loot_add_diamond_world");
         ResourceLocation replaceRule = key("loot_replace_flesh");
@@ -540,7 +538,7 @@ public final class WorldRuleGameTests {
                               "max_count": 3,
                               "once": "player",
                               "conditions": { "type": "flag", "key": "gametest:loot_perk" },
-                              "components": { "minecraft:custom_name": "\\"Story Emerald\\"" }
+                              "components": { "display": { "Name": "\\"Story Emerald\\"" } }
                             }
                             """,
                     worldOnceRule, """
@@ -567,25 +565,25 @@ public final class WorldRuleGameTests {
                 // Chest roll before flag: diamond drops (world once), emerald does not (flag false)
                 List<ItemStack> roll1A = rollChestLoot(helper, playerA, BuiltInLootTables.SIMPLE_DUNGEON);
                 helper.assertTrue(roll1A.stream().anyMatch(s -> s.is(Items.DIAMOND)), "once:world diamond added on first roll");
-                helper.assertFalse(roll1A.stream().anyMatch(s -> s.is(Items.EMERALD) && s.has(DataComponents.CUSTOM_NAME)),
+                helper.assertFalse(roll1A.stream().anyMatch(s -> s.is(Items.EMERALD) && s.hasCustomHoverName()),
                         "conditional emerald skipped before flag");
 
                 // Enable flag for playerA -> emerald drops with count 3 and custom name; diamond does not repeat
                 setFlag(playerA, "loot_perk", true);
                 List<ItemStack> roll2A = rollChestLoot(helper, playerA, BuiltInLootTables.SIMPLE_DUNGEON);
-                ItemStack emerald = roll2A.stream().filter(s -> s.is(Items.EMERALD) && s.has(DataComponents.CUSTOM_NAME)).findFirst().orElse(ItemStack.EMPTY);
+                ItemStack emerald = roll2A.stream().filter(s -> s.is(Items.EMERALD) && s.hasCustomHoverName()).findFirst().orElse(ItemStack.EMPTY);
                 helper.assertFalse(emerald.isEmpty(), "conditional add rule drops emerald with components");
                 helper.assertTrue(emerald.getCount() == 3, "emerald count matches min/max 3, got " + emerald.getCount());
 
                 // Second roll for playerA: once:player prevents repeat
                 List<ItemStack> roll3A = rollChestLoot(helper, playerA, BuiltInLootTables.SIMPLE_DUNGEON);
-                helper.assertFalse(roll3A.stream().anyMatch(s -> s.is(Items.EMERALD) && s.has(DataComponents.CUSTOM_NAME)),
+                helper.assertFalse(roll3A.stream().anyMatch(s -> s.is(Items.EMERALD) && s.hasCustomHoverName()),
                         "once:player emerald does not repeat for playerA");
 
                 // Roll for playerB: world once stays exhausted
                 setFlag(playerB, "loot_perk", true);
                 List<ItemStack> roll1B = rollChestLoot(helper, playerB, BuiltInLootTables.SIMPLE_DUNGEON);
-                helper.assertTrue(roll1B.stream().anyMatch(s -> s.is(Items.EMERALD) && s.has(DataComponents.CUSTOM_NAME)),
+                helper.assertTrue(roll1B.stream().anyMatch(s -> s.is(Items.EMERALD) && s.hasCustomHoverName()),
                         "once:player emerald still drops for playerB");
 
                 // Mob drop replace: zombie rotten_flesh -> gold_ingot (run several rolls to guarantee flesh appears)
@@ -645,7 +643,7 @@ public final class WorldRuleGameTests {
                 ServerLevel level = helper.getLevel();
                 Zombie aliveZombie = EntityType.ZOMBIE.create(level);
                 Vec3 pos = Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 1, 1)));
-                LootTable giftTable = level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.PIGLIN_BARTERING);
+                LootTable giftTable = level.getServer().getLootData().getLootTable(BuiltInLootTables.PIGLIN_BARTERING);
                 LootParams nonDeathParams = new LootParams.Builder(level)
                         .withParameter(LootContextParams.THIS_ENTITY, aliveZombie)
                         .create(LootContextParamSets.PIGLIN_BARTER);
@@ -680,7 +678,7 @@ public final class WorldRuleGameTests {
                 { "type": "loot", "operation": "replace", "target": "#minecraft:swords", "item": "minecraft:stick", "min_count": 1, "max_count": 3 }
                 """
         )) {
-            helper.assertTrue(WorldRuleDefinition.CODEC.parse(ops, JsonParser.parseString(valid)).isSuccess(),
+            helper.assertTrue(WorldRuleDefinition.CODEC.parse(ops, JsonParser.parseString(valid)).result().isPresent(),
                     "valid world rule parses: " + valid);
         }
         // Invalid rules must be rejected by the codec
@@ -694,7 +692,7 @@ public final class WorldRuleGameTests {
                 "{ \"type\": \"loot\", \"operation\": \"remove\" }",
                 "{ \"type\": \"loot\", \"operation\": \"add\", \"item\": \"minecraft:stick\", \"min_count\": 5, \"max_count\": 2 }"
         )) {
-            helper.assertTrue(WorldRuleDefinition.CODEC.parse(ops, JsonParser.parseString(invalid)).isError(),
+            helper.assertTrue(WorldRuleDefinition.CODEC.parse(ops, JsonParser.parseString(invalid)).error().isPresent(),
                     "invalid world rule rejected: " + invalid);
         }
         helper.succeed();
@@ -728,7 +726,7 @@ public final class WorldRuleGameTests {
     // --- helpers
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     private static void setFlag(ServerPlayer player, String path, boolean value) {
@@ -739,8 +737,8 @@ public final class WorldRuleGameTests {
         }
     }
 
-    private static List<ItemStack> rollChestLoot(GameTestHelper helper, ServerPlayer player, ResourceKey<LootTable> tableKey) {
-        LootTable table = helper.getLevel().getServer().reloadableRegistries().getLootTable(tableKey);
+    private static List<ItemStack> rollChestLoot(GameTestHelper helper, ServerPlayer player, ResourceLocation tableKey) {
+        LootTable table = helper.getLevel().getServer().getLootData().getLootTable(tableKey);
         LootParams params = new LootParams.Builder(helper.getLevel())
                 .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))))
                 .withParameter(LootContextParams.THIS_ENTITY, player)
@@ -753,12 +751,12 @@ public final class WorldRuleGameTests {
         Zombie zombie = EntityType.ZOMBIE.create(level);
         Vec3 pos = Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 1, 1)));
         zombie.moveTo(pos.x, pos.y, pos.z, 0, 0);
-        LootTable table = level.getServer().reloadableRegistries().getLootTable(EntityType.ZOMBIE.getDefaultLootTable());
+        LootTable table = level.getServer().getLootData().getLootTable(EntityType.ZOMBIE.getDefaultLootTable());
         LootParams params = new LootParams.Builder(level)
                 .withParameter(LootContextParams.ORIGIN, pos)
                 .withParameter(LootContextParams.THIS_ENTITY, zombie)
                 .withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().playerAttack(killer))
-                .withParameter(LootContextParams.ATTACKING_ENTITY, killer)
+                .withParameter(LootContextParams.KILLER_ENTITY, killer)
                 .withParameter(LootContextParams.LAST_DAMAGE_PLAYER, killer)
                 .create(LootContextParamSets.ENTITY);
         return table.getRandomItems(params);
@@ -769,7 +767,7 @@ public final class WorldRuleGameTests {
         Map<ResourceLocation, WorldRuleDefinition> previous = WorldRuleRegistries.WORLD_RULES.serverStore().all();
         Map<ResourceLocation, WorldRuleDefinition> installed = new LinkedHashMap<>(previous);
         rules.forEach((id, json) -> installed.put(id, WorldRuleDefinition.CODEC
-                .parse(ops, JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new)));
+                .parse(ops, JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         WorldRuleRegistries.WORLD_RULES.serverStore().replace(installed);
         WorldRules.rebuild();
         try {

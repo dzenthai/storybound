@@ -25,7 +25,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -232,7 +232,7 @@ public record StructureRef(ResourceLocation id, boolean tag) {
     private static boolean startsAt(ServerLevel level, ChunkPos chunk, StructurePlacement placement, List<Holder<Structure>> structures) {
         StructureManager manager = level.structureManager();
         for (Holder<Structure> structure : structures) {
-            StructureCheckResult result = manager.checkStructurePresence(chunk, structure.value(), placement, false);
+            StructureCheckResult result = manager.checkStructurePresence(chunk, structure.value(), false);
             if (result == StructureCheckResult.START_PRESENT) {
                 return true;
             }

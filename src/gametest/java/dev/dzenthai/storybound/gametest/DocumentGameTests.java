@@ -49,7 +49,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LecternBlock;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -66,8 +65,9 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Reading, archiving and issuing documents, and Journal notes, on a real server. */
 @SuppressWarnings("removal")
@@ -82,7 +82,7 @@ public final class DocumentGameTests {
     @GameTest(template = "empty")
     public static void storyFolderBlankDocumentsLoadWithTheirTexts(GameTestHelper helper) {
         for (String kind : new String[] {"book", "scroll", "note", "letter"}) {
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("storybound", kind);
+            ResourceLocation id = new ResourceLocation("storybound", kind);
             DocumentDefinition definition = DocumentRegistries.DOCUMENTS.serverStore().getOrNull(id);
             helper.assertTrue(definition != null, "the blank " + kind + " is loaded from config/storybound/documents");
             expect(helper, definition.kind().getSerializedName(), kind, "of its kind");
@@ -101,15 +101,15 @@ public final class DocumentGameTests {
      */
     @GameTest(template = "empty")
     public static void theTestStoryAndTheScenariosLoadWithoutIssues(GameTestHelper helper) {
-        helper.assertTrue(QuestRegistries.QUESTS.serverStore().getOrNull(ResourceLocation.fromNamespaceAndPath("demo", "night_watch")) != null,
+        helper.assertTrue(QuestRegistries.QUESTS.serverStore().getOrNull(new ResourceLocation("demo", "night_watch")) != null,
                 "the test story's quests are loaded");
-        helper.assertTrue(DialogueRegistries.DIALOGUES.serverStore().getOrNull(ResourceLocation.fromNamespaceAndPath("demo", "elder")) != null,
+        helper.assertTrue(DialogueRegistries.DIALOGUES.serverStore().getOrNull(new ResourceLocation("demo", "elder")) != null,
                 "and its dialogues");
         for (String scenario : StoryFolder.scenarios()) {
             // The village and the raid are left out of the test story (every villager is an NPC; a raid comes for every
             // player at night) and checked alone in ScenarioGameTests.
             helper.assertTrue(scenario.equals("village") || scenario.equals("raid")
-                            || QuestRegistries.QUESTS.serverStore().getOrNull(ResourceLocation.fromNamespaceAndPath(StoryFolder.SCENARIO, scenario + "/quest")) != null,
+                            || QuestRegistries.QUESTS.serverStore().getOrNull(new ResourceLocation(StoryFolder.SCENARIO, scenario + "/quest")) != null,
                     "scenario " + scenario + " has its quest");
             // The server knows the mod's English only; both languages' keys are compared by the lang check.
             helper.assertTrue(net.minecraft.locale.Language.getInstance().has(StoryFolder.SCENARIO + "." + scenario + ".hint"),
@@ -123,7 +123,7 @@ public final class DocumentGameTests {
         ConfigTexts.Texts texts = ConfigTexts.current();
         for (String language : new String[] {"en_us", "ru_ru"}) {
             helper.assertTrue(texts.translations().getOrDefault(language, Map.of()).containsKey("demo.quest.night_watch.title"), "its titles in " + language);
-            helper.assertTrue(texts.documents().getOrDefault(language, Map.of()).containsKey(ResourceLocation.fromNamespaceAndPath("demo", "watchman_journal")),
+            helper.assertTrue(texts.documents().getOrDefault(language, Map.of()).containsKey(new ResourceLocation("demo", "watchman_journal")),
                     "its book in " + language);
         }
         helper.succeed();
@@ -155,7 +155,7 @@ public final class DocumentGameTests {
 
     @GameTest(template = "empty")
     public static void readingRecordsArchivesAndRunsOnReadOnce(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         with(helper, DocumentRegistries.DOCUMENTS.serverStore(), DocumentDefinition.CODEC, Map.of(LETTER, """
                 { "kind": "letter", "title": "gametest.letter.title",
                   "on_read": { "type": "add_var", "key": "gametest:on_read_runs", "amount": 1 } }
@@ -184,7 +184,7 @@ public final class DocumentGameTests {
 
     @GameTest(template = "empty")
     public static void contractStartsItsQuestOnTheFirstRead(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ResourceLocation contract = key("wolf_contract");
         ResourceLocation hunt = key("contract_hunt");
         with(helper, QuestRegistries.QUESTS.serverStore(), QuestDefinition.CODEC, Map.of(hunt, "{ \"title\": \"gametest.contract_hunt\" }"),
@@ -211,7 +211,7 @@ public final class DocumentGameTests {
 
     @GameTest(template = "empty")
     public static void documentsCanStayOutOfTheJournal(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         with(helper, DocumentRegistries.DOCUMENTS.serverStore(), DocumentDefinition.CODEC, Map.of(LETTER, """
                 { "kind": "note", "title": "gametest.note.title", "journal": { "add_on_read": false } }
                 """), () -> {
@@ -226,7 +226,7 @@ public final class DocumentGameTests {
 
     @GameTest(template = "empty")
     public static void giveDocumentSetsComponentModelAndName(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         with(helper, DocumentRegistries.DOCUMENTS.serverStore(), DocumentDefinition.CODEC, Map.of(LETTER, """
                 { "kind": "book", "title": "gametest.book.title", "custom_model_data": 7 }
                 """), () -> {
@@ -235,8 +235,8 @@ public final class DocumentGameTests {
                     .filter(item -> item.is(DocumentRegistries.DOCUMENT_ITEM.get())).findFirst().orElse(ItemStack.EMPTY);
 
             expect(helper, stack.getCount(), 2, "count");
-            expect(helper, stack.get(DocumentRegistries.DOCUMENT_COMPONENT.get()), new DocumentRef(LETTER), "document component");
-            expect(helper, Optional.ofNullable(stack.get(DataComponents.CUSTOM_MODEL_DATA)).map(data -> data.value()), Optional.of(7), "custom model data");
+            expect(helper, DocumentRegistries.document(stack), new DocumentRef(LETTER), "document component");
+            expect(helper, Optional.ofNullable(stack.getTag()).filter(tag -> tag.contains(DocumentRegistries.CUSTOM_MODEL_DATA_TAG)).map(tag -> tag.getInt(DocumentRegistries.CUSTOM_MODEL_DATA_TAG)), Optional.of(7), "custom model data");
             expect(helper, stack.getHoverName(), Component.translatable("gametest.book.title"), "item name is the document title");
         });
         remove(helper, player);
@@ -245,7 +245,7 @@ public final class DocumentGameTests {
 
     @GameTest(template = "empty")
     public static void journalEntryResolvesArgumentsWhenWritten(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         try {
             StoryState.set(player, StoryScope.PLAYER, key("gold"), new StoryValue.Int(12));
             StoryState.set(player, StoryScope.PLAYER, key("gender"), new StoryValue.Str("f"));
@@ -266,18 +266,18 @@ public final class DocumentGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", path);
+        return new ResourceLocation("gametest", path);
     }
 
     /** "Take Book" under a book read from a lectern: the book goes into the player's inventory and the lectern empties. */
     @GameTest(template = "empty")
     public static void takeBookMovesItFromTheLecternToTheInventory(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setGameMode(GameType.SURVIVAL);
         BlockPos lectern = lecternWith(helper, player, LETTER);
         helper.assertTrue(DocumentEvents.takeFromLectern(player, lectern, LETTER), "taken");
         helper.assertTrue(!helper.getLevel().getBlockState(lectern).getValue(LecternBlock.HAS_BOOK), "the lectern is empty");
-        helper.assertTrue(player.getInventory().items.stream().anyMatch(stack -> new DocumentRef(LETTER).equals(stack.get(DocumentRegistries.DOCUMENT_COMPONENT.get()))),
+        helper.assertTrue(player.getInventory().items.stream().anyMatch(stack -> new DocumentRef(LETTER).equals(DocumentRegistries.document(stack))),
                 "the book is in the inventory");
         helper.assertTrue(!DocumentEvents.takeFromLectern(player, lectern, LETTER), "an empty lectern gives nothing");
         remove(helper, player);
@@ -290,7 +290,7 @@ public final class DocumentGameTests {
      */
     @GameTest(template = "empty")
     public static void takeBookIsRefusedForAnotherBookAdventureOrDistance(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setGameMode(GameType.SURVIVAL);
         BlockPos lectern = lecternWith(helper, player, LETTER);
         helper.assertTrue(!DocumentEvents.takeFromLectern(player, lectern, key("other")), "another book on the lectern");
@@ -310,14 +310,14 @@ public final class DocumentGameTests {
      */
     @GameTest(template = "empty")
     public static void rightClickPutsABookOnALectern(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.setGameMode(GameType.SURVIVAL);
         for (boolean sneaking : new boolean[] {false, true}) {
             BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
             helper.getLevel().setBlockAndUpdate(pos, Blocks.LECTERN.defaultBlockState());
             player.teleportTo(pos.getX() + 1.5, pos.getY(), pos.getZ() + 0.5);
             player.setShiftKeyDown(sneaking);
-            ItemStack book = Documents.createStack(ResourceLocation.fromNamespaceAndPath("storybound", "book"), null);
+            ItemStack book = Documents.createStack(new ResourceLocation("storybound", "book"), null);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, book);
             player.gameMode.useItemOn(player, helper.getLevel(), book, net.minecraft.world.InteractionHand.MAIN_HAND,
                     new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
@@ -327,7 +327,7 @@ public final class DocumentGameTests {
         player.setShiftKeyDown(false);
         BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
         helper.getLevel().setBlockAndUpdate(pos, Blocks.LECTERN.defaultBlockState());
-        ItemStack scroll = Documents.createStack(ResourceLocation.fromNamespaceAndPath("storybound", "scroll"), null);
+        ItemStack scroll = Documents.createStack(new ResourceLocation("storybound", "scroll"), null);
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, scroll);
         player.gameMode.useItemOn(player, helper.getLevel(), scroll, net.minecraft.world.InteractionHand.MAIN_HAND,
                 new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
@@ -342,7 +342,7 @@ public final class DocumentGameTests {
      */
     @GameTest(template = "empty")
     public static void documentLootModifierFiltersChestsTablesAndDimensions(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         ResourceLocation anyChest = key("loot_any_chest");
         ResourceLocation mineshaft = key("loot_mineshaft");
         ResourceLocation netherOnly = key("loot_nether_only");
@@ -381,8 +381,8 @@ public final class DocumentGameTests {
      */
     @GameTest(template = "empty")
     public static void documentLootModifierRespectsOnceAndConditions(GameTestHelper helper) {
-        ServerPlayer playerA = helper.makeMockServerPlayerInLevel();
-        ServerPlayer playerB = helper.makeMockServerPlayerInLevel();
+        ServerPlayer playerA = MockPlayers.inLevel(helper);
+        ServerPlayer playerB = MockPlayers.inLevel(helper);
         ResourceLocation oncePlayer = key("loot_once_player");
         ResourceLocation onceWorld = key("loot_once_world");
         ResourceLocation conditional = key("loot_conditional");
@@ -431,8 +431,8 @@ public final class DocumentGameTests {
         helper.succeed();
     }
 
-    private static List<ItemStack> rollChestLoot(GameTestHelper helper, ServerPlayer player, ResourceKey<LootTable> tableKey) {
-        LootTable table = helper.getLevel().getServer().reloadableRegistries().getLootTable(tableKey);
+    private static List<ItemStack> rollChestLoot(GameTestHelper helper, ServerPlayer player, ResourceLocation tableKey) {
+        LootTable table = helper.getLevel().getServer().getLootData().getLootTable(tableKey);
         LootParams params = new LootParams.Builder(helper.getLevel())
                 .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))))
                 .withParameter(LootContextParams.THIS_ENTITY, player)
@@ -440,8 +440,8 @@ public final class DocumentGameTests {
         return table.getRandomItems(params);
     }
 
-    private static List<ItemStack> rollEntityLoot(GameTestHelper helper, ServerPlayer player, ResourceKey<LootTable> tableKey) {
-        LootTable table = helper.getLevel().getServer().reloadableRegistries().getLootTable(tableKey);
+    private static List<ItemStack> rollEntityLoot(GameTestHelper helper, ServerPlayer player, ResourceLocation tableKey) {
+        LootTable table = helper.getLevel().getServer().getLootData().getLootTable(tableKey);
         LootParams params = new LootParams.Builder(helper.getLevel())
                 .withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(new BlockPos(1, 1, 1))))
                 .withParameter(LootContextParams.THIS_ENTITY, player)
@@ -454,7 +454,7 @@ public final class DocumentGameTests {
     private static boolean containsDocument(List<ItemStack> loot, ResourceLocation documentId) {
         DocumentRef expected = new DocumentRef(documentId);
         return loot.stream().anyMatch(stack -> stack.is(DocumentRegistries.DOCUMENT_ITEM.get())
-                && expected.equals(stack.get(DocumentRegistries.DOCUMENT_COMPONENT.get())));
+                && expected.equals(DocumentRegistries.document(stack)));
     }
 
     /** A lectern next to the player, holding the document {@code id}; its absolute position. */
@@ -476,11 +476,11 @@ public final class DocumentGameTests {
     }
 
     private static Condition condition(GameTestHelper helper, String json) {
-        return LogicCodecs.CONDITION.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new);
+        return LogicCodecs.CONDITION.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new));
     }
 
     private static void run(GameTestHelper helper, ServerPlayer player, String json) {
-        Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new),
+        Actions.runAll(LogicCodecs.ACTIONS.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new)),
                 StoryContext.of(player), "gametest", OnFail.ABORT);
     }
 
@@ -488,7 +488,7 @@ public final class DocumentGameTests {
     private static <T> void with(GameTestHelper helper, DefinitionStore<T> store, Codec<T> codec, Map<ResourceLocation, String> definitions, Runnable body) {
         Map<ResourceLocation, T> previous = store.all();
         Map<ResourceLocation, T> installed = new LinkedHashMap<>(previous);
-        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new)));
+        definitions.forEach((id, json) -> installed.put(id, codec.parse(ops(helper), JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         store.replace(installed);
         try {
             body.run();

@@ -21,6 +21,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.phys.Vec3;
+import dev.dzenthai.storybound.platform.Codecs;
+import net.minecraft.util.ExtraCodecs;
 
 /**
  * A scene ({@code scenes/<namespace>/<name>.json}): shots one after another, each a camera flight from one point to
@@ -37,15 +39,15 @@ import net.minecraft.world.phys.Vec3;
  */
 public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skippable, boolean invulnerable, World world, List<Action> onEnd,
                               Optional<ResourceLocation> music) {
-    public static final Codec<SceneDefinition> CODEC = RecordCodecBuilder.<SceneDefinition>create(instance -> instance.group(
+    public static final Codec<SceneDefinition> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<SceneDefinition>create(instance -> instance.group(
             Shot.CODEC.listOf().fieldOf("shots").forGetter(SceneDefinition::shots),
-            Codec.BOOL.optionalFieldOf("letterbox", false).forGetter(SceneDefinition::letterbox),
-            Codec.BOOL.optionalFieldOf("skippable", true).forGetter(SceneDefinition::skippable),
-            Codec.BOOL.optionalFieldOf("invulnerable", true).forGetter(SceneDefinition::invulnerable),
-            World.CODEC.optionalFieldOf("world", World.CALM).forGetter(SceneDefinition::world),
-            LogicCodecs.ACTIONS.optionalFieldOf("on_end", List.of()).forGetter(SceneDefinition::onEnd),
-            ResourceLocation.CODEC.optionalFieldOf("music").forGetter(SceneDefinition::music)
-    ).apply(instance, SceneDefinition::new)).validate(scene -> scene.shots().isEmpty()
+            Codecs.optionalFieldOf(Codec.BOOL, "letterbox", false).forGetter(SceneDefinition::letterbox),
+            Codecs.optionalFieldOf(Codec.BOOL, "skippable", true).forGetter(SceneDefinition::skippable),
+            Codecs.optionalFieldOf(Codec.BOOL, "invulnerable", true).forGetter(SceneDefinition::invulnerable),
+            Codecs.optionalFieldOf(World.CODEC, "world", World.CALM).forGetter(SceneDefinition::world),
+            Codecs.optionalFieldOf(LogicCodecs.ACTIONS, "on_end", List.of()).forGetter(SceneDefinition::onEnd),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "music").forGetter(SceneDefinition::music)
+    ).apply(instance, SceneDefinition::new)), scene -> scene.shots().isEmpty()
             ? DataResult.error(() -> "A scene needs at least one shot")
             : DataResult.success(scene));
 
@@ -145,14 +147,14 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
     /** The object form of an anchor: exactly one of its fields (optional {@code radius} with {@code poi}). */
     private record ObjectAnchor(Optional<ResourceLocation> npc, Optional<EntitySelector> entity, Optional<StructureRef> structure,
                                 Optional<ResourceLocation> waypoint, Optional<HolderSet<PoiType>> poi, int radius) {
-        static final Codec<ObjectAnchor> CODEC = RecordCodecBuilder.<ObjectAnchor>create(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("npc").forGetter(ObjectAnchor::npc),
-                EntitySelector.CODEC.optionalFieldOf("entity").forGetter(ObjectAnchor::entity),
-                StructureRef.CODEC.optionalFieldOf("structure").forGetter(ObjectAnchor::structure),
-                ResourceLocation.CODEC.optionalFieldOf("waypoint").forGetter(ObjectAnchor::waypoint),
-                RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).optionalFieldOf("poi").forGetter(ObjectAnchor::poi),
-                Codec.intRange(4, 128).optionalFieldOf("radius", PoiAnchor.DEFAULT_RADIUS).forGetter(ObjectAnchor::radius)
-        ).apply(instance, ObjectAnchor::new)).validate(object -> (object.npc.isPresent() ? 1 : 0) + (object.entity.isPresent() ? 1 : 0)
+        static final Codec<ObjectAnchor> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<ObjectAnchor>create(instance -> instance.group(
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "npc").forGetter(ObjectAnchor::npc),
+                Codecs.optionalFieldOf(EntitySelector.CODEC, "entity").forGetter(ObjectAnchor::entity),
+                Codecs.optionalFieldOf(StructureRef.CODEC, "structure").forGetter(ObjectAnchor::structure),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "waypoint").forGetter(ObjectAnchor::waypoint),
+                Codecs.optionalFieldOf(RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE), "poi").forGetter(ObjectAnchor::poi),
+                Codecs.optionalFieldOf(Codec.intRange(4, 128), "radius", PoiAnchor.DEFAULT_RADIUS).forGetter(ObjectAnchor::radius)
+        ).apply(instance, ObjectAnchor::new)), object -> (object.npc.isPresent() ? 1 : 0) + (object.entity.isPresent() ? 1 : 0)
                 + (object.structure.isPresent() ? 1 : 0) + (object.waypoint.isPresent() ? 1 : 0) + (object.poi.isPresent() ? 1 : 0) == 1
                 ? DataResult.success(object)
                 : DataResult.error(() -> "An anchor names exactly one of npc, entity, structure, waypoint or poi"));
@@ -174,14 +176,22 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
         }
 
         static ObjectAnchor of(Anchor anchor) {
-            return switch (anchor) {
-                case NpcAnchor npc -> new ObjectAnchor(Optional.of(npc.npc()), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), PoiAnchor.DEFAULT_RADIUS);
-                case EntityAnchor entity -> new ObjectAnchor(Optional.empty(), Optional.of(entity.entity()), Optional.empty(), Optional.empty(), Optional.empty(), PoiAnchor.DEFAULT_RADIUS);
-                case StructureAnchor structure -> new ObjectAnchor(Optional.empty(), Optional.empty(), Optional.of(structure.structure()), Optional.empty(), Optional.empty(), PoiAnchor.DEFAULT_RADIUS);
-                case WaypointAnchor waypoint -> new ObjectAnchor(Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(waypoint.waypoint()), Optional.empty(), PoiAnchor.DEFAULT_RADIUS);
-                case PoiAnchor poi -> new ObjectAnchor(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(poi.poi()), poi.radius());
-                case PlayerAnchor player -> throw new IllegalArgumentException("the player is written as a string");
-            };
+            if (anchor instanceof NpcAnchor npc) {
+                return new ObjectAnchor(Optional.of(npc.npc()), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), PoiAnchor.DEFAULT_RADIUS);
+            }
+            if (anchor instanceof EntityAnchor entity) {
+                return new ObjectAnchor(Optional.empty(), Optional.of(entity.entity()), Optional.empty(), Optional.empty(), Optional.empty(), PoiAnchor.DEFAULT_RADIUS);
+            }
+            if (anchor instanceof StructureAnchor structure) {
+                return new ObjectAnchor(Optional.empty(), Optional.empty(), Optional.of(structure.structure()), Optional.empty(), Optional.empty(), PoiAnchor.DEFAULT_RADIUS);
+            }
+            if (anchor instanceof WaypointAnchor waypoint) {
+                return new ObjectAnchor(Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(waypoint.waypoint()), Optional.empty(), PoiAnchor.DEFAULT_RADIUS);
+            }
+            if (anchor instanceof PoiAnchor poi) {
+                return new ObjectAnchor(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(poi.poi()), poi.radius());
+            }
+            throw new IllegalArgumentException("the player is written as a string");
         }
     }
 
@@ -214,7 +224,7 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
 
     /** Camera orientation at one control point: yaw relative to the anchor's facing, and absolute pitch (-90 to 90). */
     public record Rotation(float yaw, float pitch) {
-        public static final Codec<Rotation> CODEC = Codec.FLOAT.listOf(2, 2).comapFlatMap(list -> {
+        public static final Codec<Rotation> CODEC = Codecs.listOf(Codec.FLOAT, 2, 2).comapFlatMap(list -> {
             float yaw = list.get(0);
             float pitch = list.get(1);
             if (!Float.isFinite(yaw) || !Float.isFinite(pitch) || pitch < -90f || pitch > 90f) {
@@ -241,26 +251,25 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
         public static final float MIN_FOV = 20;
         public static final float MAX_FOV = 120;
         public static final float MAX_ROLL = 30;
-        public static final MapCodec<Camera> MAP_CODEC = RecordCodecBuilder.<Camera>mapCodec(instance -> instance.group(
+        public static final MapCodec<Camera> MAP_CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Camera>mapCodec(instance -> instance.group(
                 Vec3.CODEC.fieldOf("from").forGetter(Camera::from),
-                Vec3.CODEC.listOf(0, MAX_VIA).optionalFieldOf("via", List.of()).forGetter(Camera::via),
-                Vec3.CODEC.optionalFieldOf("to").forGetter(camera -> Optional.of(camera.to())),
-                Look.CODEC.optionalFieldOf("look", new AtAnchor()).forGetter(Camera::look),
-                Codec.floatRange(0.05f, MAX_SECONDS).optionalFieldOf("duration").forGetter(Camera::duration),
-                Codec.floatRange(0.05f, 200f).optionalFieldOf("speed").forGetter(Camera::speed),
-                Ease.CODEC.optionalFieldOf("ease", Ease.IN_OUT).forGetter(Camera::ease),
-                Codec.floatRange(MIN_FOV, MAX_FOV).optionalFieldOf("fov").forGetter(Camera::fov),
-                Codec.floatRange(MIN_FOV, MAX_FOV).optionalFieldOf("fov_to").forGetter(Camera::fovTo),
-                Vec3.CODEC.optionalFieldOf("look_offset", Vec3.ZERO).forGetter(Camera::lookOffset),
-                Codec.floatRange(-MAX_ROLL, MAX_ROLL).optionalFieldOf("roll", 0f).forGetter(Camera::roll),
-                Codec.floatRange(-MAX_ROLL, MAX_ROLL).optionalFieldOf("roll_to").forGetter(Camera::rollTo),
-                Codec.floatRange(0f, 1f).optionalFieldOf("shake", 0f).forGetter(Camera::shake),
-                Codec.floatRange(0f, 64f).optionalFieldOf("above_ground", 0f).forGetter(Camera::aboveGround),
-                Codec.BOOL.optionalFieldOf("safe_angle", true).forGetter(Camera::safeAngle),
-                Rotation.CODEC.listOf(0, MAX_VIA + 2).optionalFieldOf("rotations", List.of()).forGetter(Camera::rotations)
+                Codecs.optionalFieldOf(Codecs.listOf(Vec3.CODEC, 0, MAX_VIA), "via", List.of()).forGetter(Camera::via),
+                Codecs.optionalFieldOf(Vec3.CODEC, "to").forGetter(camera -> Optional.of(camera.to())),
+                Codecs.optionalFieldOf(Look.CODEC, "look", new AtAnchor()).forGetter(Camera::look),
+                Codecs.optionalFieldOf(Codec.floatRange(0.05f, MAX_SECONDS), "duration").forGetter(Camera::duration),
+                Codecs.optionalFieldOf(Codec.floatRange(0.05f, 200f), "speed").forGetter(Camera::speed),
+                Codecs.optionalFieldOf(Ease.CODEC, "ease", Ease.IN_OUT).forGetter(Camera::ease),
+                Codecs.optionalFieldOf(Codec.floatRange(MIN_FOV, MAX_FOV), "fov").forGetter(Camera::fov),
+                Codecs.optionalFieldOf(Codec.floatRange(MIN_FOV, MAX_FOV), "fov_to").forGetter(Camera::fovTo),
+                Codecs.optionalFieldOf(Vec3.CODEC, "look_offset", Vec3.ZERO).forGetter(Camera::lookOffset),
+                Codecs.optionalFieldOf(Codec.floatRange(-MAX_ROLL, MAX_ROLL), "roll", 0f).forGetter(Camera::roll),
+                Codecs.optionalFieldOf(Codec.floatRange(-MAX_ROLL, MAX_ROLL), "roll_to").forGetter(Camera::rollTo),
+                Codecs.optionalFieldOf(Codec.floatRange(0f, 1f), "shake", 0f).forGetter(Camera::shake),
+                Codecs.optionalFieldOf(Codec.floatRange(0f, 64f), "above_ground", 0f).forGetter(Camera::aboveGround),
+                Codecs.optionalFieldOf(Codec.BOOL, "safe_angle", true).forGetter(Camera::safeAngle),
+                Codecs.optionalFieldOf(Codecs.listOf(Rotation.CODEC, 0, MAX_VIA + 2), "rotations", List.of()).forGetter(Camera::rotations)
         ).apply(instance, (from, via, to, look, duration, speed, ease, fov, fovTo, lookOffset, roll, rollTo, shake, aboveGround, safeAngle, rotations) ->
-                new Camera(from, List.copyOf(via), to.orElse(from), look, duration, speed, ease, fov, fovTo, lookOffset, roll, rollTo, shake, aboveGround, safeAngle, List.copyOf(rotations))))
-                .validate(camera -> camera.duration().isPresent() == camera.speed().isPresent()
+                new Camera(from, List.copyOf(via), to.orElse(from), look, duration, speed, ease, fov, fovTo, lookOffset, roll, rollTo, shake, aboveGround, safeAngle, List.copyOf(rotations)))), camera -> camera.duration().isPresent() == camera.speed().isPresent()
                         ? DataResult.error(() -> "A shot's camera has either 'duration' or 'speed'")
                         : DataResult.success(camera));
         public static final Codec<Camera> CODEC = MAP_CODEC.codec();
@@ -278,17 +287,17 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
      */
     public record Cue(float at, Optional<Title> title, Optional<Caption> caption, Optional<Line> line, Optional<Sound> sound,
                       Optional<ResourceLocation> music, Optional<ScreenFade> fade, Optional<Shake> shake, List<Action> actions) {
-        public static final Codec<Cue> CODEC = RecordCodecBuilder.<Cue>create(instance -> instance.group(
-                Codec.floatRange(0, Camera.MAX_SECONDS).optionalFieldOf("at", 0f).forGetter(Cue::at),
-                Title.CODEC.optionalFieldOf("title").forGetter(Cue::title),
-                Caption.CODEC.optionalFieldOf("caption").forGetter(Cue::caption),
-                Line.CODEC.optionalFieldOf("line").forGetter(Cue::line),
-                Sound.CODEC.optionalFieldOf("sound").forGetter(Cue::sound),
-                ResourceLocation.CODEC.optionalFieldOf("music").forGetter(Cue::music),
-                ScreenFade.CODEC.optionalFieldOf("fade").forGetter(Cue::fade),
-                Shake.CODEC.optionalFieldOf("shake").forGetter(Cue::shake),
-                LogicCodecs.ACTIONS.optionalFieldOf("actions", List.of()).forGetter(Cue::actions)
-        ).apply(instance, Cue::new)).validate(cue -> (cue.title.isPresent() ? 1 : 0) + (cue.caption.isPresent() ? 1 : 0) + (cue.line.isPresent() ? 1 : 0)
+        public static final Codec<Cue> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Cue>create(instance -> instance.group(
+                Codecs.optionalFieldOf(Codec.floatRange(0, Camera.MAX_SECONDS), "at", 0f).forGetter(Cue::at),
+                Codecs.optionalFieldOf(Title.CODEC, "title").forGetter(Cue::title),
+                Codecs.optionalFieldOf(Caption.CODEC, "caption").forGetter(Cue::caption),
+                Codecs.optionalFieldOf(Line.CODEC, "line").forGetter(Cue::line),
+                Codecs.optionalFieldOf(Sound.CODEC, "sound").forGetter(Cue::sound),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "music").forGetter(Cue::music),
+                Codecs.optionalFieldOf(ScreenFade.CODEC, "fade").forGetter(Cue::fade),
+                Codecs.optionalFieldOf(Shake.CODEC, "shake").forGetter(Cue::shake),
+                Codecs.optionalFieldOf(LogicCodecs.ACTIONS, "actions", List.of()).forGetter(Cue::actions)
+        ).apply(instance, Cue::new)), cue -> (cue.title.isPresent() ? 1 : 0) + (cue.caption.isPresent() ? 1 : 0) + (cue.line.isPresent() ? 1 : 0)
                 + (cue.sound.isPresent() ? 1 : 0) + (cue.music.isPresent() ? 1 : 0) + (cue.fade.isPresent() ? 1 : 0)
                 + (cue.shake.isPresent() ? 1 : 0) + (cue.actions.isEmpty() ? 0 : 1) == 1
                 ? DataResult.success(cue)
@@ -299,7 +308,7 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
     public record Shake(float intensity, float duration) {
         public static final Codec<Shake> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.floatRange(0.01f, 2f).fieldOf("intensity").forGetter(Shake::intensity),
-                Codec.floatRange(0.05f, 10f).optionalFieldOf("duration", 0.4f).forGetter(Shake::duration)
+                Codecs.optionalFieldOf(Codec.floatRange(0.05f, 10f), "duration", 0.4f).forGetter(Shake::duration)
         ).apply(instance, Shake::new));
     }
 
@@ -330,9 +339,9 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
     public record Caption(StoryText text, Position position, boolean black, Optional<Float> duration) {
         public static final Codec<Caption> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 StoryText.CODEC.fieldOf("text").forGetter(Caption::text),
-                Position.CODEC.optionalFieldOf("position", Position.BOTTOM_LEFT).forGetter(Caption::position),
-                Codec.BOOL.optionalFieldOf("black", false).forGetter(Caption::black),
-                Codec.floatRange(0.5f, Camera.MAX_SECONDS).optionalFieldOf("duration").forGetter(Caption::duration)
+                Codecs.optionalFieldOf(Position.CODEC, "position", Position.BOTTOM_LEFT).forGetter(Caption::position),
+                Codecs.optionalFieldOf(Codec.BOOL, "black", false).forGetter(Caption::black),
+                Codecs.optionalFieldOf(Codec.floatRange(0.5f, Camera.MAX_SECONDS), "duration").forGetter(Caption::duration)
         ).apply(instance, Caption::new));
     }
 
@@ -340,7 +349,7 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
     public record Title(StoryText text, Optional<StoryText> subtitle) {
         public static final Codec<Title> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 StoryText.CODEC.fieldOf("text").forGetter(Title::text),
-                StoryText.CODEC.optionalFieldOf("subtitle").forGetter(Title::subtitle)
+                Codecs.optionalFieldOf(StoryText.CODEC, "subtitle").forGetter(Title::subtitle)
         ).apply(instance, Title::new));
     }
 
@@ -350,10 +359,10 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
      */
     public record Line(Optional<StoryText> speaker, StoryText text, Optional<ResourceLocation> sound, Optional<Float> duration) {
         public static final Codec<Line> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                StoryText.CODEC.optionalFieldOf("speaker").forGetter(Line::speaker),
+                Codecs.optionalFieldOf(StoryText.CODEC, "speaker").forGetter(Line::speaker),
                 StoryText.CODEC.fieldOf("text").forGetter(Line::text),
-                ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(Line::sound),
-                Codec.floatRange(0.5f, Camera.MAX_SECONDS).optionalFieldOf("duration").forGetter(Line::duration)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "sound").forGetter(Line::sound),
+                Codecs.optionalFieldOf(Codec.floatRange(0.5f, Camera.MAX_SECONDS), "duration").forGetter(Line::duration)
         ).apply(instance, Line::new));
     }
 
@@ -361,9 +370,9 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
     public record Sound(ResourceLocation sound, SoundSource source, float volume, float pitch) {
         public static final Codec<Sound> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("sound").forGetter(Sound::sound),
-                dev.dzenthai.storybound.core.logic.action.WorldActions.SOUND_SOURCE_CODEC.optionalFieldOf("source", SoundSource.MASTER).forGetter(Sound::source),
-                Codec.floatRange(0, 10).optionalFieldOf("volume", 1f).forGetter(Sound::volume),
-                Codec.floatRange(0.5f, 2f).optionalFieldOf("pitch", 1f).forGetter(Sound::pitch)
+                Codecs.optionalFieldOf(dev.dzenthai.storybound.core.logic.action.WorldActions.SOUND_SOURCE_CODEC, "source", SoundSource.MASTER).forGetter(Sound::source),
+                Codecs.optionalFieldOf(Codec.floatRange(0, 10), "volume", 1f).forGetter(Sound::volume),
+                Codecs.optionalFieldOf(Codec.floatRange(0.5f, 2f), "pitch", 1f).forGetter(Sound::pitch)
         ).apply(instance, Sound::new));
     }
 
@@ -373,14 +382,14 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
      * entity) as the one the player talks to, and the scene goes on with the next shot once it is over.
      */
     public record Shot(Anchor anchor, Optional<Anchor> fallback, Optional<Camera> camera, Optional<ResourceLocation> dialogue, List<Cue> during, Transition transition) {
-        public static final Codec<Shot> CODEC = RecordCodecBuilder.<Shot>create(instance -> instance.group(
-                Anchor.CODEC.optionalFieldOf("anchor", new PlayerAnchor()).forGetter(Shot::anchor),
-                Anchor.CODEC.optionalFieldOf("fallback").forGetter(Shot::fallback),
-                Camera.CODEC.optionalFieldOf("camera").forGetter(Shot::camera),
-                ResourceLocation.CODEC.optionalFieldOf("dialogue").forGetter(Shot::dialogue),
-                Cue.CODEC.listOf().optionalFieldOf("during", List.of()).forGetter(Shot::during),
-                Transition.CODEC.optionalFieldOf("transition", Transition.CUT).forGetter(Shot::transition)
-        ).apply(instance, Shot::new)).validate(shot -> shot.camera().isPresent() == shot.dialogue().isPresent()
+        public static final Codec<Shot> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Shot>create(instance -> instance.group(
+                Codecs.optionalFieldOf(Anchor.CODEC, "anchor", new PlayerAnchor()).forGetter(Shot::anchor),
+                Codecs.optionalFieldOf(Anchor.CODEC, "fallback").forGetter(Shot::fallback),
+                Codecs.optionalFieldOf(Camera.CODEC, "camera").forGetter(Shot::camera),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "dialogue").forGetter(Shot::dialogue),
+                Codecs.optionalFieldOf(Cue.CODEC.listOf(), "during", List.of()).forGetter(Shot::during),
+                Codecs.optionalFieldOf(Transition.CODEC, "transition", Transition.CUT).forGetter(Shot::transition)
+        ).apply(instance, Shot::new)), shot -> shot.camera().isPresent() == shot.dialogue().isPresent()
                 ? DataResult.error(() -> "A shot has either a 'camera' (a flight) or a 'dialogue' (a talk)")
                 : DataResult.success(shot));
 

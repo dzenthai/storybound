@@ -13,7 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -21,8 +21,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
+import net.minecraftforge.event.entity.living.LivingConversionEvent;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * NPCs' names over their heads. What an entity is called comes from the first binding of its chain that names it:
@@ -62,9 +64,9 @@ public final class NpcNames {
     public record Given(Optional<ResourceLocation> node, Optional<StoryText> name, Optional<Component> shown) {
         public static final Given NONE = new Given(Optional.empty(), Optional.empty(), Optional.empty());
         public static final Codec<Given> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("node").forGetter(Given::node),
-                StoryText.CODEC.optionalFieldOf("name").forGetter(Given::name),
-                ComponentSerialization.CODEC.optionalFieldOf("shown").forGetter(Given::shown)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "node").forGetter(Given::node),
+                Codecs.optionalFieldOf(StoryText.CODEC, "name").forGetter(Given::name),
+                Codecs.optionalFieldOf(ExtraCodecs.COMPONENT, "shown").forGetter(Given::shown)
         ).apply(instance, Given::new));
 
         Given withListed(@Nullable ResourceLocation node, @Nullable StoryText name) {
@@ -85,7 +87,7 @@ public final class NpcNames {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             List<Entity> around = player.level().getEntities(player, player.getBoundingBox().inflate(REACH),
                     candidate -> candidate instanceof LivingEntity && !(candidate instanceof Player)
-                            && (candidate.hasData(DialogueRegistries.NPC_NAME) || NpcBindings.mayBeNamed(candidate) || NpcParts.mightCare(server, candidate)));
+                            && (Attachments.hasData(candidate, DialogueRegistries.NPC_NAME) || NpcBindings.mayBeNamed(candidate) || NpcParts.mightCare(server, candidate)));
             if (around.isEmpty()) {
                 continue;
             }
@@ -166,11 +168,11 @@ public final class NpcNames {
             given = given.withShown(null);
         }
         if (given.equals(Given.NONE)) {
-            if (entity.hasData(DialogueRegistries.NPC_NAME)) {
-                entity.removeData(DialogueRegistries.NPC_NAME);
+            if (Attachments.hasData(entity, DialogueRegistries.NPC_NAME)) {
+                Attachments.removeData(entity, DialogueRegistries.NPC_NAME);
             }
         } else if (!given.equals(original)) {
-            entity.setData(DialogueRegistries.NPC_NAME, given);
+            Attachments.setData(entity, DialogueRegistries.NPC_NAME, given);
         }
     }
 
@@ -185,13 +187,13 @@ public final class NpcNames {
             outcome.setCustomName(null);
             outcome.setCustomNameVisible(false);
         }
-        outcome.removeData(DialogueRegistries.NPC_NAME);
+        Attachments.removeData(outcome, DialogueRegistries.NPC_NAME);
     }
 
     /** What the mod gave the entity; an older world marked it with a tag instead. */
     private static Given given(Entity entity) {
-        if (entity.hasData(DialogueRegistries.NPC_NAME)) {
-            return entity.getData(DialogueRegistries.NPC_NAME);
+        if (Attachments.hasData(entity, DialogueRegistries.NPC_NAME)) {
+            return Attachments.getData(entity, DialogueRegistries.NPC_NAME);
         }
         if (entity.getTags().contains(NAMED_TAG) && !entity.level().isClientSide()) {
             entity.removeTag(NAMED_TAG);
@@ -218,14 +220,14 @@ public final class NpcNames {
         Map<StoryText, Integer> used = new HashMap<>();
         names.forEach(name -> used.put(name, 0));
         for (Entity other : entity.level().getEntities(entity, entity.getBoundingBox().inflate(AROUND),
-                candidate -> candidate.hasData(DialogueRegistries.NPC_NAME))) {
-            Given theirs = other.getData(DialogueRegistries.NPC_NAME);
+                candidate -> Attachments.hasData(candidate, DialogueRegistries.NPC_NAME))) {
+            Given theirs = Attachments.getData(other, DialogueRegistries.NPC_NAME);
             if (theirs.node().isPresent() && theirs.node().get().equals(node) && theirs.name().isPresent()) {
                 used.computeIfPresent(theirs.name().get(), (name, count) -> count + 1);
             }
         }
         int least = used.values().stream().mapToInt(Integer::intValue).min().orElse(0);
         List<StoryText> fewest = names.stream().distinct().filter(name -> used.get(name) == least).toList();
-        return fewest.get(entity.getRandom().nextInt(fewest.size()));
+        return fewest.get(entity.level().getRandom().nextInt(fewest.size()));
     }
 }

@@ -6,6 +6,7 @@ import dev.dzenthai.storybound.core.text.StoryText;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * A KubeJS script block of the dev mode's story canvas, in {@code config/storybound/kubejs/}: a KubeJS handler the story
@@ -20,12 +21,12 @@ import net.minecraft.resources.ResourceLocation;
 public record ScriptDefinition(Optional<StoryText> title, Optional<String> description, Optional<String> file, Optional<ResourceLocation> hook,
                                List<Target> leadsTo, boolean hidden) {
     public static final Codec<ScriptDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            StoryText.CODEC.optionalFieldOf("title").forGetter(ScriptDefinition::title),
-            Codec.STRING.optionalFieldOf("description").forGetter(ScriptDefinition::description),
-            Codec.STRING.optionalFieldOf("file").forGetter(ScriptDefinition::file),
-            ResourceLocation.CODEC.optionalFieldOf("hook").forGetter(ScriptDefinition::hook),
-            Target.CODEC.listOf().optionalFieldOf("leads_to", List.of()).forGetter(ScriptDefinition::leadsTo),
-            Codec.BOOL.optionalFieldOf("hidden", false).forGetter(ScriptDefinition::hidden)
+            Codecs.optionalFieldOf(StoryText.CODEC, "title").forGetter(ScriptDefinition::title),
+            Codecs.optionalFieldOf(Codec.STRING, "description").forGetter(ScriptDefinition::description),
+            Codecs.optionalFieldOf(Codec.STRING, "file").forGetter(ScriptDefinition::file),
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "hook").forGetter(ScriptDefinition::hook),
+            Codecs.optionalFieldOf(Target.CODEC.listOf(), "leads_to", List.of()).forGetter(ScriptDefinition::leadsTo),
+            Codecs.optionalFieldOf(Codec.BOOL, "hidden", false).forGetter(ScriptDefinition::hidden)
     ).apply(instance, ScriptDefinition::new));
 
     /** A definition by its type ({@code quest}, {@code dialogue}...; the namespace defaults to storybound) and id. */

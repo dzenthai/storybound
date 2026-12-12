@@ -30,7 +30,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.network.PacketDistributor;
+import dev.dzenthai.storybound.platform.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -54,10 +54,6 @@ public class DocumentScreen extends Screen {
     private static final int NOTE_HEIGHT = 320;
     private static final int CONTRACT_WIDTH = 288;
     private static final int CONTRACT_HEIGHT = 384;
-    private static final ResourceLocation PAGE_FORWARD = ResourceLocation.withDefaultNamespace("widget/page_forward");
-    private static final ResourceLocation PAGE_FORWARD_HIGHLIGHTED = ResourceLocation.withDefaultNamespace("widget/page_forward_highlighted");
-    private static final ResourceLocation PAGE_BACKWARD = ResourceLocation.withDefaultNamespace("widget/page_backward");
-    private static final ResourceLocation PAGE_BACKWARD_HIGHLIGHTED = ResourceLocation.withDefaultNamespace("widget/page_backward_highlighted");
     private static final int ARROW_WIDTH = 23;
     private static final int ARROW_HEIGHT = 13;
     private static final int SCROLL_LINES = 3;
@@ -308,15 +304,15 @@ public class DocumentScreen extends Screen {
         return rightPageX() + pageWidth() - ARROW_WIDTH;
     }
 
-    /** Minecraft's blur and darkening, then the world a step dimmer, as behind the Adventure Menu. */
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+    /** Minecraft's darkening, then the world a step dimmer, as behind the Adventure Menu. */
+    private void renderDimmed(GuiGraphics graphics) {
+        renderBackground(graphics);
         JournalSkin.dimWorld(graphics, width, height);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderDimmed(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         if (definition == null) {
             graphics.drawCenteredString(font, Component.translatable("storybound.document.unknown", documentId.toString()), width / 2, height / 2, 0xFF5555);
@@ -366,10 +362,9 @@ public class DocumentScreen extends Screen {
 
     private void drawPageArrow(GuiGraphics graphics, int x, int y, boolean forward, boolean hover) {
         if (!readingBook) {
-            ResourceLocation sprite = forward
-                    ? (hover ? PAGE_FORWARD_HIGHLIGHTED : PAGE_FORWARD)
-                    : (hover ? PAGE_BACKWARD_HIGHLIGHTED : PAGE_BACKWARD);
-            graphics.blitSprite(sprite, x, y, ARROW_WIDTH, ARROW_HEIGHT);
+            // Vanilla's page arrows, from the book texture.
+            graphics.blit(net.minecraft.client.gui.screens.inventory.BookViewScreen.BOOK_LOCATION, x, y, hover ? ARROW_WIDTH : 0,
+                    forward ? 192 : 192 + ARROW_HEIGHT, ARROW_WIDTH, ARROW_HEIGHT);
             return;
         }
         // The scroll arrows' page-turning kind, in the middle of the arrow's place.
@@ -378,7 +373,7 @@ public class DocumentScreen extends Screen {
     }
 
     private void renderScrolling(GuiGraphics graphics, int mouseX, int mouseY) {
-        SbtLayout.Page page = pages.isEmpty() ? new SbtLayout.Page(List.of()) : pages.getFirst();
+        SbtLayout.Page page = pages.isEmpty() ? new SbtLayout.Page(List.of()) : pages.get(0);
         scroll = Math.max(0, Math.min(scroll, maxScroll(page)));
         float frame = ease();
         graphics.pose().pushPose();
@@ -463,7 +458,7 @@ public class DocumentScreen extends Screen {
     }
 
     private void renderPrintedSheet(GuiGraphics graphics, int mouseX, int mouseY) {
-        SbtLayout.Page page = pages.isEmpty() ? new SbtLayout.Page(List.of()) : pages.getFirst();
+        SbtLayout.Page page = pages.isEmpty() ? new SbtLayout.Page(List.of()) : pages.get(0);
         scroll = Math.max(0, Math.min(scroll, maxScroll(page)));
         float frame = ease();
         GuiGraphics sheet = new BookGuiGraphics(minecraft, graphics, new BookViewport(scale, left, top));
@@ -545,15 +540,14 @@ public class DocumentScreen extends Screen {
     private void drawLines(GuiGraphics graphics, List<SbtLayout.Line> lines, int x, int y) {
         int lineY = y;
         for (SbtLayout.Line line : lines) {
-            switch (line) {
-                case SbtLayout.TextLine text -> {
-                    FormattedCharSequence styled = printedSurface()
-                            ? sink -> text.text().accept((index, span, codePoint) -> sink.accept(index,
-                                    span.isBold() && span.getColor() == null ? span.withColor(UiPalette.DARK_BROWN) : span, codePoint))
-                            : text.text();
-                    graphics.drawString(font, styled, x, lineY + (text.height() - font.lineHeight) / 2 + 1, style.color(), false);
-                }
-                case SbtLayout.ImageLine image -> graphics.blit(StoryImageFiles.resolveTexture(image.texture()),
+            if (line instanceof SbtLayout.TextLine text) {
+                FormattedCharSequence styled = printedSurface()
+                        ? sink -> text.text().accept((index, span, codePoint) -> sink.accept(index,
+                                span.isBold() && span.getColor() == null ? span.withColor(UiPalette.DARK_BROWN) : span, codePoint))
+                        : text.text();
+                graphics.drawString(font, styled, x, lineY + (text.height() - font.lineHeight) / 2 + 1, style.color(), false);
+            } else if (line instanceof SbtLayout.ImageLine image) {
+                graphics.blit(StoryImageFiles.resolveTexture(image.texture()),
                         x, lineY, 0, 0, image.width(), image.height(), image.width(), image.height());
             }
             lineY += line.height();
@@ -605,7 +599,7 @@ public class DocumentScreen extends Screen {
         if (!book && definition != null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             double x = (mouseX - left) / scale;
             double y = (mouseY - top) / scale;
-            SbtLayout.Page page = pages.isEmpty() ? new SbtLayout.Page(List.of()) : pages.getFirst();
+            SbtLayout.Page page = pages.isEmpty() ? new SbtLayout.Page(List.of()) : pages.get(0);
             boolean up = scroll > 0 && ScrollArrows.contains(arrowsX(), textTop(), 1, x, y);
             boolean down = scroll < maxScroll(page) && ScrollArrows.contains(arrowsX(), downArrowTop(), 1, x, y);
             if (up || down) {
@@ -634,7 +628,7 @@ public class DocumentScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (book) {
             turn(scrollY > 0 ? -1 : 1);
         } else {
@@ -645,7 +639,7 @@ public class DocumentScreen extends Screen {
 
     /** Scrolls the text, kept within it, with the soft click when it moved. */
     private void scrollBy(int delta) {
-        SbtLayout.Page page = pages.isEmpty() ? new SbtLayout.Page(List.of()) : pages.getFirst();
+        SbtLayout.Page page = pages.isEmpty() ? new SbtLayout.Page(List.of()) : pages.get(0);
         int before = scroll;
         scroll = Math.max(0, Math.min(scroll + delta, maxScroll(page)));
         if (scroll != before) {

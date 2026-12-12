@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Where a waypoint points: {@code { "pos": [x, y, z], "dimension": "minecraft:overworld" }}, {@code { "entity": "<uuid>" }},
@@ -29,14 +30,26 @@ public sealed interface WaypointTarget {
             either -> either.map(fixed -> (WaypointTarget) fixed, rest -> rest.map(follow -> (WaypointTarget) follow,
                     more -> more.map(structure -> (WaypointTarget) structure, last -> last.map(npc -> (WaypointTarget) npc,
                             end -> end.map(boss -> (WaypointTarget) boss, lastTarget -> lastTarget.map(nearest -> (WaypointTarget) nearest, poi -> poi)))))),
-            target -> switch (target) {
-                case Fixed fixed -> Either.left(fixed);
-                case Follow follow -> Either.right(Either.left(follow));
-                case Structure structure -> Either.right(Either.right(Either.left(structure)));
-                case Npc npc -> Either.right(Either.right(Either.right(Either.left(npc))));
-                case Boss boss -> Either.right(Either.right(Either.right(Either.right(Either.left(boss)))));
-                case Nearest nearest -> Either.right(Either.right(Either.right(Either.right(Either.right(Either.left(nearest))))));
-                case Poi poi -> Either.right(Either.right(Either.right(Either.right(Either.right(Either.right(poi))))));
+            target -> {
+                if (target instanceof Fixed fixed) {
+                    return Either.left(fixed);
+                }
+                if (target instanceof Follow follow) {
+                    return Either.right(Either.left(follow));
+                }
+                if (target instanceof Structure structure) {
+                    return Either.right(Either.right(Either.left(structure)));
+                }
+                if (target instanceof Npc npc) {
+                    return Either.right(Either.right(Either.right(Either.left(npc))));
+                }
+                if (target instanceof Boss boss) {
+                    return Either.right(Either.right(Either.right(Either.right(Either.left(boss)))));
+                }
+                if (target instanceof Nearest nearest) {
+                    return Either.right(Either.right(Either.right(Either.right(Either.right(Either.left(nearest))))));
+                }
+                return Either.right(Either.right(Either.right(Either.right(Either.right(Either.right((Poi) target))))));
             });
 
     /** The nearest matching point of interest within range of each player. */
@@ -45,7 +58,7 @@ public sealed interface WaypointTarget {
         public static final int MAX_RANGE = dev.dzenthai.storybound.core.logic.PoiLookup.MAX_RANGE;
         public static final Codec<Poi> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 RegistryCodecs.homogeneousList(Registries.POINT_OF_INTEREST_TYPE).fieldOf("poi").forGetter(Poi::poi),
-                Codec.intRange(1, MAX_RANGE).optionalFieldOf("range", DEFAULT_RANGE).forGetter(Poi::range)
+                Codecs.optionalFieldOf(Codec.intRange(1, MAX_RANGE), "range", DEFAULT_RANGE).forGetter(Poi::range)
         ).apply(instance, Poi::new));
     }
 
@@ -54,19 +67,21 @@ public sealed interface WaypointTarget {
      * structure in its dimension, the nearest mob's place; empty for the others.
      */
     static Optional<dev.dzenthai.storybound.core.logic.WorldPlaces.Place> place(WaypointTarget target) {
-        return switch (target) {
-            case Structure structure -> Optional.of(new dev.dzenthai.storybound.core.logic.WorldPlaces.Place(Optional.of(structure.dimension()),
+        if (target instanceof Structure structure) {
+            return Optional.of(new dev.dzenthai.storybound.core.logic.WorldPlaces.Place(Optional.of(structure.dimension()),
                     Optional.empty(), Optional.of(java.util.List.of(structure.structure()))));
-            case Nearest nearest -> Optional.of(nearest.entity().place());
-            default -> Optional.empty();
-        };
+        }
+        if (target instanceof Nearest nearest) {
+            return Optional.of(nearest.entity().place());
+        }
+        return Optional.empty();
     }
 
     /** @param dimension defaults to the overworld */
     record Fixed(Vec3 pos, ResourceKey<Level> dimension) implements WaypointTarget {
         public static final Codec<Fixed> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Vec3.CODEC.fieldOf("pos").forGetter(Fixed::pos),
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension", Level.OVERWORLD).forGetter(Fixed::dimension)
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension", Level.OVERWORLD).forGetter(Fixed::dimension)
         ).apply(instance, Fixed::new));
     }
 
@@ -86,9 +101,9 @@ public sealed interface WaypointTarget {
     record Structure(StructureRef structure, ResourceKey<Level> dimension, int searchRadius, Optional<BlockPos> origin) implements WaypointTarget {
         public static final Codec<Structure> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 StructureRef.CODEC.fieldOf("structure").forGetter(Structure::structure),
-                Level.RESOURCE_KEY_CODEC.optionalFieldOf("dimension", Level.OVERWORLD).forGetter(Structure::dimension),
-                Codec.intRange(1, 512).optionalFieldOf("search_radius", StructureRef.DEFAULT_SEARCH_RADIUS).forGetter(Structure::searchRadius),
-                BlockPos.CODEC.optionalFieldOf("origin").forGetter(Structure::origin)
+                Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension", Level.OVERWORLD).forGetter(Structure::dimension),
+                Codecs.optionalFieldOf(Codec.intRange(1, 512), "search_radius", StructureRef.DEFAULT_SEARCH_RADIUS).forGetter(Structure::searchRadius),
+                Codecs.optionalFieldOf(BlockPos.CODEC, "origin").forGetter(Structure::origin)
         ).apply(instance, Structure::new));
 
         StructureLocator.Search searchFrom(BlockPos from) {
@@ -106,7 +121,7 @@ public sealed interface WaypointTarget {
     record Npc(ResourceLocation npc, int range) implements WaypointTarget {
         public static final Codec<Npc> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("npc").forGetter(Npc::npc),
-                Codec.intRange(1, 256).optionalFieldOf("range", Nearest.DEFAULT_RANGE).forGetter(Npc::range)
+                Codecs.optionalFieldOf(Codec.intRange(1, 256), "range", Nearest.DEFAULT_RANGE).forGetter(Npc::range)
         ).apply(instance, Npc::new));
     }
 
@@ -119,7 +134,7 @@ public sealed interface WaypointTarget {
     record Boss(ResourceLocation boss, int range) implements WaypointTarget {
         public static final Codec<Boss> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("boss").forGetter(Boss::boss),
-                Codec.intRange(1, 256).optionalFieldOf("range", Nearest.DEFAULT_RANGE).forGetter(Boss::range)
+                Codecs.optionalFieldOf(Codec.intRange(1, 256), "range", Nearest.DEFAULT_RANGE).forGetter(Boss::range)
         ).apply(instance, Boss::new));
     }
 
@@ -133,7 +148,7 @@ public sealed interface WaypointTarget {
         public static final int DEFAULT_RANGE = 64;
         public static final Codec<Nearest> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 EntitySelector.TYPES_OR_SELECTOR.fieldOf("nearest").forGetter(Nearest::entity),
-                Codec.intRange(1, 256).optionalFieldOf("range", DEFAULT_RANGE).forGetter(Nearest::range)
+                Codecs.optionalFieldOf(Codec.intRange(1, 256), "range", DEFAULT_RANGE).forGetter(Nearest::range)
         ).apply(instance, Nearest::new));
     }
 }

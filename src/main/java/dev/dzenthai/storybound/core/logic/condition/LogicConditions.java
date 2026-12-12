@@ -12,6 +12,7 @@ import dev.dzenthai.storybound.core.logic.ScriptHooks;
 import dev.dzenthai.storybound.core.logic.StoryContext;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Combinators, randomness and script hooks. */
 public final class LogicConditions {
@@ -109,7 +110,7 @@ public final class LogicConditions {
     public record Script(ResourceLocation id, JsonObject args) implements Condition {
         public static final MapCodec<Script> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("id").forGetter(Script::id),
-                LogicCodecs.JSON_OBJECT.optionalFieldOf("args", new JsonObject()).forGetter(Script::args)
+                Codecs.optionalFieldOf(LogicCodecs.JSON_OBJECT, "args", new JsonObject()).forGetter(Script::args)
         ).apply(instance, Script::new));
 
         @Override

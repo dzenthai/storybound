@@ -62,7 +62,7 @@ public abstract class ListDetailView<E> extends MenuView {
 
     /** The entry to select when nothing is selected yet. */
     protected @Nullable E preferredSelection(List<E> entries) {
-        return entries.isEmpty() ? null : entries.getFirst();
+        return entries.isEmpty() ? null : entries.get(0);
     }
 
     protected boolean isUnseen(E entry) {
@@ -351,7 +351,7 @@ public abstract class ListDetailView<E> extends MenuView {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (mouseX < detailX()) {
             scrollList(-(int) Math.signum(scrollY) * 2);
         } else {

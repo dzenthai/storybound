@@ -9,23 +9,23 @@ import dev.dzenthai.storybound.core.event.PartyEvent;
 import dev.dzenthai.storybound.core.event.QuestChangedEvent;
 import dev.dzenthai.storybound.core.event.StoryValueChangedEvent;
 import java.util.Locale;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 
-/** Forwards Storybound events from the NeoForge bus to server scripts. Posts only when a script listens. */
+/** Forwards Storybound events from the Forge bus to server scripts. Posts only when a script listens. */
 final class StoryboundKubeBridge {
     private StoryboundKubeBridge() {}
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener(StoryboundKubeBridge::onValueChanged);
-        NeoForge.EVENT_BUS.addListener(StoryboundKubeBridge::onCustomTrigger);
-        NeoForge.EVENT_BUS.addListener(StoryboundKubeBridge::onPartyJoined);
-        NeoForge.EVENT_BUS.addListener(StoryboundKubeBridge::onPartyLeft);
-        NeoForge.EVENT_BUS.addListener(StoryboundKubeBridge::onQuestChanged);
-        NeoForge.EVENT_BUS.addListener(StoryboundKubeBridge::onDialogueStarted);
-        NeoForge.EVENT_BUS.addListener(StoryboundKubeBridge::onDialogueEnded);
-        NeoForge.EVENT_BUS.addListener(StoryboundKubeBridge::onNpcInteract);
-        NeoForge.EVENT_BUS.addListener(StoryboundKubeBridge::onCodexUnlocked);
-        NeoForge.EVENT_BUS.addListener(StoryboundKubeBridge::onBossDefeated);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundKubeBridge::onValueChanged);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundKubeBridge::onCustomTrigger);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundKubeBridge::onPartyJoined);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundKubeBridge::onPartyLeft);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundKubeBridge::onQuestChanged);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundKubeBridge::onDialogueStarted);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundKubeBridge::onDialogueEnded);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundKubeBridge::onNpcInteract);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundKubeBridge::onCodexUnlocked);
+        MinecraftForge.EVENT_BUS.addListener(StoryboundKubeBridge::onBossDefeated);
     }
 
     private static void onValueChanged(StoryValueChangedEvent event) {

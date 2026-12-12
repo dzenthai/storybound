@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.module.codex;
 
+import dev.dzenthai.storybound.platform.DatapackSync;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.core.data.DefinitionType;
 import dev.dzenthai.storybound.core.data.ValidationIssue;
@@ -24,10 +25,10 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Unit;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
 
 public final class CodexEvents {
     private static final String SOURCE = Storybound.id("codex").toString();
@@ -58,15 +59,19 @@ public final class CodexEvents {
                     sources.add(Unlock.Source.KILLED);
                 }
                 for (Unlock.Source source : sources) {
-                    Trigger<?> trigger = switch (source) {
-                        case Unlock.Source.Seen seen -> definition.entity().<Trigger<?>>map(set -> new CoreTriggers.EntitySeen(Optional.of(EntitySelector.ofTypes(set)))).orElse(null);
-                        case Unlock.Source.Killed killed -> definition.entity().<Trigger<?>>map(set -> new CoreTriggers.EntityKilled(Optional.of(EntitySelector.ofTypes(set)), true, false)).orElse(null);
-                        case Unlock.Source.Visited visited -> definition.place().filter(place -> !place.isEmpty()).<Trigger<?>>map(PlaceVisited::new).orElse(null);
-                        case Unlock.Source.Read read -> new DocumentLogic.Read(Optional.of(read.document()), false);
-                        case Unlock.Source.Observed observed -> definition.entity().<Trigger<?>>map(set -> CoreTriggers.Observed.of(
+                    Trigger<?> trigger = null;
+                    if (source instanceof Unlock.Source.Seen) {
+                        trigger = definition.entity().<Trigger<?>>map(set -> new CoreTriggers.EntitySeen(Optional.of(EntitySelector.ofTypes(set)))).orElse(null);
+                    } else if (source instanceof Unlock.Source.Killed) {
+                        trigger = definition.entity().<Trigger<?>>map(set -> new CoreTriggers.EntityKilled(Optional.of(EntitySelector.ofTypes(set)), true, false)).orElse(null);
+                    } else if (source instanceof Unlock.Source.Visited) {
+                        trigger = definition.place().filter(place -> !place.isEmpty()).<Trigger<?>>map(PlaceVisited::new).orElse(null);
+                    } else if (source instanceof Unlock.Source.Read read) {
+                        trigger = new DocumentLogic.Read(Optional.of(read.document()), false);
+                    } else if (source instanceof Unlock.Source.Observed observed) {
+                        trigger = definition.entity().<Trigger<?>>map(set -> CoreTriggers.Observed.of(
                                 EntitySelector.ofTypes(set), observed.seconds())).orElse(null);
-                        case Unlock.Source.Manual manual -> null;
-                    };
+                    }
                     if (trigger != null) {
                         subscriptions.add(subscribe("codex " + entry + " " + source, trigger, entry, source));
                     }
@@ -87,7 +92,7 @@ public final class CodexEvents {
     }
 
     private static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(player -> {
+        DatapackSync.players(event).forEach(player -> {
             Codex.catchUpReads(player);
             Codex.sync(player);
         });

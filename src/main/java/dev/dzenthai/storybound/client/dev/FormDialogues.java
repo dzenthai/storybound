@@ -144,7 +144,7 @@ abstract class FormDialogues extends FormWaypoints {
      * Without any written, the default: the entity the dialogue was started with.
      */
     static String participantsSummary(@Nullable JsonElement value) {
-        if (!(value instanceof JsonObject participants) || participants.isEmpty()) {
+        if (!(value instanceof JsonObject participants) || participants.entrySet().isEmpty()) {
             return DevUi.str("dialogue.participants.default");
         }
         List<String> parts = new ArrayList<>();
@@ -428,7 +428,7 @@ abstract class FormDialogues extends FormWaypoints {
         boolean dialogueWritten = orDialogue && holder != null && holder.get("dialogue") instanceof JsonPrimitive;
         String written = dialogueWritten ? "dialogue" : value instanceof JsonPrimitive ? "node" : value instanceof JsonObject ? "text" : null;
         List<String> modes = orDialogue ? (clickEntry ? List.of("dialogue", "node", "text") : List.of("text", "node", "dialogue")) : List.of("text", "node");
-        String mode = written != null ? written : entityModes.getOrDefault(at.toString(), modes.getFirst());
+        String mode = written != null ? written : entityModes.getOrDefault(at.toString(), modes.get(0));
         int modeW = Math.min(150, w * 2 / 5);
         Button switcher = Button.builder(Component.literal(DevUi.str("phrases.mode." + mode) + " \u25B8"), b -> {
             JsonObject target = ensureObject(path);

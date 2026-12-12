@@ -7,9 +7,9 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +24,7 @@ public final class DefinitionType<T> {
     private final Codec<T> codec;
     private final @Nullable Predicate<T> syncFilter;
     private final UnaryOperator<T> clientView;
-    private final Supplier<StreamCodec<RegistryFriendlyByteBuf, T>> streamCodec;
+    private final Supplier<StreamCodec<FriendlyByteBuf, T>> streamCodec;
     private final DefinitionStore<T> serverStore = new DefinitionStore<>();
     private final DefinitionStore<T> clientStore = new DefinitionStore<>();
 
@@ -69,7 +69,7 @@ public final class DefinitionType<T> {
         return codec;
     }
 
-    public StreamCodec<RegistryFriendlyByteBuf, T> streamCodec() {
+    public StreamCodec<FriendlyByteBuf, T> streamCodec() {
         return streamCodec.get();
     }
 

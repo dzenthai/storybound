@@ -29,8 +29,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.server.players.ServerOpListEntry;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /** The dev mode editor's server side: saving to and deleting from the story folder, permissions, ids that are not paths, dialogue layouts. */
 @SuppressWarnings("removal")
@@ -43,15 +43,15 @@ public final class DevModeGameTests {
 
     @GameTest(template = "empty")
     public static void savesAndDeletesInTheStoryFolder(GameTestHelper helper) {
-        ServerPlayer author = helper.makeMockServerPlayerInLevel();
-        ServerPlayer guest = helper.makeMockServerPlayerInLevel();
+        ServerPlayer author = MockPlayers.inLevel(helper);
+        ServerPlayer guest = MockPlayers.inLevel(helper);
         PlayerList players = helper.getLevel().getServer().getPlayerList();
         // GameTest servers give operators level 0, so the author gets an explicit level.
         players.getOps().add(new ServerOpListEntry(author.getGameProfile(), 4, false));
         DefinitionStore<QuestDefinition> store = QuestRegistries.QUESTS.serverStore();
         ResourceLocation type = QuestRegistries.QUESTS.id();
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("gametest", "dev_saved");
-        ResourceLocation escape = ResourceLocation.fromNamespaceAndPath("gametest", "../../dev_escape");
+        ResourceLocation id = new ResourceLocation("gametest", "dev_saved");
+        ResourceLocation escape = new ResourceLocation("gametest", "../../dev_escape");
         Path root = StoryProjects.primaryRoot();
         Path file = ConfigStorySource.fileFor(root, QuestRegistries.QUESTS, id);
         try {
@@ -91,12 +91,12 @@ public final class DevModeGameTests {
 
     @GameTest(template = "empty")
     public static void savingKeepsTheAuthorsFile(GameTestHelper helper) {
-        ServerPlayer author = helper.makeMockServerPlayerInLevel();
+        ServerPlayer author = MockPlayers.inLevel(helper);
         PlayerList players = helper.getLevel().getServer().getPlayerList();
         players.getOps().add(new ServerOpListEntry(author.getGameProfile(), 4, false));
         DefinitionStore<QuestDefinition> store = QuestRegistries.QUESTS.serverStore();
         ResourceLocation type = QuestRegistries.QUESTS.id();
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("gametest", "dev_as_written");
+        ResourceLocation id = new ResourceLocation("gametest", "dev_as_written");
         Path file = ConfigStorySource.fileFor(StoryProjects.primaryRoot(), QuestRegistries.QUESTS, id);
         try {
             // Written by hand: four spaces, Windows line ends, the category first, a default written out, a note the game does not know.
@@ -129,10 +129,10 @@ public final class DevModeGameTests {
 
     @GameTest(template = "empty")
     public static void aDialogueTakesItsLayoutAlong(GameTestHelper helper) {
-        ServerPlayer author = helper.makeMockServerPlayerInLevel();
+        ServerPlayer author = MockPlayers.inLevel(helper);
         PlayerList players = helper.getLevel().getServer().getPlayerList();
         players.getOps().add(new ServerOpListEntry(author.getGameProfile(), 4, false));
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("gametest", "dev_dialogue");
+        ResourceLocation id = new ResourceLocation("gametest", "dev_dialogue");
         Path root = StoryProjects.primaryRoot();
         Path dialogueFile = ConfigStorySource.fileFor(root, DialogueRegistries.DIALOGUES, id);
         Path layoutFile = ConfigStorySource.fileFor(root, CoreDefinitions.DIALOGUE_LAYOUTS, id);
@@ -157,9 +157,9 @@ public final class DevModeGameTests {
 
     @GameTest(template = "empty")
     public static void longTextsAreSavedInsideTheStoryFolderOnly(GameTestHelper helper) {
-        ServerPlayer author = helper.makeMockServerPlayerInLevel();
+        ServerPlayer author = MockPlayers.inLevel(helper);
         PlayerList players = helper.getLevel().getServer().getPlayerList();
-        ResourceLocation section = ResourceLocation.fromNamespaceAndPath("gametest", "codex/dev_text/base");
+        ResourceLocation section = new ResourceLocation("gametest", "codex/dev_text/base");
         Path root = StoryProjects.primaryRoot();
         Path file = ConfigStorySource.sbtFileFor(root, "en_us", section);
         try {
@@ -169,7 +169,7 @@ public final class DevModeGameTests {
             DevModeServer.saveText(author, section, "en_us", "Seen at **night**.\nNever by day.");
             helper.assertTrue(Files.isRegularFile(file) && read(file).equals("Seen at **night**.\nNever by day."), "the section's text, lines kept");
             helper.assertTrue(ConfigTexts.current().documents().get("en_us").get(section).startsWith("Seen at"), "and loaded for everyone");
-            DevModeServer.saveText(author, ResourceLocation.fromNamespaceAndPath("gametest", "../../../escape"), "en_us", "x");
+            DevModeServer.saveText(author, new ResourceLocation("gametest", "../../../escape"), "en_us", "x");
             helper.assertFalse(Files.exists(root.resolve("..").resolve("escape.sbt").normalize()), "no file outside the story folder");
             DevModeServer.saveText(author, section, "../en_us", "x");
             helper.assertTrue(read(file).startsWith("Seen at"), "not a language code: refused");
@@ -189,7 +189,7 @@ public final class DevModeGameTests {
     @GameTest(template = "empty")
     public static void scriptFilesAreMadeAndReadSafely(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        ResourceLocation hook = ResourceLocation.fromNamespaceAndPath("gametest", "dev_script");
+        ResourceLocation hook = new ResourceLocation("gametest", "dev_script");
         Path folder = DevScripts.folder(server);
         Path file = folder.resolve(DevScripts.fileFor(hook));
         try {
@@ -208,7 +208,7 @@ public final class DevModeGameTests {
             helper.assertTrue(failsWith(IOException.class, () -> DevScripts.createStub(server, hook, DevScripts.Kind.CONDITION)), "an existing file is never replaced");
             helper.assertTrue(read(file).equals(before), "and stays as it was");
             helper.assertTrue(failsWith(IllegalArgumentException.class,
-                    () -> DevScripts.createStub(server, ResourceLocation.fromNamespaceAndPath("gametest", "../../dev_escape"), DevScripts.Kind.ACTION)),
+                    () -> DevScripts.createStub(server, new ResourceLocation("gametest", "../../dev_escape"), DevScripts.Kind.ACTION)),
                     "a handler id with .. is not a file name");
             helper.assertFalse(Files.exists(folder.resolve("dev_escape.js")) || Files.exists(folder.getParent().resolve("dev_escape.js")), "and nothing is written");
         } catch (IOException e) {

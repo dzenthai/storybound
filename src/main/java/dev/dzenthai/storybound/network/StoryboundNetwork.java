@@ -1,10 +1,10 @@
 package dev.dzenthai.storybound.network;
 
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import dev.dzenthai.storybound.platform.PayloadChannel;
+import dev.dzenthai.storybound.platform.PacketDistributor;
+import dev.dzenthai.storybound.platform.PayloadRegistrar;
 
 public final class StoryboundNetwork {
     /** Bumped on any incompatible packet change; a client with another version cannot connect. */
@@ -12,8 +12,11 @@ public final class StoryboundNetwork {
 
     private StoryboundNetwork() {}
 
-    public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
+    public static void register() {
+        PayloadChannel.open(PROTOCOL_VERSION, StoryboundNetwork::registerPayloads);
+    }
+
+    private static void registerPayloads(PayloadRegistrar registrar) {
         DevProjectPayloads.register(registrar);
         registrar.playToClient(SyncDefinitionsPayload.TYPE, SyncDefinitionsPayload.STREAM_CODEC, SyncDefinitionsPayload::handleOnClient);
         registrar.playToClient(SyncStoryValuesPayload.TYPE, SyncStoryValuesPayload.STREAM_CODEC, SyncStoryValuesPayload::handleOnClient);
@@ -67,12 +70,9 @@ public final class StoryboundNetwork {
     }
 
     /**
-     * Fake players from other mods and GameTest mock players never negotiate our channels,
-     * and NeoForge throws when sending to such a connection, so those players are skipped.
+     * Fake players from other mods and GameTest mock players never negotiate our channel, so they are skipped.
      */
     public static void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
-        if (player.connection != null && player.connection.hasChannel(payload)) {
-            PacketDistributor.sendToPlayer(player, payload);
-        }
+        PacketDistributor.sendToPlayer(player, payload);
     }
 }

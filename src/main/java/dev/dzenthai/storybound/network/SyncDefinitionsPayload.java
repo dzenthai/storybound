@@ -6,16 +6,17 @@ import dev.dzenthai.storybound.core.data.DefinitionTypes;
 import io.netty.handler.codec.DecoderException;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
 
 /** All synced definitions of one type; fully replaces the client store. */
 public record SyncDefinitionsPayload(Content<?> content) implements CustomPacketPayload {
     public static final Type<SyncDefinitionsPayload> TYPE = new Type<>(Storybound.id("sync_definitions"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, SyncDefinitionsPayload> STREAM_CODEC =
+    public static final StreamCodec<FriendlyByteBuf, SyncDefinitionsPayload> STREAM_CODEC =
             StreamCodec.of((buf, payload) -> write(buf, payload.content()), SyncDefinitionsPayload::read);
 
     public static <T> SyncDefinitionsPayload of(DefinitionType<T> type) {
@@ -31,17 +32,17 @@ public record SyncDefinitionsPayload(Content<?> content) implements CustomPacket
         payload.content().applyToClient();
     }
 
-    private static <T> void write(RegistryFriendlyByteBuf buf, Content<T> content) {
-        ResourceLocation.STREAM_CODEC.encode(buf, content.type().id());
+    private static <T> void write(FriendlyByteBuf buf, Content<T> content) {
+        ByteBufCodecs.RESOURCE_LOCATION.encode(buf, content.type().id());
         buf.writeVarInt(content.values().size());
         content.values().forEach((id, value) -> {
-            ResourceLocation.STREAM_CODEC.encode(buf, id);
+            ByteBufCodecs.RESOURCE_LOCATION.encode(buf, id);
             content.type().streamCodec().encode(buf, value);
         });
     }
 
-    private static SyncDefinitionsPayload read(RegistryFriendlyByteBuf buf) {
-        ResourceLocation typeId = ResourceLocation.STREAM_CODEC.decode(buf);
+    private static SyncDefinitionsPayload read(FriendlyByteBuf buf) {
+        ResourceLocation typeId = ByteBufCodecs.RESOURCE_LOCATION.decode(buf);
         DefinitionType<?> type = DefinitionTypes.get(typeId);
         if (type == null) {
             throw new DecoderException("Unknown Storybound definition type: " + typeId);
@@ -49,11 +50,11 @@ public record SyncDefinitionsPayload(Content<?> content) implements CustomPacket
         return new SyncDefinitionsPayload(readContent(buf, type));
     }
 
-    private static <T> Content<T> readContent(RegistryFriendlyByteBuf buf, DefinitionType<T> type) {
+    private static <T> Content<T> readContent(FriendlyByteBuf buf, DefinitionType<T> type) {
         int size = buf.readVarInt();
         Map<ResourceLocation, T> values = new LinkedHashMap<>(size);
         for (int i = 0; i < size; i++) {
-            values.put(ResourceLocation.STREAM_CODEC.decode(buf), type.streamCodec().decode(buf));
+            values.put(ByteBufCodecs.RESOURCE_LOCATION.decode(buf), type.streamCodec().decode(buf));
         }
         return new Content<>(type, values);
     }

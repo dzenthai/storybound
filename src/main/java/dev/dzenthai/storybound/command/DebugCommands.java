@@ -80,7 +80,7 @@ final class DebugCommands {
             }
             player.sendSystemMessage(Component.translatable("commands.storybound.debug.scenario.started", name,
                     Component.translatable(StoryFolder.SCENARIO + "." + name + ".hint")));
-            TriggerDispatcher.fireCustom(player, ResourceLocation.fromNamespaceAndPath(StoryFolder.SCENARIO, name));
+            TriggerDispatcher.fireCustom(player, new ResourceLocation(StoryFolder.SCENARIO, name));
         }));
         return written;
     }

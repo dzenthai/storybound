@@ -4,9 +4,9 @@ import dev.dzenthai.storybound.core.text.ResolvedText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
@@ -31,13 +31,13 @@ public record ClientWaypoint(String key, ResolvedText name, ResourceLocation dim
                              AreaLook.Marker marker, WaypointTrace.Kind traceKind, List<Vec3> trace, float traceSize) {
     public static final int NO_ENTITY = -1;
     // More fields than StreamCodec.composite takes.
-    public static final StreamCodec<RegistryFriendlyByteBuf, ClientWaypoint> STREAM_CODEC = StreamCodec.of(ClientWaypoint::write, ClientWaypoint::read);
+    public static final StreamCodec<FriendlyByteBuf, ClientWaypoint> STREAM_CODEC = StreamCodec.of(ClientWaypoint::write, ClientWaypoint::read);
 
-    private static ClientWaypoint read(RegistryFriendlyByteBuf buf) {
-        return new ClientWaypoint(ByteBufCodecs.STRING_UTF8.decode(buf), ResolvedText.STREAM_CODEC.decode(buf), ResourceLocation.STREAM_CODEC.decode(buf),
+    private static ClientWaypoint read(FriendlyByteBuf buf) {
+        return new ClientWaypoint(ByteBufCodecs.STRING_UTF8.decode(buf), ResolvedText.STREAM_CODEC.decode(buf), ByteBufCodecs.RESOURCE_LOCATION.decode(buf),
                 new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()), buf.readVarInt() - 1, buf.readFloat(), buf.readBoolean(), buf.readBoolean(),
                 buf.readInt(),
-                ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC).decode(buf), buf.readBoolean(), buf.readEnum(AreaLook.Marker.class),
+                ByteBufCodecs.optional(ByteBufCodecs.RESOURCE_LOCATION).decode(buf), buf.readBoolean(), buf.readEnum(AreaLook.Marker.class),
                 buf.readEnum(WaypointTrace.Kind.class), readPoints(buf), buf.readFloat());
     }
 
@@ -46,7 +46,7 @@ public record ClientWaypoint(String key, ResolvedText name, ResourceLocation dim
         return traceKind != WaypointTrace.Kind.NONE;
     }
 
-    private static List<Vec3> readPoints(RegistryFriendlyByteBuf buf) {
+    private static List<Vec3> readPoints(FriendlyByteBuf buf) {
         int size = buf.readVarInt();
         List<Vec3> points = new ArrayList<>(Math.min(size, WaypointTrace.MAX_POINTS));
         for (int i = 0; i < size; i++) {
@@ -55,10 +55,10 @@ public record ClientWaypoint(String key, ResolvedText name, ResourceLocation dim
         return List.copyOf(points);
     }
 
-    private static void write(RegistryFriendlyByteBuf buf, ClientWaypoint waypoint) {
+    private static void write(FriendlyByteBuf buf, ClientWaypoint waypoint) {
         ByteBufCodecs.STRING_UTF8.encode(buf, waypoint.key());
         ResolvedText.STREAM_CODEC.encode(buf, waypoint.name());
-        ResourceLocation.STREAM_CODEC.encode(buf, waypoint.dimension());
+        ByteBufCodecs.RESOURCE_LOCATION.encode(buf, waypoint.dimension());
         buf.writeDouble(waypoint.pos().x);
         buf.writeDouble(waypoint.pos().y);
         buf.writeDouble(waypoint.pos().z);
@@ -67,7 +67,7 @@ public record ClientWaypoint(String key, ResolvedText name, ResourceLocation dim
         buf.writeBoolean(waypoint.showRadius());
         buf.writeBoolean(waypoint.showRing());
         buf.writeInt(waypoint.color());
-        ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC).encode(buf, waypoint.quest());
+        ByteBufCodecs.optional(ByteBufCodecs.RESOURCE_LOCATION).encode(buf, waypoint.quest());
         buf.writeBoolean(waypoint.placed());
         buf.writeEnum(waypoint.marker());
         buf.writeEnum(waypoint.traceKind());

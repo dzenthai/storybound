@@ -21,7 +21,7 @@ class ProjectDraftsTest {
     @Test
     void switchingRestoresOnlyTheSelectedStoryDraftsAndTranslations() {
         var type = ClientDevStore.TYPE_QUEST;
-        var id = ResourceLocation.parse("example:draft");
+        var id = new ResourceLocation("example:draft");
         JsonObject text = new JsonObject();
         select("default");
         ClientDevStore.putDraft(type, id, "{\"title\":\"First\"}");

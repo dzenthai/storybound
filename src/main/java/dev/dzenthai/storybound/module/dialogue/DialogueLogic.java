@@ -23,22 +23,23 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.trading.Merchant;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** The dialogue module's additions to the logic language. */
 public final class DialogueLogic {
     static final DeferredRegister<ActionType<?>> REGISTER_ACTIONS = DeferredRegister.create(LogicRegistries.ACTION_TYPE_KEY, Storybound.MOD_ID);
     static final DeferredRegister<TriggerType<?, ?>> REGISTER_TRIGGERS = DeferredRegister.create(LogicRegistries.TRIGGER_TYPE_KEY, Storybound.MOD_ID);
 
-    public static final DeferredHolder<ActionType<?>, ActionType<StartDialogue>> START_DIALOGUE =
+    public static final RegistryObject<ActionType<StartDialogue>> START_DIALOGUE =
             REGISTER_ACTIONS.register("start_dialogue", () -> new ActionType<>(StartDialogue.CODEC));
-    public static final DeferredHolder<ActionType<?>, ActionType<EndDialogue>> END_DIALOGUE =
+    public static final RegistryObject<ActionType<EndDialogue>> END_DIALOGUE =
             REGISTER_ACTIONS.register("end_dialogue", () -> new ActionType<>(EndDialogue.CODEC));
-    public static final DeferredHolder<ActionType<?>, ActionType<OpenTrade>> OPEN_TRADE =
+    public static final RegistryObject<ActionType<OpenTrade>> OPEN_TRADE =
             REGISTER_ACTIONS.register("open_trade", () -> new ActionType<>(OpenTrade.CODEC));
-    public static final DeferredHolder<TriggerType<?, ?>, TriggerType<DialogueEnded, Ended>> DIALOGUE_ENDED =
+    public static final RegistryObject<TriggerType<DialogueEnded, Ended>> DIALOGUE_ENDED =
             REGISTER_TRIGGERS.register("dialogue_ended", () -> new TriggerType<>(DialogueEnded.CODEC));
 
     private DialogueLogic() {}
@@ -55,7 +56,7 @@ public final class DialogueLogic {
     public record StartDialogue(ResourceLocation dialogue, Optional<EntitySelector> speaker) implements Action {
         public static final MapCodec<StartDialogue> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("dialogue").forGetter(StartDialogue::dialogue),
-                EntitySelector.CODEC.optionalFieldOf("speaker").forGetter(StartDialogue::speaker)
+                Codecs.optionalFieldOf(EntitySelector.CODEC, "speaker").forGetter(StartDialogue::speaker)
         ).apply(instance, StartDialogue::new));
 
         @Override
@@ -175,8 +176,8 @@ public final class DialogueLogic {
     /** Fires when a dialogue finishes (not when it is interrupted; that is {@code on_abort}). */
     public record DialogueEnded(Optional<ResourceLocation> dialogue, Optional<String> node) implements Trigger<Ended> {
         public static final MapCodec<DialogueEnded> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("dialogue").forGetter(DialogueEnded::dialogue),
-                Codec.STRING.optionalFieldOf("node").forGetter(DialogueEnded::node)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "dialogue").forGetter(DialogueEnded::dialogue),
+                Codecs.optionalFieldOf(Codec.STRING, "node").forGetter(DialogueEnded::node)
         ).apply(instance, DialogueEnded::new));
 
         @Override

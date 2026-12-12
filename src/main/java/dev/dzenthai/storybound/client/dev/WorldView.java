@@ -222,7 +222,7 @@ final class WorldView extends GraphView {
         int problems = ClientDevStore.issues().size();
         boolean errors = ClientDevStore.issues().stream().anyMatch(line -> line.startsWith("[ERROR]"));
         Component label = problems == 0 ? Component.literal("✔") : Component.literal("⚠ " + problems)
-                .withColor(errors ? DevUi.ERROR : DevUi.WARN);
+                .withStyle(style -> style.withColor(errors ? DevUi.ERROR : DevUi.WARN));
         DevModeScreen.TopButton otherSection = activeSection == Section.RESTRICTIONS
                 ? new DevModeScreen.TopButton(Component.literal("📦"), DevUi.text("world.loot.tab.tooltip"),
                         () -> switchSection(screen, Section.LOOT))
@@ -296,7 +296,7 @@ final class WorldView extends GraphView {
             }
         }
         if (selected == null && !rows.isEmpty()) {
-            ResourceLocation first = rows.getFirst().id();
+            ResourceLocation first = rows.get(0).id();
             selected = first;
             editing = ClientDevStore.parseObject(all.get(first));
             dirty = false;
@@ -347,7 +347,7 @@ final class WorldView extends GraphView {
                 int count = counts[cat.ordinal()];
                 String labelStr = cat.glyph + " " + DevUi.str("world.cat." + cat.type) + (count > 0 ? " (" + count + ")" : "");
                 Component label = cat == activeCategory
-                        ? Component.literal(labelStr).withColor(DevUi.ACCENT)
+                        ? Component.literal(labelStr).withStyle(style -> style.withColor(DevUi.ACCENT))
                         : Component.literal(labelStr);
                 screen.add(Button.builder(label, b -> switchCategory(screen, cat))
                         .bounds(pad, by, fullW, 19).build());
@@ -433,8 +433,8 @@ final class WorldView extends GraphView {
         screen.add(applyRename);
 
         Component toggleLabel = enabled
-                ? Component.literal("✓ ").append(DevUi.text("world.enabled_on")).withColor(DevUi.GOOD)
-                : Component.literal("✕ ").append(DevUi.text("world.enabled_off")).withColor(DevUi.MUTED);
+                ? Component.literal("✓ ").append(DevUi.text("world.enabled_on")).withStyle(style -> style.withColor(DevUi.GOOD))
+                : Component.literal("✕ ").append(DevUi.text("world.enabled_off")).withStyle(style -> style.withColor(DevUi.MUTED));
         screen.add(Button.builder(toggleLabel, b -> {
             if (editing != null) {
                 if (enabled) {
@@ -857,7 +857,7 @@ final class WorldView extends GraphView {
         }
         List<String> issues = ClientDevStore.issuesFor(ClientDevStore.TYPE_WORLD_RULE, selected);
         if (!issues.isEmpty()) {
-            String first = issues.getFirst();
+            String first = issues.get(0);
             int idx = first.indexOf(": ");
             return idx >= 0 ? first.substring(idx + 2) : first;
         }
@@ -953,7 +953,7 @@ final class WorldView extends GraphView {
         if (ids.isEmpty()) {
             return fallback;
         }
-        String first = shortRegistryName(ids.getFirst(), item);
+        String first = shortRegistryName(ids.get(0), item);
         return ids.size() > 1 ? first + " +" + (ids.size() - 1) : first;
     }
 
@@ -965,7 +965,7 @@ final class WorldView extends GraphView {
         for (String key : List.of("biome", "structure")) {
             List<String> ids = FormCore.stringsOf(obj.get(key) instanceof JsonPrimitive one ? FormCore.asList(one) : obj.get(key));
             if (!ids.isEmpty()) {
-                String s = ids.getFirst();
+                String s = ids.get(0);
                 parts.add(DevUi.humanize(s.substring(s.indexOf(':') + 1)));
             }
         }

@@ -27,6 +27,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * {@code data/<ns>/storybound/npc_bindings/<path>.json}: which entities talk, which dialogue they start and how.
@@ -76,13 +77,13 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
     /** One selector, or a non-empty list of them; one is written back as an object, as files had it before lists. */
     private static final Codec<List<EntitySelector>> ENTITIES = Codec.either(EntitySelector.CODEC, ExtraCodecs.nonEmptyList(EntitySelector.CODEC.listOf()))
             .xmap(either -> either.map(List::of, Function.identity()),
-                    entities -> entities.size() == 1 ? Either.left(entities.getFirst()) : Either.right(entities));
+                    entities -> entities.size() == 1 ? Either.left(entities.get(0)) : Either.right(entities));
 
     /**
      * What others get while it talks with one player: a line in a bubble. {@code busy_dialogue}, a dialogue, is gone: a
      * file still writing it fails with a word on what to write instead.
      */
-    private static final MapCodec<Optional<PhrasesRef>> BUSY = Codec.mapPair(PhrasesRef.CODEC.optionalFieldOf("busy"), Codec.STRING.optionalFieldOf("busy_dialogue"))
+    private static final MapCodec<Optional<PhrasesRef>> BUSY = Codec.mapPair(Codecs.optionalFieldOf(PhrasesRef.CODEC, "busy"), Codecs.optionalFieldOf(Codec.STRING, "busy_dialogue"))
             .flatXmap(pair -> pair.getSecond().isPresent()
                             ? DataResult.<Optional<PhrasesRef>>error(() -> "busy_dialogue is gone: write busy, a line said in a bubble (a phrases node or { \"text\": ... })")
                             : DataResult.success(pair.getFirst()),
@@ -90,39 +91,39 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
 
     /** How many of those it matches it is: {@code one}, and {@code share} (1 to 100 per cent). */
     private static final MapCodec<Pair<Boolean, Optional<Integer>>> CROWD = Codec.mapPair(
-            Codec.BOOL.optionalFieldOf("one", false), Codec.intRange(1, 100).optionalFieldOf("share"));
+            Codecs.optionalFieldOf(Codec.BOOL, "one", false), Codecs.optionalFieldOf(Codec.intRange(1, 100), "share"));
 
     /**
      * How it walks: {@code movement}, and {@code home_radius} for {@code home} (default {@link Movement#DEFAULT_RADIUS}). A
      * radius without a movement is not used and is dropped; one with stay or free, the validator warns of.
      */
     private static final MapCodec<Optional<Movement>> MOVEMENT = Codec.mapPair(
-                    Movement.Mode.CODEC.optionalFieldOf("movement"), Codec.intRange(1, 64).optionalFieldOf("home_radius"))
+                    Codecs.optionalFieldOf(Movement.Mode.CODEC, "movement"), Codecs.optionalFieldOf(Codec.intRange(1, 64), "home_radius"))
             .xmap(pair -> pair.getFirst().map(mode -> new Movement(mode, pair.getSecond().orElse(Movement.DEFAULT_RADIUS))),
                     movement -> Pair.of(movement.map(Movement::mode), movement.map(Movement::homeRadius)
                             .filter(radius -> radius != Movement.DEFAULT_RADIUS)));
 
     private static final MapCodec<Pair<Optional<Movement>, Optional<Follow>>> WALKING = Codec.mapPair(
-            MOVEMENT, Follow.CODEC.optionalFieldOf("follow"));
+            MOVEMENT, Codecs.optionalFieldOf(Follow.CODEC, "follow"));
 
     public static final Codec<NpcBinding> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ENTITIES.fieldOf("entity").forGetter(NpcBinding::entities),
-            Entry.CODEC.listOf().optionalFieldOf("dialogues", List.of()).forGetter(NpcBinding::dialogues),
-            Codec.BOOL.optionalFieldOf("interact").forGetter(NpcBinding::interact),
-            Proximity.CODEC.optionalFieldOf("proximity").forGetter(NpcBinding::proximity),
-            Codec.BOOL.optionalFieldOf("custom").forGetter(NpcBinding::custom),
-            Codec.BOOL.optionalFieldOf("override_interact").forGetter(NpcBinding::overrideInteract),
-            Codec.BOOL.optionalFieldOf("exclusive").forGetter(NpcBinding::exclusive),
+            Codecs.optionalFieldOf(Entry.CODEC.listOf(), "dialogues", List.of()).forGetter(NpcBinding::dialogues),
+            Codecs.optionalFieldOf(Codec.BOOL, "interact").forGetter(NpcBinding::interact),
+            Codecs.optionalFieldOf(Proximity.CODEC, "proximity").forGetter(NpcBinding::proximity),
+            Codecs.optionalFieldOf(Codec.BOOL, "custom").forGetter(NpcBinding::custom),
+            Codecs.optionalFieldOf(Codec.BOOL, "override_interact").forGetter(NpcBinding::overrideInteract),
+            Codecs.optionalFieldOf(Codec.BOOL, "exclusive").forGetter(NpcBinding::exclusive),
             BUSY.forGetter(NpcBinding::busy),
-            Codec.BOOL.optionalFieldOf("respawn").forGetter(NpcBinding::respawn),
-            Codec.BOOL.optionalFieldOf("invulnerable").forGetter(NpcBinding::invulnerable),
-            WhenAttacked.CODEC.optionalFieldOf("when_attacked").forGetter(NpcBinding::whenAttacked),
-            Chatter.CODEC.optionalFieldOf("chatter").forGetter(NpcBinding::chatter),
-            Codec.BOOL.optionalFieldOf("show_name").forGetter(NpcBinding::showName),
-            StoryText.CODEC.optionalFieldOf("display_name").forGetter(NpcBinding::displayName),
-            StoryText.CODEC.listOf().optionalFieldOf("names", List.of()).forGetter(NpcBinding::names),
+            Codecs.optionalFieldOf(Codec.BOOL, "respawn").forGetter(NpcBinding::respawn),
+            Codecs.optionalFieldOf(Codec.BOOL, "invulnerable").forGetter(NpcBinding::invulnerable),
+            Codecs.optionalFieldOf(WhenAttacked.CODEC, "when_attacked").forGetter(NpcBinding::whenAttacked),
+            Codecs.optionalFieldOf(Chatter.CODEC, "chatter").forGetter(NpcBinding::chatter),
+            Codecs.optionalFieldOf(Codec.BOOL, "show_name").forGetter(NpcBinding::showName),
+            Codecs.optionalFieldOf(StoryText.CODEC, "display_name").forGetter(NpcBinding::displayName),
+            Codecs.optionalFieldOf(StoryText.CODEC.listOf(), "names", List.of()).forGetter(NpcBinding::names),
             // Six fields as one: a record codec takes at most 16.
-            Codec.mapPair(CROWD, Codec.mapPair(WALKING, Voice.CODEC.optionalFieldOf("voice"))).forGetter(binding -> Pair.of(
+            Codec.mapPair(CROWD, Codec.mapPair(WALKING, Codecs.optionalFieldOf(Voice.CODEC, "voice"))).forGetter(binding -> Pair.of(
                     Pair.of(binding.one(), binding.share()), Pair.of(Pair.of(binding.movement(), binding.follow()), binding.voice())))
     ).apply(instance, (entities, dialogues, interact, proximity, custom, overrideInteract, exclusive, busy, respawn, invulnerable,
                        whenAttacked, chatter, showName, displayName, names, rest) -> new NpcBinding(entities, dialogues, interact, proximity, custom,
@@ -135,8 +136,8 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
      */
     public record Voice(Optional<ResourceLocation> sound, float pitch) {
         public static final Codec<Voice> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(Voice::sound),
-                Codec.floatRange(0.5f, 2.0f).optionalFieldOf("pitch", 1.0f).forGetter(Voice::pitch)
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "sound").forGetter(Voice::sound),
+                Codecs.optionalFieldOf(Codec.floatRange(0.5f, 2.0f), "pitch", 1.0f).forGetter(Voice::pitch)
         ).apply(instance, Voice::new));
     }
 
@@ -185,10 +186,10 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
     public record Follow(Condition conditions, float distance, float teleportDistance, float speed) {
         public static final Follow DEFAULT = new Follow(LogicConditions.ALWAYS, 3.5f, 24f, 1.0f);
         public static final Codec<Follow> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                LogicCodecs.CONDITION.optionalFieldOf("conditions", DEFAULT.conditions()).forGetter(Follow::conditions),
-                Codec.floatRange(1.5f, 16f).optionalFieldOf("distance", DEFAULT.distance()).forGetter(Follow::distance),
-                Codec.floatRange(0f, 64f).optionalFieldOf("teleport_distance", DEFAULT.teleportDistance()).forGetter(Follow::teleportDistance),
-                Codec.floatRange(0.5f, 2.0f).optionalFieldOf("speed", DEFAULT.speed()).forGetter(Follow::speed)
+                Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions", DEFAULT.conditions()).forGetter(Follow::conditions),
+                Codecs.optionalFieldOf(Codec.floatRange(1.5f, 16f), "distance", DEFAULT.distance()).forGetter(Follow::distance),
+                Codecs.optionalFieldOf(Codec.floatRange(0f, 64f), "teleport_distance", DEFAULT.teleportDistance()).forGetter(Follow::teleportDistance),
+                Codecs.optionalFieldOf(Codec.floatRange(0.5f, 2.0f), "speed", DEFAULT.speed()).forGetter(Follow::speed)
         ).apply(instance, Follow::new));
     }
 
@@ -212,15 +213,15 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
      */
     public record WhenAttacked(Reaction reaction, int patience, Optional<PhrasesRef> warning, Optional<PhrasesRef> phrases,
                                Optional<ResourceLocation> dialogue, float calmAfter, boolean byMobs) {
-        public static final Codec<WhenAttacked> CODEC = RecordCodecBuilder.<WhenAttacked>create(instance -> instance.group(
-                Reaction.CODEC.optionalFieldOf("reaction", Reaction.IGNORE).forGetter(WhenAttacked::reaction),
-                Codec.intRange(0, 20).optionalFieldOf("patience", 0).forGetter(WhenAttacked::patience),
-                PhrasesRef.CODEC.optionalFieldOf("warning").forGetter(WhenAttacked::warning),
-                PhrasesRef.CODEC.optionalFieldOf("phrases").forGetter(WhenAttacked::phrases),
-                ResourceLocation.CODEC.optionalFieldOf("dialogue").forGetter(WhenAttacked::dialogue),
-                Codec.floatRange(5f, 600f).optionalFieldOf("calm_after", 30f).forGetter(WhenAttacked::calmAfter),
-                Codec.BOOL.optionalFieldOf("by_mobs", false).forGetter(WhenAttacked::byMobs)
-        ).apply(instance, WhenAttacked::new)).validate(rules -> rules.phrases().isPresent() && rules.dialogue().isPresent()
+        public static final Codec<WhenAttacked> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<WhenAttacked>create(instance -> instance.group(
+                Codecs.optionalFieldOf(Reaction.CODEC, "reaction", Reaction.IGNORE).forGetter(WhenAttacked::reaction),
+                Codecs.optionalFieldOf(Codec.intRange(0, 20), "patience", 0).forGetter(WhenAttacked::patience),
+                Codecs.optionalFieldOf(PhrasesRef.CODEC, "warning").forGetter(WhenAttacked::warning),
+                Codecs.optionalFieldOf(PhrasesRef.CODEC, "phrases").forGetter(WhenAttacked::phrases),
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "dialogue").forGetter(WhenAttacked::dialogue),
+                Codecs.optionalFieldOf(Codec.floatRange(5f, 600f), "calm_after", 30f).forGetter(WhenAttacked::calmAfter),
+                Codecs.optionalFieldOf(Codec.BOOL, "by_mobs", false).forGetter(WhenAttacked::byMobs)
+        ).apply(instance, WhenAttacked::new)), rules -> rules.phrases().isPresent() && rules.dialogue().isPresent()
                 ? DataResult.error(() -> "when_attacked: \"phrases\" or \"dialogue\", not both: on a hit the NPC says a phrase or starts a scene")
                 : DataResult.success(rules));
 
@@ -415,12 +416,12 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
      * own) with no conversation ("Wolves again…", "Thank you!"). Exactly one of the two.
      */
     public record Entry(Optional<ResourceLocation> dialogue, Optional<PhrasesRef> phrases, Condition conditions, int priority) {
-        public static final Codec<Entry> CODEC = RecordCodecBuilder.<Entry>create(instance -> instance.group(
-                ResourceLocation.CODEC.optionalFieldOf("dialogue").forGetter(Entry::dialogue),
-                PhrasesRef.CODEC.optionalFieldOf("phrases").forGetter(Entry::phrases),
-                LogicCodecs.CONDITION.optionalFieldOf("conditions", LogicConditions.ALWAYS).forGetter(Entry::conditions),
-                Codec.INT.optionalFieldOf("priority", 0).forGetter(Entry::priority)
-        ).apply(instance, Entry::new)).validate(entry -> entry.dialogue().isPresent() == entry.phrases().isPresent()
+        public static final Codec<Entry> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Entry>create(instance -> instance.group(
+                Codecs.optionalFieldOf(ResourceLocation.CODEC, "dialogue").forGetter(Entry::dialogue),
+                Codecs.optionalFieldOf(PhrasesRef.CODEC, "phrases").forGetter(Entry::phrases),
+                Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions", LogicConditions.ALWAYS).forGetter(Entry::conditions),
+                Codecs.optionalFieldOf(Codec.INT, "priority", 0).forGetter(Entry::priority)
+        ).apply(instance, Entry::new)), entry -> entry.dialogue().isPresent() == entry.phrases().isPresent()
                 ? DataResult.error(() -> "A dialogues entry is a \"dialogue\" or \"phrases\", one of the two")
                 : DataResult.success(entry));
 
@@ -449,10 +450,10 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
     public record Proximity(float radius, int cooldown, boolean once, boolean lineOfSight) {
         public static final Proximity DEFAULT = new Proximity(4f, 30, false, true);
         public static final Codec<Proximity> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.floatRange(1f, 32f).optionalFieldOf("radius", DEFAULT.radius()).forGetter(Proximity::radius),
-                Codec.intRange(0, 86_400).optionalFieldOf("cooldown", DEFAULT.cooldown()).forGetter(Proximity::cooldown),
-                Codec.BOOL.optionalFieldOf("once", DEFAULT.once()).forGetter(Proximity::once),
-                Codec.BOOL.optionalFieldOf("line_of_sight", DEFAULT.lineOfSight()).forGetter(Proximity::lineOfSight)
+                Codecs.optionalFieldOf(Codec.floatRange(1f, 32f), "radius", DEFAULT.radius()).forGetter(Proximity::radius),
+                Codecs.optionalFieldOf(Codec.intRange(0, 86_400), "cooldown", DEFAULT.cooldown()).forGetter(Proximity::cooldown),
+                Codecs.optionalFieldOf(Codec.BOOL, "once", DEFAULT.once()).forGetter(Proximity::once),
+                Codecs.optionalFieldOf(Codec.BOOL, "line_of_sight", DEFAULT.lineOfSight()).forGetter(Proximity::lineOfSight)
         ).apply(instance, Proximity::new));
     }
 
@@ -466,14 +467,14 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
      * @param minInterval seconds between two phrases at least; the wait is random up to {@code maxInterval}
      */
     public record Chatter(Optional<PhrasesRef> phrases, List<Variant> variants, float minInterval, float maxInterval, float radius, Condition conditions) {
-        public static final Codec<Chatter> CODEC = RecordCodecBuilder.<Chatter>create(instance -> instance.group(
-                PhrasesRef.CODEC.optionalFieldOf("phrases").forGetter(Chatter::phrases),
-                Variant.CODEC.listOf().optionalFieldOf("variants", List.of()).forGetter(Chatter::variants),
-                Codec.floatRange(2f, 3600f).optionalFieldOf("min_interval", 20f).forGetter(Chatter::minInterval),
-                Codec.floatRange(2f, 3600f).optionalFieldOf("max_interval", 40f).forGetter(Chatter::maxInterval),
-                Codec.floatRange(1f, 32f).optionalFieldOf("radius", 8f).forGetter(Chatter::radius),
-                LogicCodecs.CONDITION.optionalFieldOf("conditions", LogicConditions.ALWAYS).forGetter(Chatter::conditions)
-        ).apply(instance, Chatter::new)).validate(chatter -> chatter.phrases().isEmpty() && chatter.variants().isEmpty()
+        public static final Codec<Chatter> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<Chatter>create(instance -> instance.group(
+                Codecs.optionalFieldOf(PhrasesRef.CODEC, "phrases").forGetter(Chatter::phrases),
+                Codecs.optionalFieldOf(Variant.CODEC.listOf(), "variants", List.of()).forGetter(Chatter::variants),
+                Codecs.optionalFieldOf(Codec.floatRange(2f, 3600f), "min_interval", 20f).forGetter(Chatter::minInterval),
+                Codecs.optionalFieldOf(Codec.floatRange(2f, 3600f), "max_interval", 40f).forGetter(Chatter::maxInterval),
+                Codecs.optionalFieldOf(Codec.floatRange(1f, 32f), "radius", 8f).forGetter(Chatter::radius),
+                Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions", LogicConditions.ALWAYS).forGetter(Chatter::conditions)
+        ).apply(instance, Chatter::new)), chatter -> chatter.phrases().isEmpty() && chatter.variants().isEmpty()
                 ? DataResult.error(() -> "chatter needs \"phrases\" or \"variants\": something to say")
                 : DataResult.success(chatter));
 
@@ -504,8 +505,8 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
         public record Variant(PhrasesRef phrases, Condition conditions, int priority) {
             public static final Codec<Variant> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     PhrasesRef.CODEC.fieldOf("phrases").forGetter(Variant::phrases),
-                    LogicCodecs.CONDITION.optionalFieldOf("conditions", LogicConditions.ALWAYS).forGetter(Variant::conditions),
-                    Codec.INT.optionalFieldOf("priority", 0).forGetter(Variant::priority)
+                    Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions", LogicConditions.ALWAYS).forGetter(Variant::conditions),
+                    Codecs.optionalFieldOf(Codec.INT, "priority", 0).forGetter(Variant::priority)
             ).apply(instance, Variant::new));
         }
     }
@@ -517,8 +518,8 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
     public record Attached(ResourceLocation dialogue, boolean interact, boolean proximity) {
         public static final Codec<Attached> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("dialogue").forGetter(Attached::dialogue),
-                Codec.BOOL.optionalFieldOf("interact", true).forGetter(Attached::interact),
-                Codec.BOOL.optionalFieldOf("proximity", false).forGetter(Attached::proximity)
+                Codecs.optionalFieldOf(Codec.BOOL, "interact", true).forGetter(Attached::interact),
+                Codecs.optionalFieldOf(Codec.BOOL, "proximity", false).forGetter(Attached::proximity)
         ).apply(instance, Attached::new));
 
         NpcBinding toBinding(Entity entity) {

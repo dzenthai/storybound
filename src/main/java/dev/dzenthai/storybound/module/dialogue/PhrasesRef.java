@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * What an NPC says for its chatter, a click or a hit: a phrases node by its id, or a line of its own written right
@@ -16,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
 public record PhrasesRef(Optional<ResourceLocation> node, Optional<PhrasesDefinition.Line> own) {
     private static final Codec<PhrasesDefinition.Line> OWN = RecordCodecBuilder.create(instance -> instance.group(
             StoryText.CODEC.fieldOf("text").forGetter(PhrasesDefinition.Line::text),
-            ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(PhrasesDefinition.Line::sound)
+            Codecs.optionalFieldOf(ResourceLocation.CODEC, "sound").forGetter(PhrasesDefinition.Line::sound)
     ).apply(instance, PhrasesDefinition.Line::new));
     public static final Codec<PhrasesRef> CODEC = Codec.either(ResourceLocation.CODEC, OWN).xmap(
             either -> either.map(PhrasesRef::ofNode, PhrasesRef::ofLine),

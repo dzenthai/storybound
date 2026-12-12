@@ -14,6 +14,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * The waypoint's form ({@link FormView}): which fields show, where it points (a point or something found), and
@@ -99,7 +100,7 @@ abstract class FormWaypoints extends FormNpc {
             }
             owner.add("trace", written);
             JsonObject target = new JsonObject();
-            target.add("pos", position(trail.getLast()));
+            target.add("pos", position(Lists.last(trail)));
             target.addProperty("dimension", dimension.toString());
             owner.add("target", target);
             host.changed();
@@ -156,7 +157,7 @@ abstract class FormWaypoints extends FormNpc {
         switchRow(DevUi.text("waypoint.rule"), DevUi.text("waypoint.rule." + rule), DevUi.text("waypoint.rule.tooltip"), () -> {
             String other = dynamic ? "fixed" : "dynamic";
             List<String> kinds = other.equals("dynamic") ? DYNAMIC_KINDS : FIXED_KINDS;
-            switchTargetKind(path, variants, kind, entityModes.getOrDefault(path + "#rule:" + other, kinds.getFirst()));
+            switchTargetKind(path, variants, kind, entityModes.getOrDefault(path + "#rule:" + other, kinds.get(0)));
         });
         List<String> kinds = dynamic ? DYNAMIC_KINDS : FIXED_KINDS;
         switchRow(DevUi.text("waypoint.what"), DevUi.text("waypoint.what." + kind),
@@ -216,7 +217,7 @@ abstract class FormWaypoints extends FormNpc {
             if (recorded) {
                 switchedAway.put(path + "#trace", root.get("trace").deepCopy());
                 root.add("trace", new JsonObject());
-                switchTargetKind(path, variants, kind, entityModes.getOrDefault(path + "#trail", TRAIL_KINDS.getFirst()));
+                switchTargetKind(path, variants, kind, entityModes.getOrDefault(path + "#trail", TRAIL_KINDS.get(0)));
             } else {
                 entityModes.put(path + "#trail", kind);
                 JsonElement walked = switchedAway.remove(path + "#trace");
@@ -297,7 +298,7 @@ abstract class FormWaypoints extends FormNpc {
         if (name.equals("poi") && ids.isEmpty()) {
             if (path.equals(List.of("target"))) {
                 keepEmptyPoi = true;
-            } else if (!path.isEmpty() && ("anchor".equals(path.getLast()) || "fallback".equals(path.getLast()) || "look".equals(path.getLast()))) {
+            } else if (!path.isEmpty() && ("anchor".equals(Lists.last(path)) || "fallback".equals(Lists.last(path)) || "look".equals(Lists.last(path)))) {
                 keepEmptyPoi = true;
             } else {
                 JsonObject obj = objectAt(path);
@@ -368,7 +369,7 @@ abstract class FormWaypoints extends FormNpc {
         switchRow(DevUi.text("waypoint.rule"), DevUi.text("waypoint.rule." + (dynamic ? "dynamic" : "fixed")), DevUi.text("waypoint.rule.tooltip"), () -> {
             String other = dynamic ? "fixed" : "dynamic";
             List<String> kinds = other.equals("dynamic") ? DYNAMIC_KINDS : ADD_FIXED_KINDS;
-            switchAddWaypointKind(path, kind, entityModes.getOrDefault(path + "#rule:" + other, kinds.getFirst()));
+            switchAddWaypointKind(path, kind, entityModes.getOrDefault(path + "#rule:" + other, kinds.get(0)));
         });
         List<String> kinds = dynamic ? DYNAMIC_KINDS : ADD_FIXED_KINDS;
         switchRow(DevUi.text("waypoint.what"), DevUi.text("waypoint.what." + kind),
@@ -402,7 +403,7 @@ abstract class FormWaypoints extends FormNpc {
         switchedAway.put(path + "#akind:" + from, away);
         entityModes.put(path + "#rule:" + (DYNAMIC_KINDS.contains(to) ? "dynamic" : "fixed"), to);
         JsonElement back = switchedAway.remove(path + "#akind:" + to);
-        if (back instanceof JsonObject restored && !restored.isEmpty()) {
+        if (back instanceof JsonObject restored && !restored.entrySet().isEmpty()) {
             restored.entrySet().forEach(entry -> action.add(entry.getKey(), entry.getValue()));
         } else {
             // Its own field written empty, so the kind is known; the one talked to is a switch on, here is nothing.
@@ -422,7 +423,7 @@ abstract class FormWaypoints extends FormNpc {
      * "nearest Wolf · within 64"; "entity …a1b2".
      */
     static String targetSummary(@Nullable JsonElement value) {
-        if (!(value instanceof JsonObject target) || target.isEmpty()) {
+        if (!(value instanceof JsonObject target) || target.entrySet().isEmpty()) {
             return "—";
         }
         String dimension = target.get("dimension") instanceof JsonPrimitive named && !named.getAsString().equals("minecraft:overworld")

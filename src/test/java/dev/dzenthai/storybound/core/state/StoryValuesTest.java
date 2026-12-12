@@ -12,6 +12,7 @@ import java.util.List;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.Test;
+import dev.dzenthai.storybound.platform.Codecs;
 
 class StoryValuesTest {
     private static final List<StoryValue> SAMPLES = List.of(
@@ -20,8 +21,8 @@ class StoryValuesTest {
     @Test
     void nbtRoundTripKeepsType() {
         for (StoryValue value : SAMPLES) {
-            Tag tag = StoryValues.CODEC.encodeStart(NbtOps.INSTANCE, value).getOrThrow();
-            assertEquals(value, StoryValues.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow());
+            Tag tag = StoryValues.CODEC.encodeStart(NbtOps.INSTANCE, value).getOrThrow(false, Codecs.THROW);
+            assertEquals(value, StoryValues.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow(false, Codecs.THROW));
         }
     }
 
@@ -37,6 +38,6 @@ class StoryValuesTest {
 
     @Test
     void rejectsValueOfWrongType() {
-        assertTrue(StoryValues.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{ \"type\": \"int\", \"value\": \"x\" }")).isError());
+        assertTrue(StoryValues.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{ \"type\": \"int\", \"value\": \"x\" }")).error().isPresent());
     }
 }

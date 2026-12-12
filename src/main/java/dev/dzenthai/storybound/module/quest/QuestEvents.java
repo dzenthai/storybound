@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.module.quest;
 
+import dev.dzenthai.storybound.platform.DatapackSync;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.core.CoreDefinitions;
 import dev.dzenthai.storybound.core.data.DefinitionType;
@@ -32,13 +33,13 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.TagsUpdatedEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
 import org.jetbrains.annotations.Nullable;
 
 public final class QuestEvents {
@@ -123,7 +124,7 @@ public final class QuestEvents {
     }
 
     private static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(player -> {
+        DatapackSync.players(event).forEach(player -> {
             StoryboundNetwork.sendToPlayer(player, ModulesPayload.fromConfig());
             // After the migrations (HIGHEST), so a renamed stage is moved, not taken for a lost one.
             Quests.adoptScopes(player);
@@ -155,7 +156,10 @@ public final class QuestEvents {
         }
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         if (!Quests.isEnabled() || QuestRegistries.QUESTS.serverStore().all().isEmpty()) {
             return;
         }
@@ -226,11 +230,12 @@ public final class QuestEvents {
         LogicOwners.walkAll((owner, id) -> unknownQuests(owner, id, sink));
         // A party or world quest's changes fire for everyone online who shares it (see Quests#witnesses).
         CoreDefinitions.EVENTS.serverStore().all().forEach((id, event) -> {
-            Optional<ResourceLocation> quest = switch (event.trigger()) {
-                case QuestLogic.StateChanged changed -> changed.quest();
-                case QuestLogic.StageChanged changed -> changed.quest();
-                default -> Optional.empty();
-            };
+            Optional<ResourceLocation> quest = Optional.empty();
+            if (event.trigger() instanceof QuestLogic.StateChanged changed) {
+                quest = changed.quest();
+            } else if (event.trigger() instanceof QuestLogic.StageChanged changed) {
+                quest = changed.quest();
+            }
             QuestDefinition definition = quest.map(type.serverStore()::getOrNull).orElse(null);
             if (definition != null && definition.scope() != StoryScope.PLAYER && StoryEvents.runsForEachSharer(event, definition.scope())) {
                 List<String> shared = StoryEvents.sharedActions(event.actions());

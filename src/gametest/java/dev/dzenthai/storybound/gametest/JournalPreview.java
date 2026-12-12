@@ -11,13 +11,14 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /** Reproducible screenshots of the actual renderer; excluded from the release jar. */
-@EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
 public final class JournalPreview {
     private static boolean started;
     private static boolean ready;
@@ -26,7 +27,10 @@ public final class JournalPreview {
     private JournalPreview() {}
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         if (!Boolean.getBoolean("storybound.uiPreview")) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.getOverlay() != null) return;
@@ -54,9 +58,9 @@ public final class JournalPreview {
         if (ticks == 150 && minecraft.screen instanceof AdventureMenuScreen screen) {
             var layout = screen.bookLayout();
             for (int i = 0; i < 20; i++) {
-                screen.mouseScrolled(screen.bookViewport().toGuiX(layout.detailLeft() + 10), screen.bookViewport().toGuiY(layout.content().y() + 20), 0, -1);
+                screen.mouseScrolled(screen.bookViewport().toGuiX(layout.detailLeft() + 10), screen.bookViewport().toGuiY(layout.content().y() + 20), -1);
             }
-            screen.mouseScrolled(screen.bookViewport().toGuiX(layout.content().x() + 10), screen.bookViewport().toGuiY(layout.content().y() + 20), 0, -1);
+            screen.mouseScrolled(screen.bookViewport().toGuiX(layout.content().x() + 10), screen.bookViewport().toGuiY(layout.content().y() + 20), -1);
         }
         if (ticks == 170) capture(minecraft, "journal-scrolled.png");
         if (ticks == 180 && minecraft.screen instanceof AdventureMenuScreen screen) {
@@ -101,7 +105,7 @@ public final class JournalPreview {
         if (ticks == 450) {
             showQuest(minecraft);
             var preview = Storybound.id("preview_quest");
-            var chapterQuest = ResourceLocation.fromNamespaceAndPath("demo", "harvest");
+            var chapterQuest = new ResourceLocation("demo", "harvest");
             var definition = dev.dzenthai.storybound.module.quest.QuestRegistries.QUESTS.clientStore().getOrNull(preview);
             dev.dzenthai.storybound.module.quest.QuestRegistries.QUESTS.clientStore().replace(java.util.Map.of(chapterQuest, definition));
             dev.dzenthai.storybound.client.ClientQuests.apply(java.util.Map.of(chapterQuest,
@@ -193,7 +197,7 @@ public final class JournalPreview {
                     """));
         }
         var definition = dev.dzenthai.storybound.module.quest.QuestDefinition.CODEC
-                .parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+                .parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow(false, Codecs.THROW);
         dev.dzenthai.storybound.module.quest.QuestRegistries.QUESTS.clientStore().replace(java.util.Map.of(id, definition));
         dev.dzenthai.storybound.client.ClientQuests.apply(
                 java.util.Map.of(id, choices ? new dev.dzenthai.storybound.core.state.QuestProgress(
@@ -209,7 +213,7 @@ public final class JournalPreview {
                 {"kind":"letter","title":"storybound.preview.document.title"}
                 """);
         var definition = dev.dzenthai.storybound.module.document.DocumentDefinition.CODEC
-                .parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow();
+                .parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow(false, Codecs.THROW);
         dev.dzenthai.storybound.module.document.DocumentRegistries.DOCUMENTS.clientStore().replace(java.util.Map.of(id, definition));
         ClientJournal.apply(true, List.of(id), List.of(), List.of());
         minecraft.setScreen(new AdventureMenuScreen(AdventureMenu.JOURNAL));

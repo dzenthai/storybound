@@ -1,13 +1,13 @@
 package dev.dzenthai.storybound.compat.kubejs;
 
-import dev.latvian.mods.kubejs.event.KubeEvent;
+import dev.latvian.mods.kubejs.event.EventJS;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 /** {@code partyJoined} and {@code partyLeft}; the player may be offline when kicked. */
-public class PartyKubeEvent implements KubeEvent {
+public class PartyKubeEvent extends EventJS {
     private final MinecraftServer server;
     private final UUID partyId;
     private final UUID playerId;

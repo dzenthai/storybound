@@ -18,8 +18,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 
 /**
  * Client-side view of active item locks received via {@link WorldLocksPayload}: renders lock tooltips,

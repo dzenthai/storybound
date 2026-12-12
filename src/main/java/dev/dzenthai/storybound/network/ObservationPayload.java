@@ -5,11 +5,11 @@ import dev.dzenthai.storybound.client.ObservationHud;
 import dev.dzenthai.storybound.core.text.ResolvedText;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.network.FriendlyByteBuf;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * The observation bar under the crosshair (see {@code ObservationTracker}): what it says and how full it is, sent while
@@ -24,13 +24,13 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record ObservationPayload(Optional<ResolvedText> label, float progress, float perTick, boolean active, int entity,
                                  Optional<BlockPos> pos) implements CustomPacketPayload {
     public static final Type<ObservationPayload> TYPE = new Type<>(Storybound.id("observation"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, ObservationPayload> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<FriendlyByteBuf, ObservationPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.optional(ResolvedText.STREAM_CODEC), ObservationPayload::label,
             ByteBufCodecs.FLOAT, ObservationPayload::progress,
             ByteBufCodecs.FLOAT, ObservationPayload::perTick,
             ByteBufCodecs.BOOL, ObservationPayload::active,
             ByteBufCodecs.VAR_INT, ObservationPayload::entity,
-            ByteBufCodecs.optional(BlockPos.STREAM_CODEC), ObservationPayload::pos,
+            ByteBufCodecs.optional(ByteBufCodecs.BLOCK_POS), ObservationPayload::pos,
             ObservationPayload::new);
 
     @Override

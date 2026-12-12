@@ -14,13 +14,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
 
 /** Turns game and Storybound events into trigger firings. */
 public final class TriggerEvents {
@@ -111,7 +110,10 @@ public final class TriggerEvents {
         });
     }
 
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         int tick = event.getServer().getTickCount();
         if (tick % AREA_CHECK_INTERVAL == 0) {
             TriggerDispatcher.tickAreas(event.getServer());
@@ -129,9 +131,9 @@ public final class TriggerEvents {
         ObservationTracker.tick(event.getServer());
     }
 
-    private static void onItemPickup(ItemEntityPickupEvent.Post event) {
-        if (event.getPlayer() instanceof ServerPlayer player) {
-            TriggerDispatcher.fire(BuiltinTriggers.ITEM_OBTAINED.get(), StoryContext.of(player), event.getOriginalStack());
+    private static void onItemPickup(PlayerEvent.ItemPickupEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            TriggerDispatcher.fire(BuiltinTriggers.ITEM_OBTAINED.get(), StoryContext.of(player), event.getStack());
         }
     }
 

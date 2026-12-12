@@ -2,14 +2,14 @@ package dev.dzenthai.storybound.compat.kubejs;
 
 import dev.dzenthai.storybound.core.event.QuestChangedEvent;
 import dev.dzenthai.storybound.module.quest.QuestLogic;
-import dev.latvian.mods.kubejs.event.KubeEvent;
+import dev.latvian.mods.kubejs.event.EventJS;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 /** States are {@code unknown}, {@code active}, {@code completed} or {@code failed}; stages are null when the quest has none. */
-public class QuestChangedKubeEvent implements KubeEvent {
+public class QuestChangedKubeEvent extends EventJS {
     private final QuestChangedEvent event;
 
     QuestChangedKubeEvent(QuestChangedEvent event) {

@@ -12,11 +12,13 @@ final class ScriptValues {
         if (value == null) {
             return null;
         }
-        return switch (value) {
-            case StoryValue.Bool bool -> bool.value();
-            case StoryValue.Int integer -> integer.value();
-            case StoryValue.Str string -> string.value();
-        };
+        if (value instanceof StoryValue.Bool bool) {
+            return bool.value();
+        }
+        if (value instanceof StoryValue.Int integer) {
+            return integer.value();
+        }
+        return ((StoryValue.Str) value).value();
     }
 
     static StoryValue fromScript(Object value) {

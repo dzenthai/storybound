@@ -2,12 +2,15 @@
   "required": true,
   "minVersion": "0.8",
   "package": "dev.dzenthai.storybound.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "storybound.refmap.json",
   "mixins": [
+    "EntityAttachmentsMixin",
     "ItemCombinerMenuMixin",
     "LecternBlockEntityMixin",
     "LivingEntityAccessor",
     "MobAccessor",
+    "MobTickMixin",
     "SleepInBedMixin",
     "SlotMixin"
   ],
@@ -17,7 +20,8 @@
     "client.EditBoxMixin",
     "client.GameRendererMixin",
     "client.LecternRendererMixin",
-    "client.MouseHandlerAccessor"
+    "client.MouseHandlerAccessor",
+    "client.MusicManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

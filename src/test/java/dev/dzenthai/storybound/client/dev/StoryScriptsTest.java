@@ -33,14 +33,14 @@ class StoryScriptsTest {
         ClientDevStore.setNamespace("my_story");
         // A quest of the story runs storybound:used as the action "Script".
         String quest = "{\"title\":\"q\",\"stages\":[{\"id\":\"a\",\"on_enter\":[{\"type\":\"kubejs\",\"id\":\"storybound:used\"}]}]}";
-        ClientDevStore.setSnapshot(Map.of(ClientDevStore.TYPE_QUEST, Map.of(ResourceLocation.parse("my_story:q"), quest)),
+        ClientDevStore.setSnapshot(Map.of(ClientDevStore.TYPE_QUEST, Map.of(new ResourceLocation("my_story:q"), quest)),
                 List.of(), "en_us", List.of("en_us"), 0);
         ClientDevStore.setScripts(SCRIPTS);
         var blocks = ClientDevStore.byType(ClientDevStore.TYPE_SCRIPT).keySet();
-        assertTrue(blocks.contains(ResourceLocation.parse("my_story:weather")), "its own action");
-        assertTrue(blocks.contains(ResourceLocation.parse("my_story:is_night")), "its own condition");
-        assertTrue(blocks.contains(ResourceLocation.parse("storybound:used")), "one it uses");
-        assertFalse(blocks.contains(ResourceLocation.parse("storybound:script_2")), "not another's it does not use");
+        assertTrue(blocks.contains(new ResourceLocation("my_story:weather")), "its own action");
+        assertTrue(blocks.contains(new ResourceLocation("my_story:is_night")), "its own condition");
+        assertTrue(blocks.contains(new ResourceLocation("storybound:used")), "one it uses");
+        assertFalse(blocks.contains(new ResourceLocation("storybound:script_2")), "not another's it does not use");
     }
 
     @Test

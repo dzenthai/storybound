@@ -8,14 +8,13 @@ import dev.dzenthai.storybound.module.dialogue.DialogueDefinition;
 import dev.dzenthai.storybound.module.dialogue.ThinkTime;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.dzenthai.storybound.platform.IPayloadContext;
 
 /**
  * One line of a dialogue. The first line or choice of a new {@code session} opens the dialogue on the client.
@@ -30,16 +29,16 @@ public record DialogueLinePayload(int session, int step, DialogueDefinition.Pres
     public static final StreamCodec<ByteBuf, DialogueDefinition.Presentation> PRESENTATION_CODEC =
             ByteBufCodecs.idMapper(index -> DialogueDefinition.Presentation.values()[index], DialogueDefinition.Presentation::ordinal);
     // More fields than StreamCodec.composite takes.
-    public static final StreamCodec<RegistryFriendlyByteBuf, DialogueLinePayload> STREAM_CODEC =
+    public static final StreamCodec<FriendlyByteBuf, DialogueLinePayload> STREAM_CODEC =
             StreamCodec.ofMember(DialogueLinePayload::write, DialogueLinePayload::read);
 
-    private static DialogueLinePayload read(RegistryFriendlyByteBuf buf) {
+    private static DialogueLinePayload read(FriendlyByteBuf buf) {
         return new DialogueLinePayload(ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), PRESENTATION_CODEC.decode(buf),
                 ByteBufCodecs.BOOL.decode(buf), Speaker.STREAM_CODEC.decode(buf), ResolvedText.STREAM_CODEC.decode(buf), ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 CameraCue.STREAM_CODEC.decode(buf));
     }
 
-    private void write(RegistryFriendlyByteBuf buf) {
+    private void write(FriendlyByteBuf buf) {
         ByteBufCodecs.VAR_INT.encode(buf, session);
         ByteBufCodecs.VAR_INT.encode(buf, step);
         PRESENTATION_CODEC.encode(buf, presentation);
@@ -67,11 +66,11 @@ public record DialogueLinePayload(int session, int step, DialogueDefinition.Pres
      * @param portrait   a texture for speakers without an entity
      */
     public record Speaker(Optional<ResolvedText> name, Optional<Component> entityName, int entityId, Optional<ResourceLocation> portrait) {
-        public static final StreamCodec<RegistryFriendlyByteBuf, Speaker> STREAM_CODEC = StreamCodec.composite(
+        public static final StreamCodec<FriendlyByteBuf, Speaker> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.optional(ResolvedText.STREAM_CODEC), Speaker::name,
-                ByteBufCodecs.optional(ComponentSerialization.STREAM_CODEC), Speaker::entityName,
+                ByteBufCodecs.optional(ByteBufCodecs.COMPONENT), Speaker::entityName,
                 ByteBufCodecs.VAR_INT, Speaker::entityId,
-                ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), Speaker::portrait,
+                ByteBufCodecs.optional(ByteBufCodecs.RESOURCE_LOCATION), Speaker::portrait,
                 Speaker::new);
     }
 }

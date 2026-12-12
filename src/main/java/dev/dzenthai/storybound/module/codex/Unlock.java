@@ -8,6 +8,7 @@ import dev.dzenthai.storybound.core.logic.LogicCodecs;
 import dev.dzenthai.storybound.core.logic.condition.LogicConditions;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * When a part of a Codex or Bosses entry opens: {@code { "on": ["seen", "killed"], "count": 5, "conditions": ... }}.
@@ -19,8 +20,8 @@ public record Unlock(List<Source> on, int count, Condition conditions) {
 
     public static final Codec<Unlock> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Source.CODEC.listOf().fieldOf("on").forGetter(Unlock::on),
-            Codec.intRange(1, 100_000).optionalFieldOf("count", 1).forGetter(Unlock::count),
-            LogicCodecs.CONDITION.optionalFieldOf("conditions", LogicConditions.ALWAYS).forGetter(Unlock::conditions)
+            Codecs.optionalFieldOf(Codec.intRange(1, 100_000), "count", 1).forGetter(Unlock::count),
+            Codecs.optionalFieldOf(LogicCodecs.CONDITION, "conditions", LogicConditions.ALWAYS).forGetter(Unlock::conditions)
     ).apply(instance, Unlock::new));
 
     public static Unlock on(Source source) {
@@ -67,15 +68,24 @@ public record Unlock(List<Source> on, int count, Condition conditions) {
         }
 
         private static String serialize(Source source) {
-            return switch (source) {
-                case Seen seen -> "seen";
-                case Killed killed -> "killed";
-                case Visited visited -> "visited";
-                case Manual manual -> "manual";
-                case Read read -> "read:" + read.document();
-                case Observed observed -> "observed:" + (observed.seconds() == Math.rint(observed.seconds())
-                        ? String.valueOf((long) observed.seconds()) : String.valueOf(observed.seconds()));
-            };
+            if (source instanceof Seen) {
+                return "seen";
+            }
+            if (source instanceof Killed) {
+                return "killed";
+            }
+            if (source instanceof Visited) {
+                return "visited";
+            }
+            if (source instanceof Manual) {
+                return "manual";
+            }
+            if (source instanceof Read read) {
+                return "read:" + read.document();
+            }
+            Observed observed = (Observed) source;
+            return "observed:" + (observed.seconds() == Math.rint(observed.seconds())
+                    ? String.valueOf((long) observed.seconds()) : String.valueOf(observed.seconds()));
         }
 
         record Seen() implements Source {}

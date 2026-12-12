@@ -35,17 +35,17 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
 
 /**
  * NPC bindings' {@code movement} and conditional {@code follow}:
@@ -140,7 +140,6 @@ public final class NpcMovement {
     private NpcMovement() {}
 
     static void register(IEventBus gameBus) {
-        gameBus.addListener(NpcMovement::onTick);
         gameBus.addListener(NpcMovement::onServerTick);
         gameBus.addListener(NpcMovement::onLeave);
         gameBus.addListener((ServerStoppedEvent event) -> {
@@ -149,8 +148,9 @@ public final class NpcMovement {
         });
     }
 
-    private static void onTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) {
+    /** After a mob's own tick, its AI included (MobTickMixin). */
+    public static void afterTick(Mob mob) {
+        if (!(mob.level() instanceof ServerLevel level)) {
             return;
         }
         if (HELD.isEmpty() && !NpcBindings.moves()) {
@@ -178,7 +178,10 @@ public final class NpcMovement {
      * Player-side watchdog for active followers with teleporting enabled: catches followers stuck in non-entity-ticking
      * border chunks, throttled by entity optimization mods, or unloaded after the player sprinted/rode ahead.
      */
-    private static void onServerTick(ServerTickEvent.Post event) {
+    private static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         if (TRACKED.isEmpty()) {
             return;
         }
@@ -272,7 +275,7 @@ public final class NpcMovement {
             if (held != null) {
                 releaseGoals(mob, held);
                 HELD.remove(mob.getUUID());
-                mob.removeData(DialogueRegistries.NPC_HOME);
+                Attachments.removeData(mob, DialogueRegistries.NPC_HOME);
             }
             TRACKED.remove(mob.getUUID());
             return null;
@@ -285,10 +288,10 @@ public final class NpcMovement {
         held.follow = follow;
         if (movement == null) {
             // Movement is free/absent: no home post to keep, only conditional follow.
-            if (mob.hasData(DialogueRegistries.NPC_HOME)) {
-                mob.removeData(DialogueRegistries.NPC_HOME);
+            if (Attachments.hasData(mob, DialogueRegistries.NPC_HOME)) {
+                Attachments.removeData(mob, DialogueRegistries.NPC_HOME);
             }
-        } else if (!mob.hasData(DialogueRegistries.NPC_HOME) || !mob.getData(DialogueRegistries.NPC_HOME).dimension().equals(level.dimension())) {
+        } else if (!Attachments.hasData(mob, DialogueRegistries.NPC_HOME) || !Attachments.getData(mob, DialogueRegistries.NPC_HOME).dimension().equals(level.dimension())) {
             settle(mob, level);
         }
         ServerPlayer next = follow != null ? resolveFollowTarget(mob, level, held, follow) : null;
@@ -369,7 +372,7 @@ public final class NpcMovement {
 
     /** Its place is where it stands now. */
     private static void settle(Mob mob, ServerLevel level) {
-        mob.setData(DialogueRegistries.NPC_HOME, GlobalPos.of(level.dimension(), mob.blockPosition()));
+        Attachments.setData(mob, DialogueRegistries.NPC_HOME, GlobalPos.of(level.dimension(), mob.blockPosition()));
     }
 
     private static void hold(Mob mob, ServerLevel level, Held held) {
@@ -395,7 +398,7 @@ public final class NpcMovement {
             releaseGoals(mob, held);
             return;
         }
-        BlockPos home = mob.getData(DialogueRegistries.NPC_HOME).pos();
+        BlockPos home = Attachments.getData(mob, DialogueRegistries.NPC_HOME).pos();
         double away = flat(now, Vec3.atBottomCenterOf(home));
         if (held.movement.mode() == NpcBinding.Movement.Mode.STAY) {
             if (away > STAY_SLACK) {
@@ -442,8 +445,8 @@ public final class NpcMovement {
         }
         // Keep saved home synced on solid ground so chunk unload / restart mid-escort never walks back to start.
         if (held.movement != null && mob.onGround()) {
-            if (!mob.hasData(DialogueRegistries.NPC_HOME)
-                    || flat(mob.position(), Vec3.atBottomCenterOf(mob.getData(DialogueRegistries.NPC_HOME).pos())) > 2.0) {
+            if (!Attachments.hasData(mob, DialogueRegistries.NPC_HOME)
+                    || flat(mob.position(), Vec3.atBottomCenterOf(Attachments.getData(mob, DialogueRegistries.NPC_HOME).pos())) > 2.0) {
                 settle(mob, level);
             }
         }
@@ -725,7 +728,7 @@ public final class NpcMovement {
             }
             destY = below.getY() + topY;
             if (strict) {
-                PathType pathType = WalkNodeEvaluator.getPathTypeStatic(mob, pos);
+                BlockPathTypes pathType = WalkNodeEvaluator.getBlockPathTypeStatic(level, pos.mutable());
                 if (!isSafePathType(pathType)) {
                     return null;
                 }
@@ -738,7 +741,7 @@ public final class NpcMovement {
         return new Vec3(destX, destY, destZ);
     }
 
-    private static boolean isSafePathType(PathType type) {
+    private static boolean isSafePathType(BlockPathTypes type) {
         return switch (type) {
             case WALKABLE, OPEN, WALKABLE_DOOR, WATER_BORDER, RAIL -> true;
             default -> false;

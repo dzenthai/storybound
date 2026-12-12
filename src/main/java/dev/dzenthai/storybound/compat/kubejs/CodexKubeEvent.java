@@ -1,12 +1,12 @@
 package dev.dzenthai.storybound.compat.kubejs;
 
 import dev.dzenthai.storybound.core.event.CodexUnlockedEvent;
-import dev.latvian.mods.kubejs.event.KubeEvent;
+import dev.latvian.mods.kubejs.event.EventJS;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /** {@code codexUnlocked}: one section of an entry opened for the player. */
-public class CodexKubeEvent implements KubeEvent {
+public class CodexKubeEvent extends EventJS {
     private final CodexUnlockedEvent event;
 
     CodexKubeEvent(CodexUnlockedEvent event) {

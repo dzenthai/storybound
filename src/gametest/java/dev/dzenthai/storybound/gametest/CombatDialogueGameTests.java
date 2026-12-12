@@ -25,8 +25,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import dev.dzenthai.storybound.platform.Codecs;
 
 /**
  * Dialogues in a fight: a story told in subtitles pauses while the player fights and goes on after it, with "Where was
@@ -69,7 +71,7 @@ public final class CombatDialogueGameTests {
     private static final Map<java.util.UUID, String> ENDED = new java.util.concurrent.ConcurrentHashMap<>();
 
     static {
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((dev.dzenthai.storybound.core.event.DialogueEvent.Ended event) ->
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((dev.dzenthai.storybound.core.event.DialogueEvent.Ended event) ->
                 ENDED.merge(event.getPlayer().getUUID(), event.getDialogue().getPath() + "@" + event.getNode() + ":" + event.getReason(), (a, b) -> a + ", " + b));
     }
 
@@ -268,7 +270,7 @@ public final class CombatDialogueGameTests {
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 3, 2, 3);
         // No AI at all: without free will a zombie still picks targets, and one going for the player is a fight.
         zombie.setNoAi(true);
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = MockPlayers.inLevel(helper);
         player.moveTo(helper.absoluteVec(new Vec3(2.5, 2, 1.5)));
         Fixture f = new Fixture(player, npc, zombie, key(prefix + "_story"), key(prefix + "_other"), key(prefix + "_callout"),
                 key(prefix + "_stopper"), key(prefix + "_screen"));
@@ -295,7 +297,7 @@ public final class CombatDialogueGameTests {
         DefinitionStore<DialogueDefinition> store = DialogueRegistries.DIALOGUES.serverStore();
         Map<ResourceLocation, DialogueDefinition> installed = new LinkedHashMap<>(store.all());
         RegistryOps<com.google.gson.JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
-        definitions.forEach((id, json) -> installed.put(id, DialogueDefinition.CODEC.parse(ops, JsonParser.parseString(json)).getOrThrow(GameTestAssertException::new)));
+        definitions.forEach((id, json) -> installed.put(id, DialogueDefinition.CODEC.parse(ops, JsonParser.parseString(json)).getOrThrow(false, Codecs.throwing(GameTestAssertException::new))));
         store.replace(installed);
     }
 
@@ -337,7 +339,7 @@ public final class CombatDialogueGameTests {
     }
 
     private static ResourceLocation key(String path) {
-        return ResourceLocation.fromNamespaceAndPath("gametest", "combat_" + path);
+        return new ResourceLocation("gametest", "combat_" + path);
     }
 
     private static void expect(GameTestHelper helper, Object actual, Object expected, String what) {

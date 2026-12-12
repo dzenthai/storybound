@@ -62,6 +62,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import dev.dzenthai.storybound.platform.Attachments;
 
 /**
  * Runtime index and enforcement engine for {@link WorldRuleDefinition}. Caches resolved item and mob maps on
@@ -153,65 +154,60 @@ public final class WorldRules {
             if (!def.enabled()) {
                 continue;
             }
-            switch (def) {
-                case ItemLock itemLock -> {
-                    Set<Item> resolved = WorldRuleDefinition.resolveItems(itemLock.items());
-                    if (resolved.isEmpty()) {
-                        continue;
-                    }
-                    List<ResourceLocation> ids = new ArrayList<>(resolved.size());
-                    Entry<ItemLock> entry = new Entry<>(id, itemLock);
-                    for (Item item : resolved) {
-                        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
-                        ids.add(itemId);
-                        nextItemMap.computeIfAbsent(item, k -> new ArrayList<>()).add(entry);
-                    }
-                    nextItems.add(new ItemIndexEntry(id, itemLock, List.copyOf(ids)));
+            if (def instanceof ItemLock itemLock) {
+                Set<Item> resolved = WorldRuleDefinition.resolveItems(itemLock.items());
+                if (resolved.isEmpty()) {
+                    continue;
                 }
-                case MobLock mobLock -> {
-                    Set<EntityType<?>> resolved = WorldRuleDefinition.resolveEntities(mobLock.entities());
-                    if (resolved.isEmpty()) {
-                        continue;
-                    }
-                    Entry<MobLock> entry = new Entry<>(id, mobLock);
-                    if (mobLock.despawnExisting()) {
-                        despawnMobs = true;
-                        if (mobLock.dimension().isPresent()) {
-                            nextDespawnDims.add(mobLock.dimension().get());
-                        } else {
-                            nextDespawnAnyDim = true;
-                        }
-                        for (EntityType<?> entityType : resolved) {
-                            nextDespawnMobMap.computeIfAbsent(entityType, k -> new ArrayList<>()).add(entry);
-                        }
+                List<ResourceLocation> ids = new ArrayList<>(resolved.size());
+                Entry<ItemLock> entry = new Entry<>(id, itemLock);
+                for (Item item : resolved) {
+                    ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
+                    ids.add(itemId);
+                    nextItemMap.computeIfAbsent(item, k -> new ArrayList<>()).add(entry);
+                }
+                nextItems.add(new ItemIndexEntry(id, itemLock, List.copyOf(ids)));
+            } else if (def instanceof MobLock mobLock) {
+                Set<EntityType<?>> resolved = WorldRuleDefinition.resolveEntities(mobLock.entities());
+                if (resolved.isEmpty()) {
+                    continue;
+                }
+                Entry<MobLock> entry = new Entry<>(id, mobLock);
+                if (mobLock.despawnExisting()) {
+                    despawnMobs = true;
+                    if (mobLock.dimension().isPresent()) {
+                        nextDespawnDims.add(mobLock.dimension().get());
+                    } else {
+                        nextDespawnAnyDim = true;
                     }
                     for (EntityType<?> entityType : resolved) {
-                        nextMobMap.computeIfAbsent(entityType, k -> new ArrayList<>()).add(entry);
+                        nextDespawnMobMap.computeIfAbsent(entityType, k -> new ArrayList<>()).add(entry);
                     }
                 }
-                case PlaceLock placeLock -> {
-                    Entry<PlaceLock> entry = new Entry<>(id, placeLock);
-                    nextPlaces.add(entry);
-                    if (placeLock.mode() == PlaceMode.BARRIER) {
-                        nextBarriers.add(entry);
-                    } else {
-                        nextHazards.add(entry);
-                    }
+                for (EntityType<?> entityType : resolved) {
+                    nextMobMap.computeIfAbsent(entityType, k -> new ArrayList<>()).add(entry);
                 }
-                case LootModifierRule lootRule -> {
-                    Entry<LootModifierRule> entry = new Entry<>(id, lootRule);
-                    nextLoot.add(entry);
-                    if (!lootRule.tables().isEmpty()) {
-                        for (ResourceLocation table : new LinkedHashSet<>(lootRule.tables())) {
-                            nextLootByTable.computeIfAbsent(table, k -> new ArrayList<>()).add(entry);
-                        }
-                    } else if (!lootRule.entities().isEmpty()) {
-                        for (EntityType<?> entityType : WorldRuleDefinition.resolveEntities(lootRule.entities())) {
-                            nextLootByEntity.computeIfAbsent(entityType, k -> new ArrayList<>()).add(entry);
-                        }
-                    } else {
-                        nextLootChests.add(entry);
+            } else if (def instanceof PlaceLock placeLock) {
+                Entry<PlaceLock> entry = new Entry<>(id, placeLock);
+                nextPlaces.add(entry);
+                if (placeLock.mode() == PlaceMode.BARRIER) {
+                    nextBarriers.add(entry);
+                } else {
+                    nextHazards.add(entry);
+                }
+            } else if (def instanceof LootModifierRule lootRule) {
+                Entry<LootModifierRule> entry = new Entry<>(id, lootRule);
+                nextLoot.add(entry);
+                if (!lootRule.tables().isEmpty()) {
+                    for (ResourceLocation table : new LinkedHashSet<>(lootRule.tables())) {
+                        nextLootByTable.computeIfAbsent(table, k -> new ArrayList<>()).add(entry);
                     }
+                } else if (!lootRule.entities().isEmpty()) {
+                    for (EntityType<?> entityType : WorldRuleDefinition.resolveEntities(lootRule.entities())) {
+                        nextLootByEntity.computeIfAbsent(entityType, k -> new ArrayList<>()).add(entry);
+                    }
+                } else {
+                    nextLootChests.add(entry);
                 }
             }
         }
@@ -568,7 +564,7 @@ public final class WorldRules {
                 return true;
             }
         }
-        return mob.hasData(DialogueRegistries.NPC_BINDING);
+        return Attachments.hasData(mob, DialogueRegistries.NPC_BINDING);
     }
 
     /**
@@ -663,7 +659,7 @@ public final class WorldRules {
         spawned.addTag(EXEMPT_TAG);
         spawned.moveTo(x, y, z, yRot, 0.0f);
         if (spawned instanceof Mob mob) {
-            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.CONVERSION, null);
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.CONVERSION, null, null);
         }
         spawned.getSelfAndPassengers().forEach(part -> part.addTag(EXEMPT_TAG));
         level.addFreshEntityWithPassengers(spawned);
@@ -693,7 +689,7 @@ public final class WorldRules {
     }
 
     private static boolean isSpawnerSpawn(MobSpawnType type) {
-        return type == MobSpawnType.SPAWNER || type == MobSpawnType.TRIAL_SPAWNER;
+        return type == MobSpawnType.SPAWNER;
     }
 
     private static boolean anyNearbyPlayerUnlocked(ServerLevel level, double x, double y, double z,

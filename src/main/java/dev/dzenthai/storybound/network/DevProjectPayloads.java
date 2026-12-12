@@ -8,13 +8,13 @@ import dev.dzenthai.storybound.core.text.ConfigTexts;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 import java.util.function.BiConsumer;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import dev.dzenthai.storybound.platform.ByteBufCodecs;
+import dev.dzenthai.storybound.platform.StreamCodec;
+import dev.dzenthai.storybound.platform.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import dev.dzenthai.storybound.platform.IPayloadContext;
+import dev.dzenthai.storybound.platform.PayloadRegistrar;
 
 /**
  * The packets of the editor's stories: {@link Edit} carries any editor request with the story it was made for,
@@ -81,14 +81,14 @@ public final class DevProjectPayloads {
             @Override
             public Edit decode(ByteBuf buffer) {
                 String project = ByteBufCodecs.STRING_UTF8.decode(buffer);
-                Entry<?> entry = find(ResourceLocation.STREAM_CODEC.decode(buffer));
+                Entry<?> entry = find(ByteBufCodecs.RESOURCE_LOCATION.decode(buffer));
                 return new Edit(project, entry.codec().decode(buffer));
             }
 
             @Override
             public void encode(ByteBuf buffer, Edit value) {
                 ByteBufCodecs.STRING_UTF8.encode(buffer, value.project());
-                ResourceLocation.STREAM_CODEC.encode(buffer, value.request().type().id());
+                ByteBufCodecs.RESOURCE_LOCATION.encode(buffer, value.request().type().id());
                 find(value.request().type().id()).encode(buffer, value.request());
             }
         };

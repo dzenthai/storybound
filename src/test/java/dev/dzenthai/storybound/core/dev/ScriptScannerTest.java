@@ -55,10 +55,10 @@ class ScriptScannerTest {
 
     @Test
     void newFilesRegisterTheirHandler() {
-        ScriptScanner.Result action = ScriptScanner.scan(DevScripts.template(ResourceLocation.parse("mypack:burn"), DevScripts.Kind.ACTION));
+        ScriptScanner.Result action = ScriptScanner.scan(DevScripts.template(new ResourceLocation("mypack:burn"), DevScripts.Kind.ACTION));
         assertEquals(List.of("mypack:burn"), action.actions(), "the template's handler is found by reading it back");
-        ScriptScanner.Result condition = ScriptScanner.scan(DevScripts.template(ResourceLocation.parse("mypack:night"), DevScripts.Kind.CONDITION));
+        ScriptScanner.Result condition = ScriptScanner.scan(DevScripts.template(new ResourceLocation("mypack:night"), DevScripts.Kind.CONDITION));
         assertEquals(List.of("mypack:night"), condition.conditions());
-        assertEquals("storybound/mypack/fire/burn.js", DevScripts.fileFor(ResourceLocation.parse("mypack:fire/burn")));
+        assertEquals("storybound/mypack/fire/burn.js", DevScripts.fileFor(new ResourceLocation("mypack:fire/burn")));
     }
 }

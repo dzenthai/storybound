@@ -35,8 +35,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Attachments;
 
 /**
  * Starts dialogues from NPCs: with the talk key (and right-click, if the server config allows it) and when a player
@@ -219,24 +220,24 @@ public final class NpcBindings {
         if (!moves) {
             return false;
         }
-        if (entity.hasData(DialogueRegistries.NPC_BINDING) || typeCandidates(entity.getType()).mayMove()) {
+        if (Attachments.hasData(entity, DialogueRegistries.NPC_BINDING) || typeCandidates(entity.getType()).mayMove()) {
             return true;
         }
         return anyOneMoves && NpcParts.partOf(entity).isPresent();
     }
 
     static boolean mayReactToDamage(Entity entity) {
-        if (!anyReactsToDamage && !entity.hasData(DialogueRegistries.NPC_BINDING)) {
+        if (!anyReactsToDamage && !Attachments.hasData(entity, DialogueRegistries.NPC_BINDING)) {
             return false;
         }
-        if (entity.hasData(DialogueRegistries.NPC_BINDING) || typeCandidates(entity.getType()).mayReactToDamage()) {
+        if (Attachments.hasData(entity, DialogueRegistries.NPC_BINDING) || typeCandidates(entity.getType()).mayReactToDamage()) {
             return true;
         }
         return anyOneReactsToDamage && NpcParts.partOf(entity).isPresent();
     }
 
     static boolean mayHaveProximity(Entity entity) {
-        if (entity.hasData(DialogueRegistries.NPC_BINDING) || typeCandidates(entity.getType()).mayProximity()) {
+        if (Attachments.hasData(entity, DialogueRegistries.NPC_BINDING) || typeCandidates(entity.getType()).mayProximity()) {
             return true;
         }
         return anyOneProximity && NpcParts.partOf(entity).isPresent();
@@ -246,17 +247,17 @@ public final class NpcBindings {
         if (chatterReach <= 0) {
             return false;
         }
-        if (entity.hasData(DialogueRegistries.NPC_BINDING) || typeCandidates(entity.getType()).mayChatter()) {
+        if (Attachments.hasData(entity, DialogueRegistries.NPC_BINDING) || typeCandidates(entity.getType()).mayChatter()) {
             return true;
         }
         return anyOneChatter && NpcParts.partOf(entity).isPresent();
     }
 
     static boolean mayBeNamed(Entity entity) {
-        if (!anyNames && !entity.hasData(DialogueRegistries.NPC_BINDING)) {
+        if (!anyNames && !Attachments.hasData(entity, DialogueRegistries.NPC_BINDING)) {
             return false;
         }
-        if (entity.hasData(DialogueRegistries.NPC_BINDING) || typeCandidates(entity.getType()).mayName()) {
+        if (Attachments.hasData(entity, DialogueRegistries.NPC_BINDING) || typeCandidates(entity.getType()).mayName()) {
             return true;
         }
         return anyOneNames && NpcParts.partOf(entity).isPresent();
@@ -285,7 +286,7 @@ public final class NpcBindings {
      * hits and respawns all ask it.
      */
     public static Optional<Found> find(Entity entity) {
-        boolean hasOwn = entity.hasData(DialogueRegistries.NPC_BINDING);
+        boolean hasOwn = Attachments.hasData(entity, DialogueRegistries.NPC_BINDING);
         ResourceLocation part = ONE_BY_ID.isEmpty() ? null : NpcParts.partOf(entity).orElse(null);
         TypeCandidates tc = typeCandidates(entity.getType());
         if (!hasOwn && part == null && tc.list().isEmpty()) {
@@ -331,7 +332,7 @@ public final class NpcBindings {
                                            List<Map.Entry<ResourceLocation, NpcBinding>> candidates) {
         List<Layer> chain = new ArrayList<>();
         if (hasOwn) {
-            chain.add(new Layer(null, entity.getData(DialogueRegistries.NPC_BINDING).toBinding(entity), new NpcBinding.Rank(NpcBinding.Rank.OWN, 0), false));
+            chain.add(new Layer(null, Attachments.getData(entity, DialogueRegistries.NPC_BINDING).toBinding(entity), new NpcBinding.Rank(NpcBinding.Rank.OWN, 0), false));
         }
         List<Layer> fromFiles = null;
         if (part != null) {
@@ -444,7 +445,7 @@ public final class NpcBindings {
     private static @Nullable Entity reachable(ServerPlayer player, int entityId) {
         Entity target = player.serverLevel().getEntity(entityId);
         if (target == null || !target.isAlive() || target == player || player.isSpectator()
-                || !player.canInteractWithEntity(target, TALK_REACH_SLACK)) {
+                || !player.canReach(target, TALK_REACH_SLACK)) {
             return null;
         }
         return target;
@@ -523,7 +524,7 @@ public final class NpcBindings {
         boolean handled = false;
         if (found.customId() != null) {
             // The binding that gave "custom" names the NPC to scripts.
-            NeoForge.EVENT_BUS.post(new NpcInteractEvent(player, target, found.customId()));
+            MinecraftForge.EVENT_BUS.post(new NpcInteractEvent(player, target, found.customId()));
             handled = true;
         }
         if (found.interact() && (Dialogues.state(player).isEmpty() || saysPhrases(player, target, found))) {
@@ -739,7 +740,7 @@ public final class NpcBindings {
     }
 
     private static String bindingName(Found found, Entity entity) {
-        return found.chain().getFirst().name(entity);
+        return found.chain().get(0).name(entity);
     }
 
     /**
@@ -782,7 +783,7 @@ public final class NpcBindings {
                     sources.putIfAbsent("dialogues", layer);
                 }
             }
-            NpcBinding merged = new NpcBinding(chain.getFirst().binding().entities(), List.copyOf(dialogues),
+            NpcBinding merged = new NpcBinding(chain.get(0).binding().entities(), List.copyOf(dialogues),
                     Optional.of(first(chain, sources, "interact", NpcBinding::interact).orElse(true)),
                     first(chain, sources, "proximity", NpcBinding::proximity),
                     Optional.of(first(chain, sources, "custom", NpcBinding::custom).orElse(false)),
@@ -842,7 +843,7 @@ public final class NpcBindings {
 
         /** The closest binding: its id (null for one stored on the entity). */
         public @Nullable ResourceLocation id() {
-            return chain.getFirst().id();
+            return chain.get(0).id();
         }
 
         /** The binding a setting came from; empty when it is the default. */
@@ -909,7 +910,7 @@ public final class NpcBindings {
     private record Cached(long tick, Set<String> tags, @Nullable Component name, boolean own, Optional<Found> found) {
         boolean same(Entity entity) {
             return tags.equals(entity.getTags()) && Objects.equals(name, entity.getCustomName())
-                    && own == entity.hasData(DialogueRegistries.NPC_BINDING);
+                    && own == Attachments.hasData(entity, DialogueRegistries.NPC_BINDING);
         }
     }
 }

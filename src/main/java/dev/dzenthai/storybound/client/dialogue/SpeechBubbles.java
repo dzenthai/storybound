@@ -14,7 +14,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.Util;
-import net.minecraft.client.DeltaTracker;
+import dev.dzenthai.storybound.platform.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -27,6 +27,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import dev.dzenthai.storybound.platform.Lists;
 
 /**
  * Lines of other players' dialogues and NPCs' phrases above the speaker's head, with a background that fades out.
@@ -57,16 +58,16 @@ public final class SpeechBubbles {
         long showAt = now;
         if (think != ThinkTime.NONE) {
             List<Bubble> said = BUBBLES.getOrDefault(replyTo, List.of());
-            Bubble option = said.isEmpty() ? null : said.getLast();
+            Bubble option = said.isEmpty() ? null : Lists.last(said);
             long from = option != null ? option.createdAt() : now;
             int length = option != null ? option.text().getString().length() : 0;
             showAt = Math.max(now, from + ThinkTime.resolve(think, length, StoryboundClientConfig.INSTANCE.thinkPause.get()));
         }
-        long duration = Mth.clamp(2500L + 60L * component.getString().length(), 3000L, 10000L);
+        long duration = Math.max(3000L, Math.min(10000L, 2500L + 60L * component.getString().length()));
         List<Bubble> bubbles = BUBBLES.computeIfAbsent(entityId, id -> new ArrayList<>());
         bubbles.add(new Bubble(component, now, showAt, showAt + duration));
         while (bubbles.size() > MAX_PER_ENTITY) {
-            bubbles.removeFirst();
+            bubbles.remove(0);
         }
     }
 

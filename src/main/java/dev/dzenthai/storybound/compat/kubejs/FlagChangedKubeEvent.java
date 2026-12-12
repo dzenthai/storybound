@@ -1,13 +1,13 @@
 package dev.dzenthai.storybound.compat.kubejs;
 
 import dev.dzenthai.storybound.core.event.StoryValueChangedEvent;
-import dev.latvian.mods.kubejs.event.KubeEvent;
+import dev.latvian.mods.kubejs.event.EventJS;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
-public class FlagChangedKubeEvent implements KubeEvent {
+public class FlagChangedKubeEvent extends EventJS {
     private final StoryValueChangedEvent event;
 
     FlagChangedKubeEvent(StoryValueChangedEvent event) {
