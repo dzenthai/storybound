@@ -124,7 +124,7 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
      * in, else the nearest one waypoints have found); {@code { "waypoint": "mypack:camp" }} (where the player sees it).
      */
     public sealed interface Anchor {
-        Codec<Anchor> CODEC = Codec.either(Codec.STRING.comapFlatMap(text -> text.equals("player")
+        Codec<Anchor> CODEC = Codecs.either(Codec.STRING.comapFlatMap(text -> text.equals("player")
                         ? DataResult.success(new PlayerAnchor()) : DataResult.error(() -> "An anchor is \"player\" or an object, got " + text), anchor -> "player"),
                 ObjectAnchor.CODEC).xmap(either -> either.map(player -> (Anchor) player, object -> object.anchor()),
                 anchor -> anchor instanceof PlayerAnchor player ? Either.left(player) : Either.right(ObjectAnchor.of(anchor)));
@@ -200,7 +200,7 @@ public record SceneDefinition(List<Shot> shots, boolean letterbox, boolean skipp
      * way it flies), {@code "free"} (6-DOF per-point yaw/pitch rotations relative to the anchor), or another anchor.
      */
     public sealed interface Look {
-        Codec<Look> CODEC = Codec.either(Codec.STRING.comapFlatMap(text -> switch (text) {
+        Codec<Look> CODEC = Codecs.either(Codec.STRING.comapFlatMap(text -> switch (text) {
                     case "anchor" -> DataResult.success((Look) new AtAnchor());
                     case "path" -> DataResult.success((Look) new AlongPath());
                     case "player" -> DataResult.success((Look) new AtOther(new PlayerAnchor()));

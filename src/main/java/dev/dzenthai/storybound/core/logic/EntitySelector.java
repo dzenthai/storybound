@@ -67,7 +67,7 @@ public record EntitySelector(Optional<HolderSet<EntityType<?>>> type, Optional<S
                              Optional<List<String>> variant, Optional<CompoundTag> nbt, Optional<List<StructureRef>> structure,
                              Optional<ResourceKey<Level>> dimension, Optional<DataFilter> data) {
     /** One string or a list of them, written back as one when it is one. */
-    static final Codec<List<String>> STRINGS = Codec.either(Codec.STRING, Codec.STRING.listOf())
+    static final Codec<List<String>> STRINGS = Codecs.either(Codec.STRING, Codec.STRING.listOf())
             .xmap(either -> either.map(List::of, Function.identity()), list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
     public static final Codec<EntitySelector> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<EntitySelector>create(instance -> instance.group(
@@ -83,7 +83,7 @@ public record EntitySelector(Optional<HolderSet<EntityType<?>>> type, Optional<S
             Codecs.optionalFieldOf(STRINGS, "variant").forGetter(EntitySelector::variant),
             Codecs.optionalFieldOf(Codecs.SNBT, "nbt").forGetter(EntitySelector::nbt),
             // One structure or a list, as types are written.
-            Codecs.optionalFieldOf(Codec.either(StructureRef.CODEC, StructureRef.CODEC.listOf()).xmap(either -> either.map(List::of, Function.identity()),
+            Codecs.optionalFieldOf(Codecs.either(StructureRef.CODEC, StructureRef.CODEC.listOf()).xmap(either -> either.map(List::of, Function.identity()),
                     list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list)), "structure").forGetter(EntitySelector::structure),
             Codecs.optionalFieldOf(Level.RESOURCE_KEY_CODEC, "dimension").forGetter(EntitySelector::dimension),
             Codecs.optionalFieldOf(DataFilter.CODEC, "data").forGetter(EntitySelector::data)
@@ -103,7 +103,7 @@ public record EntitySelector(Optional<HolderSet<EntityType<?>>> type, Optional<S
      * Entity types written alone ({@code "minecraft:zombie"}, a {@code #tag} or a list) or a whole selector
      * ({@code { "type": "minecraft:zombie", "tag": "raider" }}): types alone read as a selector of only a type.
      */
-    public static final Codec<EntitySelector> TYPES_OR_SELECTOR = Codec.either(CODEC, RegistryCodecs.homogeneousList(Registries.ENTITY_TYPE))
+    public static final Codec<EntitySelector> TYPES_OR_SELECTOR = Codecs.either(CODEC, RegistryCodecs.homogeneousList(Registries.ENTITY_TYPE))
             .xmap(either -> either.map(selector -> selector, EntitySelector::ofTypes), Either::left);
 
     /** A selector of only entity types (an id, a #tag or a list). */

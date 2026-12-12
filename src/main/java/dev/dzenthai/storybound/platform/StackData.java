@@ -22,7 +22,8 @@ public final class StackData {
     public static final Codec<CompoundTag> TAG = CompoundTag.CODEC;
     public static final Codec<ItemStack> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ITEM_NON_AIR.fieldOf("id").forGetter(ItemStack::getItemHolder),
-            Codecs.optionalFieldOf(Codec.intRange(1, 99), "count", 1).forGetter(ItemStack::getCount),
+            // As the game's own stack codec in 1.21: a count that is missing or out of range reads as 1.
+            Codec.intRange(1, 99).fieldOf("count").orElse(1).forGetter(ItemStack::getCount),
             Codecs.optionalFieldOf(TAG, "components", new CompoundTag()).forGetter(StackData::tag)
     ).apply(instance, StackData::stack));
     /** Just the item id: one of it. */

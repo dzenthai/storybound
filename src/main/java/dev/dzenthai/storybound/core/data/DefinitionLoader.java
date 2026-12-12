@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.DynamicOps;
-import com.mojang.serialization.JsonOps;
+import dev.dzenthai.storybound.platform.Codecs;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -81,7 +81,7 @@ public final class DefinitionLoader<T> extends SimplePreparableReloadListener<De
     }
 
     private static <T> void store(DefinitionType<T> type, Scan scan, HolderLookup.Provider registries) {
-        ParseResult<T> result = parse(type, scan.files(), RegistryOps.create(JsonOps.INSTANCE, registries));
+        ParseResult<T> result = parse(type, scan.files(), RegistryOps.create(Codecs.JSON, registries));
         List<ValidationIssue> issues = new ArrayList<>(scan.issues());
         issues.addAll(result.issues());
         type.serverStore().replace(result.definitions());

@@ -1,7 +1,7 @@
 package dev.dzenthai.storybound.client.dev;
 
 import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
+import dev.dzenthai.storybound.platform.Codecs;
 import dev.dzenthai.storybound.core.data.DefinitionType;
 import dev.dzenthai.storybound.core.data.DefinitionTypes;
 import java.util.Optional;
@@ -29,7 +29,7 @@ final class DevChecks {
         if (plain.isPresent()) {
             return plain;
         }
-        return definition.codec().parse(RegistryOps.create(JsonOps.INSTANCE, minecraft.level.registryAccess()), json).error()
+        return definition.codec().parse(RegistryOps.create(Codecs.JSON, minecraft.level.registryAccess()), json).error()
                 .map(error -> error.message());
     }
 

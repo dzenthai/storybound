@@ -29,7 +29,7 @@ public final class StoryContainer {
      * bare value map; that form is tried first and still loads (its keys always carry a namespace,
      * so it never matches the object form by accident).
      */
-    public static final Codec<StoryContainer> CODEC = Codec.either(VALUES_CODEC, OBJECT_CODEC).xmap(
+    public static final Codec<StoryContainer> CODEC = Codecs.either(VALUES_CODEC, OBJECT_CODEC).xmap(
             either -> either.map(values -> new StoryContainer(values, Map.of()), container -> container),
             Either::right);
 

@@ -101,7 +101,7 @@ public final class SceneActions {
     /** What {@code at} points to: the player, the context entity, the nearest matching POI, or the nearest matching entity. */
     public sealed interface Anchor {
         Anchor PLAYER = new ByTarget(Target.PLAYER);
-        Codec<Anchor> CODEC = Codec.either(Target.CODEC, Codec.either(PoiAt.CODEC, EntitySelector.CODEC)).xmap(
+        Codec<Anchor> CODEC = Codecs.either(Target.CODEC, Codecs.either(PoiAt.CODEC, EntitySelector.CODEC)).xmap(
                 either -> either.map(ByTarget::new, rest -> rest.map(ByPoi::new, ByEntity::new)),
                 anchor -> {
                     if (anchor instanceof ByTarget target) {
@@ -208,7 +208,7 @@ public final class SceneActions {
          * spawn nor removes it, since the author asked for it.
          */
         public static final String STORY_SPAWN_TAG = "storybound:mob_lock_exempt";
-        private static final Codec<List<String>> TAGS = Codec.either(Codec.STRING, Codec.STRING.listOf())
+        private static final Codec<List<String>> TAGS = Codecs.either(Codec.STRING, Codec.STRING.listOf())
                 .xmap(either -> either.map(List::of, list -> list), list -> list.size() == 1 ? Either.left(list.get(0))
                         : Either.right(list));
         public static final MapCodec<SpawnEntity> CODEC = ExtraCodecs.validate(RecordCodecBuilder.<SpawnEntity>mapCodec(instance -> instance.group(

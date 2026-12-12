@@ -119,7 +119,7 @@ public final class SbtParser {
         String value = tag.substring(colon + 1);
         switch (name) {
             case "color" -> {
-                TextColor color = TextColor.parseColor(value);
+                TextColor color = dev.dzenthai.storybound.platform.Codecs.textColor(value).result().orElse(null);
                 if (color == null) {
                     return false;
                 }

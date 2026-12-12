@@ -108,7 +108,7 @@ public final class QuestRewards {
         ).apply(instance, Rewards::new));
 
         /** The older form, a list of actions, or the object; a list is given at once, as it always was. */
-        public static final Codec<Rewards> CODEC = Codec.either(LogicCodecs.ACTIONS, OBJECT).comapFlatMap(
+        public static final Codec<Rewards> CODEC = Codecs.either(LogicCodecs.ACTIONS, OBJECT).comapFlatMap(
                 either -> DataResult.success(either.map(actions -> new Rewards(actions, List.of(), List.of(), Optional.empty(), 0, false), rewards -> rewards)),
                 rewards -> rewards.isActionList() ? Either.left(rewards.actions()) : Either.right(rewards));
 

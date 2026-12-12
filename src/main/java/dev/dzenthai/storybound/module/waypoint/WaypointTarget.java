@@ -25,8 +25,8 @@ import dev.dzenthai.storybound.platform.Codecs;
  * {@code { "boss": "mypack:wraith" }} or {@code { "poi": "minecraft:meeting" }}.
  */
 public sealed interface WaypointTarget {
-    Codec<WaypointTarget> CODEC = Codec.either(Fixed.CODEC, Codec.either(Follow.CODEC, Codec.either(Structure.CODEC,
-            Codec.either(Npc.CODEC, Codec.either(Boss.CODEC, Codec.either(Nearest.CODEC, Poi.CODEC)))))).xmap(
+    Codec<WaypointTarget> CODEC = Codecs.either(Fixed.CODEC, Codecs.either(Follow.CODEC, Codecs.either(Structure.CODEC,
+            Codecs.either(Npc.CODEC, Codecs.either(Boss.CODEC, Codecs.either(Nearest.CODEC, Poi.CODEC)))))).xmap(
             either -> either.map(fixed -> (WaypointTarget) fixed, rest -> rest.map(follow -> (WaypointTarget) follow,
                     more -> more.map(structure -> (WaypointTarget) structure, last -> last.map(npc -> (WaypointTarget) npc,
                             end -> end.map(boss -> (WaypointTarget) boss, lastTarget -> lastTarget.map(nearest -> (WaypointTarget) nearest, poi -> poi)))))),

@@ -49,15 +49,15 @@ public sealed interface WorldRuleDefinition permits WorldRuleDefinition.ItemLock
 
     Codec<WorldRuleDefinition> CODEC = Codecs.lazyInitialized(() -> Kind.CODEC.dispatch("type", WorldRuleDefinition::kind, kind -> kind.codec().codec()));
 
-    Codec<List<ResourceLocation>> ID_LIST = Codec.either(ResourceLocation.CODEC, ResourceLocation.CODEC.listOf())
+    Codec<List<ResourceLocation>> ID_LIST = Codecs.either(ResourceLocation.CODEC, ResourceLocation.CODEC.listOf())
             .xmap(either -> either.map(List::of, Function.identity()),
                     list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
-    Codec<List<StructureRef>> STRUCTURES = Codec.either(StructureRef.CODEC, StructureRef.CODEC.listOf())
+    Codec<List<StructureRef>> STRUCTURES = Codecs.either(StructureRef.CODEC, StructureRef.CODEC.listOf())
             .xmap(either -> either.map(List::of, Function.identity()),
                     list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
-    Codec<List<EntryRef>> ENTRY_REFS = Codec.either(EntryRef.CODEC, EntryRef.CODEC.listOf())
+    Codec<List<EntryRef>> ENTRY_REFS = Codecs.either(EntryRef.CODEC, EntryRef.CODEC.listOf())
             .xmap(either -> either.map(List::of, Function.identity()),
                     list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 

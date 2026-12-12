@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
-import com.mojang.serialization.JsonOps;
+import dev.dzenthai.storybound.platform.Codecs;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.core.CoreDefinitions;
 import dev.dzenthai.storybound.core.data.ConfigStorySource;
@@ -370,7 +370,7 @@ final class DevRenames {
     static void forgetDeleted(Path root, MinecraftServer server, ResourceLocation typeId, ResourceLocation id) {
         try {
             if (forgetDeletedIn(root, typeId, id)) {
-                reloadType(root, CoreDefinitions.MIGRATIONS, RegistryOps.create(JsonOps.INSTANCE, server.registryAccess()), List.of());
+                reloadType(root, CoreDefinitions.MIGRATIONS, RegistryOps.create(Codecs.JSON, server.registryAccess()), List.of());
                 StoryMigrations.reload();
             }
         } catch (IOException e) {
@@ -624,7 +624,7 @@ final class DevRenames {
      * texts and the migrations; then moves saved progress and tells every client.
      */
     private static void reload(Path root, MinecraftServer server, List<Rename> renames) {
-        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, server.registryAccess());
+        RegistryOps<JsonElement> ops = RegistryOps.create(Codecs.JSON, server.registryAccess());
         for (DefinitionType<?> type : DefinitionTypes.all()) {
             boolean renamed = renames.stream().anyMatch(rename -> rename.type().equals(type.id()));
             if (StoryRenames.REFERRING.contains(type.id()) || renamed || type == CoreDefinitions.MIGRATIONS || type == CoreDefinitions.DIALOGUE_LAYOUTS) {

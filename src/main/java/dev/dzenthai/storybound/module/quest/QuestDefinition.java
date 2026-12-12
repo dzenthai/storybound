@@ -137,7 +137,7 @@ public record QuestDefinition(ResourceLocation category, StoryScope scope, Story
                 Codecs.optionalFieldOf(Codec.doubleRange(0, 10_000_000), "cooldown", 0d).forGetter(Repeatable::cooldown),
                 Codecs.optionalFieldOf(Codec.intRange(1, 1_000_000), "times").forGetter(Repeatable::times)
         ).apply(instance, Repeatable::new));
-        public static final Codec<Repeatable> CODEC = Codec.either(Codec.BOOL, OBJECT).comapFlatMap(
+        public static final Codec<Repeatable> CODEC = Codecs.either(Codec.BOOL, OBJECT).comapFlatMap(
                 either -> either.map(flag -> flag ? DataResult.success(new Repeatable(0, Optional.empty()))
                         : DataResult.error(() -> "Leave 'repeatable' out instead of false"), DataResult::success),
                 repeatable -> repeatable.cooldown() == 0 && repeatable.times().isEmpty() ? Either.left(true) : Either.right(repeatable));
@@ -149,7 +149,7 @@ public record QuestDefinition(ResourceLocation category, StoryScope scope, Story
 
     /** {@code "difficulty": 3} (stars) or {@code "difficulty": "hard"} (a level of the modpack's scale). */
     public record Difficulty(Optional<Integer> stars, Optional<String> level) {
-        public static final Codec<Difficulty> CODEC = Codec.either(Codec.intRange(1, DifficultyScale.MAX_STARS), Codec.STRING).xmap(
+        public static final Codec<Difficulty> CODEC = Codecs.either(Codec.intRange(1, DifficultyScale.MAX_STARS), Codec.STRING).xmap(
                 either -> either.map(stars -> new Difficulty(Optional.of(stars), Optional.empty()), level -> new Difficulty(Optional.empty(), Optional.of(level))),
                 difficulty -> difficulty.stars().<Either<Integer, String>>map(Either::left).orElseGet(() -> Either.right(difficulty.level().orElse(""))));
     }

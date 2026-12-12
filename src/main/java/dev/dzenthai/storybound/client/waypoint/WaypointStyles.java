@@ -2,7 +2,7 @@ package dev.dzenthai.storybound.client.waypoint;
 
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
-import com.mojang.serialization.JsonOps;
+import dev.dzenthai.storybound.platform.Codecs;
 import dev.dzenthai.storybound.Storybound;
 import java.util.HashMap;
 import java.util.Map;
@@ -33,7 +33,7 @@ public final class WaypointStyles extends SimpleJsonResourceReloadListener {
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager resourceManager, ProfilerFiller profiler) {
         Map<ResourceLocation, WaypointStyle> loaded = new HashMap<>();
-        files.forEach((id, json) -> WaypointStyle.CODEC.parse(JsonOps.INSTANCE, json)
+        files.forEach((id, json) -> WaypointStyle.CODEC.parse(Codecs.JSON, json)
                 .resultOrPartial(error -> Storybound.LOGGER.error("Storybound: invalid waypoint style {}: {}", id, error))
                 .ifPresent(style -> loaded.put(id, style)));
         styles = Map.copyOf(loaded);

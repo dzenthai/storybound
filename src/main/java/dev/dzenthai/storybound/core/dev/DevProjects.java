@@ -3,7 +3,6 @@ package dev.dzenthai.storybound.core.dev;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.core.data.ConfigStorySource;
 import dev.dzenthai.storybound.core.data.DefinitionTypes;
@@ -173,7 +172,7 @@ public final class DevProjects {
     }
 
     private static void validateForEnable(MinecraftServer server, StoryProjects.Project project) {
-        var ops = RegistryOps.create(JsonOps.INSTANCE, server.registryAccess());
+        var ops = RegistryOps.create(Codecs.JSON, server.registryAccess());
         var issues = new ArrayList<ValidationIssue>();
         for (var type : DefinitionTypes.all()) {
             Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();

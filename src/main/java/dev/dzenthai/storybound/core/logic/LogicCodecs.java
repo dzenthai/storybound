@@ -26,11 +26,11 @@ public final class LogicCodecs {
     public static final Codec<Action> ACTION = SINGLE_ACTION;
 
     /** A condition object, or an array of conditions that must all pass. */
-    public static final Codec<Condition> CONDITION = Codec.either(SINGLE_CONDITION, SINGLE_CONDITION.listOf())
+    public static final Codec<Condition> CONDITION = Codecs.either(SINGLE_CONDITION, SINGLE_CONDITION.listOf())
             .xmap(either -> either.map(Function.identity(), LogicConditions.All::new), condition -> Either.left(condition));
 
     /** An action object or an array of actions, run in order. */
-    public static final Codec<List<Action>> ACTIONS = Codec.either(SINGLE_ACTION, SINGLE_ACTION.listOf())
+    public static final Codec<List<Action>> ACTIONS = Codecs.either(SINGLE_ACTION, SINGLE_ACTION.listOf())
             .xmap(either -> either.map(List::of, Function.identity()),
                     actions -> actions.size() == 1 ? Either.left(actions.get(0)) : Either.right(actions));
 

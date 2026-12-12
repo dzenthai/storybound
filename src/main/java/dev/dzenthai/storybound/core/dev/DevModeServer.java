@@ -464,7 +464,7 @@ public final class DevModeServer {
         } catch (JsonParseException e) {
             throw new IOException("Malformed JSON: " + e.getMessage(), e);
         }
-        RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, registries);
+        RegistryOps<JsonElement> ops = RegistryOps.create(Codecs.JSON, registries);
         DataResult<T> parsed = type.codec().parse(ops, element);
         T value = parsed.getOrThrow(false, Codecs.throwing(IOException::new));
         // The codec only checks it: the file keeps what was sent, so the author's field order, written-out defaults

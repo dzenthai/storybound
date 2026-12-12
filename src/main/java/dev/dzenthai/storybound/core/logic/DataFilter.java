@@ -1,5 +1,6 @@
 package dev.dzenthai.storybound.core.logic;
 
+import dev.dzenthai.storybound.platform.Codecs;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import com.mojang.datafixers.util.Either;
@@ -35,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public record DataFilter(Map<String, List<Value>> fields) {
     /** One value or a list of them, written back as one when it is one. */
-    private static final Codec<List<Value>> VALUES = Codec.either(Value.CODEC, Value.CODEC.listOf())
+    private static final Codec<List<Value>> VALUES = Codecs.either(Value.CODEC, Value.CODEC.listOf())
             .xmap(either -> either.map(List::of, Function.identity()), list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 
     public static final Codec<DataFilter> CODEC = Codec.unboundedMap(Codec.STRING, VALUES)

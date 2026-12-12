@@ -2,7 +2,7 @@ package dev.dzenthai.storybound.client.menu;
 
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
-import com.mojang.serialization.JsonOps;
+import dev.dzenthai.storybound.platform.Codecs;
 import dev.dzenthai.storybound.Storybound;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
@@ -33,7 +33,7 @@ public final class MenuThemes extends SimpleJsonResourceReloadListener {
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager resourceManager, ProfilerFiller profiler) {
         JsonElement json = files.get(THEME);
-        theme = json == null ? MenuTheme.FALLBACK : MenuTheme.CODEC.parse(JsonOps.INSTANCE, json)
+        theme = json == null ? MenuTheme.FALLBACK : MenuTheme.CODEC.parse(Codecs.JSON, json)
                 .resultOrPartial(error -> Storybound.LOGGER.error("Storybound: invalid menu theme: {}", error))
                 .orElse(MenuTheme.FALLBACK);
         revision++;

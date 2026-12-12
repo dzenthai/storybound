@@ -19,7 +19,7 @@ public record PhrasesRef(Optional<ResourceLocation> node, Optional<PhrasesDefini
             StoryText.CODEC.fieldOf("text").forGetter(PhrasesDefinition.Line::text),
             Codecs.optionalFieldOf(ResourceLocation.CODEC, "sound").forGetter(PhrasesDefinition.Line::sound)
     ).apply(instance, PhrasesDefinition.Line::new));
-    public static final Codec<PhrasesRef> CODEC = Codec.either(ResourceLocation.CODEC, OWN).xmap(
+    public static final Codec<PhrasesRef> CODEC = Codecs.either(ResourceLocation.CODEC, OWN).xmap(
             either -> either.map(PhrasesRef::ofNode, PhrasesRef::ofLine),
             ref -> ref.node().<Either<ResourceLocation, PhrasesDefinition.Line>>map(Either::left).orElseGet(() -> Either.right(ref.own().orElseThrow())));
 

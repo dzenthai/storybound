@@ -228,7 +228,10 @@ public record StructureRef(ResourceLocation id, boolean tag) {
         return best;
     }
 
-    /** Whether one of the structures starts in this chunk, checked as {@code /locate} checks it. */
+    /**
+     * Whether one of the structures starts in this chunk, checked as {@code /locate} checks it in 1.21: a chunk the
+     * placement's frequency or exclusion zone rules out is not loaded to look (1.20.1's own check loads it).
+     */
     private static boolean startsAt(ServerLevel level, ChunkPos chunk, StructurePlacement placement, List<Holder<Structure>> structures) {
         StructureManager manager = level.structureManager();
         for (Holder<Structure> structure : structures) {
@@ -236,7 +239,8 @@ public record StructureRef(ResourceLocation id, boolean tag) {
             if (result == StructureCheckResult.START_PRESENT) {
                 return true;
             }
-            if (result == StructureCheckResult.CHUNK_LOAD_NEEDED) {
+            if (result == StructureCheckResult.CHUNK_LOAD_NEEDED
+                    && placement.isStructureChunk(level.getChunkSource().getGeneratorState(), chunk.x, chunk.z)) {
                 ChunkAccess access = level.getChunk(chunk.x, chunk.z, ChunkStatus.STRUCTURE_STARTS);
                 StructureStart start = manager.getStartForStructure(SectionPos.bottomOf(access), structure.value(), access);
                 if (start != null && start.isValid()) {

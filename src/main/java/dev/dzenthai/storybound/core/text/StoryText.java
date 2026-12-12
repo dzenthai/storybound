@@ -33,12 +33,12 @@ public sealed interface StoryText {
             Codecs.optionalFieldOf(ResourceLocation.CODEC, "variant_by").forGetter(Key::variantBy)
     ).apply(instance, Key::new));
 
-    Codec<StoryText> OBJECT_CODEC = Codec.either(KEY_MAP_CODEC.codec(), Codec.STRING.fieldOf("literal").codec())
+    Codec<StoryText> OBJECT_CODEC = Codecs.either(KEY_MAP_CODEC.codec(), Codec.STRING.fieldOf("literal").codec())
             .xmap(either -> either.map(key -> (StoryText) key, Literal::new),
                     text -> text instanceof Literal literal ? Either.right(literal.text()) : Either.left((Key) text));
 
     /** A plain string is a key; an object is the full form. */
-    Codec<StoryText> CODEC = Codec.either(Codec.STRING, OBJECT_CODEC)
+    Codec<StoryText> CODEC = Codecs.either(Codec.STRING, OBJECT_CODEC)
             .xmap(either -> either.map(StoryText::key, text -> text),
                     text -> text instanceof Key key && key.isPlain() ? Either.left(key.key()) : Either.right(text));
 

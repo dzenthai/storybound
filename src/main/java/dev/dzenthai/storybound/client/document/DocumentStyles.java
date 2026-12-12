@@ -2,7 +2,7 @@ package dev.dzenthai.storybound.client.document;
 
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
-import com.mojang.serialization.JsonOps;
+import dev.dzenthai.storybound.platform.Codecs;
 import dev.dzenthai.storybound.Storybound;
 import java.util.HashMap;
 import java.util.Map;
@@ -44,7 +44,7 @@ public final class DocumentStyles extends SimpleJsonResourceReloadListener {
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager resourceManager, ProfilerFiller profiler) {
         Map<ResourceLocation, DocumentStyle> loaded = new HashMap<>();
-        files.forEach((id, json) -> DocumentStyle.CODEC.parse(JsonOps.INSTANCE, json).get()
+        files.forEach((id, json) -> DocumentStyle.CODEC.parse(Codecs.JSON, json).get()
                 .ifLeft(style -> loaded.put(id, style))
                 .ifRight(error -> Storybound.LOGGER.error("Storybound: invalid document style {}: {}", id, error.message())));
         styles = Map.copyOf(loaded);

@@ -75,7 +75,7 @@ public record NpcBinding(List<EntitySelector> entities, List<Entry> dialogues, O
                          Optional<Boolean> showName, Optional<StoryText> displayName, List<StoryText> names, boolean one,
                          Optional<Integer> share, Optional<Movement> movement, Optional<Follow> follow, Optional<Voice> voice) {
     /** One selector, or a non-empty list of them; one is written back as an object, as files had it before lists. */
-    private static final Codec<List<EntitySelector>> ENTITIES = Codec.either(EntitySelector.CODEC, ExtraCodecs.nonEmptyList(EntitySelector.CODEC.listOf()))
+    private static final Codec<List<EntitySelector>> ENTITIES = Codecs.either(EntitySelector.CODEC, ExtraCodecs.nonEmptyList(EntitySelector.CODEC.listOf()))
             .xmap(either -> either.map(List::of, Function.identity()),
                     entities -> entities.size() == 1 ? Either.left(entities.get(0)) : Either.right(entities));
 

@@ -43,7 +43,7 @@ public record PhrasesDefinition(Order order, List<PhrasesDefinition.Line> lines)
             ResourceLocation.CODEC.fieldOf("dialogue").forGetter(id -> id)
     ).apply(instance, id -> id));
     /** A line is a text; a dialogue in its place fails the file with a message saying where it belongs now. */
-    private static final Codec<Line> LINE = Codec.either(OLD_DIALOGUE_LINE, Codec.either(VOICED, StoryText.CODEC)).flatXmap(
+    private static final Codec<Line> LINE = Codecs.either(OLD_DIALOGUE_LINE, Codecs.either(VOICED, StoryText.CODEC)).flatXmap(
             either -> either.map(dialogue -> DataResult.error(() -> "A line of phrases is a text; it no longer starts a dialogue (" + dialogue
                     + "). Start it from the NPC instead: when_attacked's \"dialogue\", or a click entry's \"dialogue\""),
                     line -> DataResult.success(line.map(voiced -> voiced, Line::of))),

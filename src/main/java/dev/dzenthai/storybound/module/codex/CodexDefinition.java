@@ -90,7 +90,7 @@ public record CodexDefinition(ResourceLocation category, Optional<HolderSet<Enti
     public record Place(Optional<ResourceKey<Level>> dimension, Optional<HolderSet<Biome>> biome,
                         Optional<List<StructureRef>> structure, Optional<HolderSet<PoiType>> poi,
                         int radius, Optional<Area> area) {
-        private static final Codec<List<StructureRef>> STRUCTURES = Codec.either(StructureRef.CODEC, StructureRef.CODEC.listOf())
+        private static final Codec<List<StructureRef>> STRUCTURES = Codecs.either(StructureRef.CODEC, StructureRef.CODEC.listOf())
                 .xmap(either -> either.map(List::of, Function.identity()),
                         list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 

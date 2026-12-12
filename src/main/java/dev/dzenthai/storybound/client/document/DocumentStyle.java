@@ -1,7 +1,6 @@
 package dev.dzenthai.storybound.client.document;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.dzenthai.storybound.Storybound;
 import dev.dzenthai.storybound.client.UiPalette;
@@ -20,7 +19,7 @@ public record DocumentStyle(ResourceLocation texture, int width, int height, Opt
                             Padding padding, ResourceLocation font, int color, int lineHeight, boolean showTitle,
                             Optional<ResourceLocation> openSound, Optional<ResourceLocation> turnSound, int paper) {
     private static final Codec<Integer> COLOR_CODEC = Codec.STRING.comapFlatMap(
-            value -> Optional.ofNullable(TextColor.parseColor(value)).map(color -> DataResult.success(color.getValue())).orElseGet(() -> DataResult.error(() -> "Not a colour: " + value)),
+            value -> Codecs.textColor(value).map(TextColor::getValue),
             value -> String.format("#%06x", value & 0xFFFFFF));
 
     public static final Codec<DocumentStyle> CODEC = RecordCodecBuilder.create(instance -> instance.group(

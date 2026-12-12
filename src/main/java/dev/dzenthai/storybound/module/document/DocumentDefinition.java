@@ -101,10 +101,10 @@ public record DocumentDefinition(DocumentKind kind, StoryText title, Optional<Re
     public record LootRule(List<ResourceLocation> tables, Optional<ResourceKey<Level>> dimension,
                            Optional<HolderSet<Biome>> biome, Optional<List<StructureRef>> structure,
                            float chance, Once once, Optional<Condition> conditions) {
-        private static final Codec<List<ResourceLocation>> TABLES = Codec.either(ResourceLocation.CODEC, ResourceLocation.CODEC.listOf())
+        private static final Codec<List<ResourceLocation>> TABLES = Codecs.either(ResourceLocation.CODEC, ResourceLocation.CODEC.listOf())
                 .xmap(either -> either.map(List::of, Function.identity()),
                         list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
-        private static final Codec<List<StructureRef>> STRUCTURES = Codec.either(StructureRef.CODEC, StructureRef.CODEC.listOf())
+        private static final Codec<List<StructureRef>> STRUCTURES = Codecs.either(StructureRef.CODEC, StructureRef.CODEC.listOf())
                 .xmap(either -> either.map(List::of, Function.identity()),
                         list -> list.size() == 1 ? Either.left(list.get(0)) : Either.right(list));
 

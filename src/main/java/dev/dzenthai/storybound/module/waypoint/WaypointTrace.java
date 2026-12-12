@@ -56,7 +56,7 @@ public sealed interface WaypointTrace {
             Codecs.optionalFieldOf(Origin.CODEC, "from", Origin.TRACKS).forGetter(Found::from)
     ).apply(instance, Found::new));
 
-    Codec<WaypointTrace> CODEC = Codec.either(Codecs.listOf(Vec3.CODEC, 0, MAX_POINTS), FOUND_CODEC).xmap(
+    Codec<WaypointTrace> CODEC = Codecs.either(Codecs.listOf(Vec3.CODEC, 0, MAX_POINTS), FOUND_CODEC).xmap(
             either -> either.map(Recorded::new, found -> found),
             trace -> trace instanceof Recorded recorded ? Either.left(recorded.points()) : Either.right((Found) trace));
 

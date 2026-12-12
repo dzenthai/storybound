@@ -130,7 +130,7 @@ public final class ByteBufCodecs {
             if (wrapper == null || !wrapper.contains("v")) {
                 throw new DecoderException("Missing value");
             }
-            RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, PlatformRegistries.access());
+            RegistryOps<Tag> ops = PlatformRegistries.readingOps(NbtOps.INSTANCE);
             return codec.parse(ops, wrapper.get("v")).getOrThrow(false, error -> {
                 throw new DecoderException("Failed to decode: " + error);
             });
