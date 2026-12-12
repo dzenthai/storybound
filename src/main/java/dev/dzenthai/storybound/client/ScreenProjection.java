@@ -20,10 +20,15 @@ public final class ScreenProjection {
 
     private ScreenProjection() {}
 
-    /** Keeps the camera matrices of the frame; the HUD is drawn right after the level. */
+    /**
+     * Keeps the camera matrices of the frame; the HUD is drawn right after the level. The camera's rotation is taken
+     * after the entities, where the level's pose stack holds it alone: the one Forge gives after the level is the
+     * projection's.
+     */
     public static void capture(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES && !ShaderPacks.renderingShadowPass()) {
             VIEW.set(event.getPoseStack().last().pose());
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             PROJECTION.set(event.getProjectionMatrix());
             camera = event.getCamera().getPosition();
             ready = true;
