@@ -62,7 +62,7 @@ public final class DefinitionLoader<T> extends SimplePreparableReloadListener<De
     /**
      * The files of each type's last load, parsed by {@link #reparse} once Minecraft has bound its tags: during a
      * load they are not bound yet (on the first load of a world, none are), so a selector naming a tag
-     * ({@code "#minecraft:zombies"}) cannot be read until then.
+     * ({@code "#minecraft:raiders"}) cannot be read until then.
      */
     private static final Map<DefinitionType<?>, Scan> LAST = new java.util.concurrent.ConcurrentHashMap<>();
 

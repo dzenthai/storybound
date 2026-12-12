@@ -170,6 +170,8 @@ The Forge 1.20.1 version has the same features and reads the same story files. W
   In the editor, "Copy from main hand" writes it for you. Items with components in a story written for 1.21 have to
   be rewritten this way.
 - Wolves have no variants. The trial spawner and the music discs `creator` and `precipice` do not exist yet.
+- Some tags came after 1.20.1: the entity tags `#minecraft:zombies`, `#minecraft:illager` and `#minecraft:undead`,
+  and the item tag `#minecraft:chest_armor`. `#minecraft:raiders` and `#minecraft:skeletons` are there.
 - The mod's settings have no screen in the game. Edit `config/storybound-common.toml` and
   `config/storybound-client.toml` instead (see [Settings](tools.md#settings)).
 - KubeJS is version 6 (2001.6 or newer, with Architectury API). Scripts use the same `StoryboundEvents` as in

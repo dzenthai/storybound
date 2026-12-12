@@ -8,6 +8,8 @@ included. Where 1.20.1 differs:
 - An item's `components` in a story file is the item's NBT tag written as JSON, as `/give` takes it on 1.20.1
   (`{ "display": { "Name": "..." }, "Damage": 10 }`). "Copy from main hand" in the editor writes it.
 - Wolves have no variants, and there are no trial spawners.
+- Tags added after 1.20.1 are not there: `#minecraft:zombies`, `#minecraft:illager`, `#minecraft:undead`,
+  `#minecraft:chest_armor`.
 - The settings have no screen in the game: they are in `config/storybound-common.toml` and
   `config/storybound-client.toml`.
 - Integrations: KubeJS 6 (2001.6 or newer), JEI 15, Cutscene API 1.6, Xaero's Minimap and World Map, JourneyMap,

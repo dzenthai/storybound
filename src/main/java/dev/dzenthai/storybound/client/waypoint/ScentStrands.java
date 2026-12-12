@@ -111,7 +111,7 @@ public final class ScentStrands {
         }
         float partialTick = event.getPartialTick();
         Vec3 camera = event.getCamera().getPosition();
-        PoseStack pose = event.getPoseStack();
+        PoseStack pose = ShaderPacks.overlayPose(event);
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         VertexConsumer out = buffers.getBuffer(AreaRings.RING_BAND);
         for (Strand strand : STRANDS) {

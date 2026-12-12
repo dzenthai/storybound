@@ -4920,7 +4920,7 @@ public final class ScenePreview extends Screen implements Catalog.Host {
         }
         float partialTick = event.getPartialTick();
         Vec3 camera = event.getCamera().getPosition();
-        PoseStack pose = event.getPoseStack();
+        PoseStack pose = ShaderPacks.overlayPose(event);
         pose.pushPose();
         pose.translate(-camera.x, -camera.y, -camera.z);
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();

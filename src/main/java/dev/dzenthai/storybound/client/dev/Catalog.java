@@ -627,8 +627,6 @@ final class Catalog {
             case MOB -> {
                 popular(list, "#minecraft:raiders", "raiders", Items.CROSSBOW);
                 popular(list, "#minecraft:skeletons", "skeletons", Items.BONE);
-                popular(list, "#minecraft:zombies", "zombies", Items.ROTTEN_FLESH);
-                popular(list, "#minecraft:illager", "illagers", Items.EMERALD);
                 BuiltInRegistries.ENTITY_TYPE.entrySet().stream()
                         .filter(entry -> entry.getValue().getCategory() != MobCategory.MISC || isNpc(entry.getValue()))
                         .sorted(Comparator.comparing(entry -> entry.getKey().location().toString()))

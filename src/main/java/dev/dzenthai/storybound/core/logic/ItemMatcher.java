@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import dev.dzenthai.storybound.platform.Codecs;
 import net.minecraft.util.ExtraCodecs;
 
-/** Exactly one of {@code "item": "minecraft:emerald"} or {@code "tag": "c:gems"}, inlined into the owner object. */
+/** Exactly one of {@code "item": "minecraft:emerald"} or {@code "tag": "forge:gems"}, inlined into the owner object. */
 public record ItemMatcher(Optional<Holder<Item>> item, Optional<TagKey<Item>> tag) {
     public static final MapCodec<ItemMatcher> MAP_CODEC = ExtraCodecs.validate(RecordCodecBuilder.<ItemMatcher>mapCodec(instance -> instance.group(
             Codecs.optionalFieldOf(StackData.ITEM_NON_AIR, "item").forGetter(ItemMatcher::item),

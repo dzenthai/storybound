@@ -13,7 +13,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.ExtraCodecs;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -66,7 +65,7 @@ public final class NpcNames {
         public static final Codec<Given> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codecs.optionalFieldOf(ResourceLocation.CODEC, "node").forGetter(Given::node),
                 Codecs.optionalFieldOf(StoryText.CODEC, "name").forGetter(Given::name),
-                Codecs.optionalFieldOf(ExtraCodecs.COMPONENT, "shown").forGetter(Given::shown)
+                Codecs.optionalFieldOf(Codecs.COMPONENT, "shown").forGetter(Given::shown)
         ).apply(instance, Given::new));
 
         Given withListed(@Nullable ResourceLocation node, @Nullable StoryText name) {

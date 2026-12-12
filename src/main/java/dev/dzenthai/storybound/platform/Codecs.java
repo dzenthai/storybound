@@ -10,6 +10,7 @@ import com.mojang.serialization.RecordBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.ExtraCodecs;
 import java.util.List;
 import java.util.Objects;
@@ -26,6 +27,7 @@ import java.util.stream.Stream;
  * {@code optionalFieldOf} drops a wrong value silently, as if the field were absent.</li>
  * <li>{@link #THROW} and {@link #throwing}: what {@code getOrThrow(false, ...)} is given, so a failed result throws
  * {@link IllegalStateException} or the exception the caller names.</li>
+ * <li>{@link #COMPONENT}: a text component that comes back from NBT as it went in.</li>
  * </ul>
  */
 public final class Codecs {
@@ -44,6 +46,19 @@ public final class Codecs {
             return DataResult.error(e::getMessage);
         }
     }, CompoundTag::toString);
+
+    /**
+     * A text component kept as its JSON in a string, the way the game keeps one in NBT; the tree form is read too. Through
+     * NBT the tree brings {@code bold} and the other flags back as bytes, which the component reader takes for false.
+     */
+    public static final Codec<Component> COMPONENT = withAlternative(Codec.STRING.<Component>comapFlatMap(json -> {
+        try {
+            Component component = Component.Serializer.fromJson(json);
+            return component != null ? DataResult.success(component) : DataResult.error(() -> "Not a text component: " + json);
+        } catch (RuntimeException e) {
+            return DataResult.error(e::getMessage);
+        }
+    }, Component.Serializer::toJson), ExtraCodecs.COMPONENT);
 
     private Codecs() {}
 

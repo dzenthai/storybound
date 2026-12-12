@@ -40,6 +40,15 @@ public final class ShaderPacks {
         return inUse() ? RenderLevelStageEvent.Stage.AFTER_ENTITIES : RenderLevelStageEvent.Stage.AFTER_WEATHER;
     }
 
+    /**
+     * The pose stack the world overlay is drawn with, drawn before the stage ends. The event's pose stack holds the
+     * camera's rotation; after the weather Minecraft has put it into the model-view matrix as well, so a fresh stack
+     * there, or it would turn twice.
+     */
+    public static com.mojang.blaze3d.vertex.PoseStack overlayPose(RenderLevelStageEvent event) {
+        return event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER ? new com.mojang.blaze3d.vertex.PoseStack() : event.getPoseStack();
+    }
+
     /** Fast stage check that skips querying Iris on the ~10 level stages that are never world overlay stages. */
     public static boolean isWorldOverlayStage(RenderLevelStageEvent.Stage stage) {
         if (stage != RenderLevelStageEvent.Stage.AFTER_ENTITIES && stage != RenderLevelStageEvent.Stage.AFTER_WEATHER) {

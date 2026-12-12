@@ -155,7 +155,7 @@ public final class AreaRings {
         float partialTick = event.getPartialTick();
         Vec3 player = minecraft.player.getPosition(partialTick);
         Vec3 camera = event.getCamera().getPosition();
-        PoseStack pose = event.getPoseStack();
+        PoseStack pose = ShaderPacks.overlayPose(event);
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         double y = height(minecraft.player, player);
         List<Edge> edges = new ArrayList<>();

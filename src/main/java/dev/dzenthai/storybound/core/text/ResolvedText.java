@@ -7,7 +7,6 @@ import java.util.Optional;
 import net.minecraft.locale.Language;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.ExtraCodecs;
 import dev.dzenthai.storybound.platform.ByteBufCodecs;
 import dev.dzenthai.storybound.platform.StreamCodec;
 import dev.dzenthai.storybound.platform.Codecs;
@@ -20,7 +19,7 @@ public record ResolvedText(String key, boolean literal, List<Component> args, Op
     public static final Codec<ResolvedText> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("key").forGetter(ResolvedText::key),
             Codecs.optionalFieldOf(Codec.BOOL, "literal", false).forGetter(ResolvedText::literal),
-            Codecs.optionalFieldOf(ExtraCodecs.COMPONENT.listOf(), "args", List.of()).forGetter(ResolvedText::args),
+            Codecs.optionalFieldOf(Codecs.COMPONENT.listOf(), "args", List.of()).forGetter(ResolvedText::args),
             Codecs.optionalFieldOf(Codec.STRING, "fallback").forGetter(ResolvedText::fallback),
             Codecs.optionalFieldOf(Codec.STRING, "variant").forGetter(ResolvedText::variant)
     ).apply(instance, ResolvedText::new));

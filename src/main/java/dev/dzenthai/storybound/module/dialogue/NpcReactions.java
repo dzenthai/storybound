@@ -83,6 +83,12 @@ public final class NpcReactions {
         if (!(npc.level() instanceof ServerLevel level) || !Dialogues.isEnabled() || !NpcBindings.mayReactToDamage(npc)) {
             return;
         }
+        // Only a hit the NPC would take: Forge asks before the game's own refusals.
+        net.minecraft.world.damagesource.DamageSource source = event.getSource();
+        if (npc.isInvulnerableTo(source) || npc.isDeadOrDying()
+                || source.is(DamageTypeTags.IS_FIRE) && npc.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE)) {
+            return;
+        }
         NpcBinding binding = NpcBindings.find(npc).map(NpcBindings.Found::binding).orElse(null);
         if (binding == null) {
             return;

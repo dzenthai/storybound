@@ -96,7 +96,7 @@ public final class WorldConditions {
     /**
      * {@code { "type": "has_item", "item": "minecraft:emerald", "count": 5 }} or with {@code "tag"}: carried anywhere in
      * the inventory, armour slots too. With {@code "worn": true}, only what the player has on
-     * ({@code { "type": "has_item", "tag": "minecraft:chest_armor", "worn": true }}).
+     * ({@code { "type": "has_item", "tag": "minecraft:trimmable_armor", "worn": true }}).
      */
     public record HasItem(ItemMatcher matcher, int count, boolean worn) implements Condition {
         public static final MapCodec<HasItem> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
