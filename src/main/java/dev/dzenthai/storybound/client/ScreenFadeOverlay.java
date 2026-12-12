@@ -5,11 +5,13 @@ import net.minecraft.Util;
 import dev.dzenthai.storybound.platform.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 
 /**
  * The screen fade on the client ({@code ScreenFade}): rises from the alpha it has now to full over {@code in}, holds
  * for {@code stay}, clears over {@code out}, in real time so it stays smooth. A GUI layer over the world and the HUD,
- * under the titles and the dialogue subtitles. Cleared at once on death and on leaving the world.
+ * under the titles and the dialogue subtitles. Cleared at once on death and on leaving the world. Drawn without the
+ * depth test: the hotbar's items stand nearer than the layer and would show through the black.
  */
 public final class ScreenFadeOverlay {
     private static float from;
@@ -73,16 +75,16 @@ public final class ScreenFadeOverlay {
         }
         if (color == 0) {
             int a = Math.min(255, Math.round(Math.max(overlayAlpha, transitionAlpha) * 255));
-            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), a << 24);
+            graphics.fill(RenderType.guiOverlay(), 0, 0, graphics.guiWidth(), graphics.guiHeight(), a << 24);
             return;
         }
         if (overlayAlpha > 0) {
             int a = Math.min(255, Math.round(overlayAlpha * 255));
-            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (a << 24) | color);
+            graphics.fill(RenderType.guiOverlay(), 0, 0, graphics.guiWidth(), graphics.guiHeight(), (a << 24) | color);
         }
         if (transitionAlpha > 0) {
             int a = Math.min(255, Math.round(transitionAlpha * 255));
-            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), a << 24);
+            graphics.fill(RenderType.guiOverlay(), 0, 0, graphics.guiWidth(), graphics.guiHeight(), a << 24);
         }
     }
 }

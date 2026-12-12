@@ -16,6 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(value = GameRenderer.class, priority = 1500)
 public abstract class GameRendererMixin {
+    /** The scene's pose for the frame, before the game asks for the FOV (which 1.20.1 does before the camera's set-up). */
+    @Inject(method = "renderLevel", at = @At("HEAD"), require = 0)
+    private void storybound$sceneFrame(float partialTick, long finishTimeNano, com.mojang.blaze3d.vertex.PoseStack poseStack, CallbackInfo info) {
+        SceneCamera.prepare(partialTick);
+    }
+
     @Inject(method = "renderLevel",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/client/Camera;setup(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;ZZF)V",
@@ -23,7 +29,7 @@ public abstract class GameRendererMixin {
             require = 0)
     private void storybound$dialogueCamera(float partialTick, long finishTimeNano, com.mojang.blaze3d.vertex.PoseStack poseStack, CallbackInfo info) {
         net.minecraft.client.Camera camera = ((GameRenderer) (Object) this).getMainCamera();
-        if (!SceneCamera.apply(camera, partialTick)) {
+        if (!SceneCamera.apply(camera)) {
             DialogueCamera.apply(camera);
         }
     }

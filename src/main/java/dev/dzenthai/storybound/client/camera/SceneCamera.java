@@ -41,6 +41,8 @@ public final class SceneCamera {
     private static @Nullable ScenePath cachedPathA;
     private static @Nullable ScenePayloads.Shot cachedPathShotB;
     private static @Nullable ScenePath cachedPathB;
+    /** The current frame's pose, from {@link #prepare}; null when the camera is not the scene's. */
+    private static @Nullable Pose placed;
     /** Active camera FOV set by the current frame's pose (0 when using the player's own FOV). */
     private static float activeFov;
     /** Active camera roll (Dutch tilt / bank + shake) in degrees for the current frame. */
@@ -138,33 +140,51 @@ public final class SceneCamera {
         return (float) (impulseIntensity * decay);
     }
 
-    /** Places the frame for the scene; false when no scene plays and the camera is someone else's. */
-    public static boolean apply(Camera camera, float partialTick) {
+    /**
+     * Places the frame {@link #prepare} worked out; false when no scene plays and the camera is someone else's. Called
+     * once the game has set the camera up for the frame.
+     */
+    public static boolean apply(Camera camera) {
+        Pose pose = placed;
+        if (pose == null) {
+            return false;
+        }
+        CameraAccessor accessor = (CameraAccessor) camera;
+        accessor.storybound$setDetached(true);
+        accessor.storybound$setRotation(pose.yaw(), pose.pitch());
+        accessor.storybound$setPosition(pose.pos());
+        return true;
+    }
+
+    /**
+     * Works out the frame's pose, its FOV and roll at the start of the frame: in 1.20.1 the game asks for the FOV before
+     * it sets the camera up, and a pose worked out only then gave each cut one frame of the shot before's FOV.
+     */
+    public static void prepare(float partialTick) {
+        placed = framePose(partialTick);
+        if (placed == null) {
+            activeFov = 0f;
+            activeRoll = 0f;
+        }
+    }
+
+    /** The pose that takes the frame, with {@link #activeFov} and {@link #activeRoll} set; null when none does. */
+    private static @Nullable Pose framePose(float partialTick) {
         if (preview != null && !ClientScene.framing()) {
             Pose pose = preview.apply(partialTick);
             if (pose == null) {
-                activeFov = 0f;
-                activeRoll = 0f;
-                return false;
+                return null;
             }
             activeFov = pose.fov();
             activeRoll = pose.roll();
-            CameraAccessor accessor = (CameraAccessor) camera;
-            accessor.storybound$setDetached(true);
-            accessor.storybound$setRotation(pose.yaw(), pose.pitch());
-            accessor.storybound$setPosition(pose.pos());
-            return true;
+            return pose;
         }
         if (!ClientScene.framing()) {
-            activeFov = 0f;
-            activeRoll = 0f;
-            return false;
+            return null;
         }
         List<ScenePayloads.Shot> shots = ClientScene.shots();
         if (shots.isEmpty()) {
-            activeFov = 0f;
-            activeRoll = 0f;
-            return false;
+            return null;
         }
         double time = ClientScene.time(partialTick);
         int index = 0;
@@ -204,11 +224,7 @@ public final class SceneCamera {
         }
         activeFov = pose.fov();
         activeRoll = pose.roll() + shakeRoll;
-        CameraAccessor accessor = (CameraAccessor) camera;
-        accessor.storybound$setDetached(true);
-        accessor.storybound$setRotation(pose.yaw() + shakeYaw, pose.pitch() + shakePitch);
-        accessor.storybound$setPosition(pose.pos());
-        return true;
+        return new Pose(pose.pos(), pose.yaw() + shakeYaw, pose.pitch() + shakePitch, pose.fov(), pose.roll());
     }
 
     public record Pose(Vec3 pos, float yaw, float pitch, float fov, float roll) {

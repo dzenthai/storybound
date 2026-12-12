@@ -345,8 +345,6 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    // Every error at once while the port is in progress.
-    options.compilerArgs.addAll(['-Xmaxerrs', '100000'])
 }
 
 // The game test server reuses its world; world and party SavedData must not leak between runs.

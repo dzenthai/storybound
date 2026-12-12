@@ -10,6 +10,7 @@
     "LecternBlockEntityMixin",
     "LivingEntityAccessor",
     "MobAccessor",
+    "VillagerAccessor",
     "MobTickMixin",
     "SleepInBedMixin",
     "SlotMixin"

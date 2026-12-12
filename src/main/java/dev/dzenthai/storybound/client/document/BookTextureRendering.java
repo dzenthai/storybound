@@ -16,8 +16,11 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.client.event.RegisterShadersEvent;
 import org.jetbrains.annotations.Nullable;
 
-/** Gives printed reading surfaces a solid pixel contour without translucent cutout fringe. */
-@Mod.EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT)
+/**
+ * Gives printed reading surfaces a solid pixel contour without translucent cutout fringe. The shader is registered on
+ * the mod bus: Forge posts {@code RegisterShadersEvent} there, and a subscriber on the game bus never hears it.
+ */
+@Mod.EventBusSubscriber(modid = Storybound.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class BookTextureRendering {
     private static @Nullable ShaderInstance cutout;
 

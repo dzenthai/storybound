@@ -303,8 +303,9 @@ public final class WorldRuleEvents {
         }
         event.setResult(Event.Result.DENY);
         lock.rule().replaceWith().ifPresent(replacement -> {
-            // Only replace on positions where the blocked mob actually passed vanilla spawn rules and obstruction
-            boolean wouldSpawn = (event.getSpawner() != null
+            // Only replace on positions where the blocked mob actually passed vanilla spawn rules and obstruction. A
+            // spawner skips the rules; Forge 1.20.1 posts its check without the spawner, so the spawn type tells it.
+            boolean wouldSpawn = (event.getSpawnType() == MobSpawnType.SPAWNER
                     || mob.checkSpawnRules(event.getLevel(), event.getSpawnType()))
                     && mob.checkSpawnObstruction(event.getLevel());
             if (wouldSpawn) {

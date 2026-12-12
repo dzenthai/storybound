@@ -89,7 +89,9 @@ final class SceneScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float frameTime) {
+        // The game passes the time since the last frame here; the scene's fades need the share of the current tick.
+        float partialTick = Minecraft.getInstance().getPartialTick();
         float holdProgress = updateSkipHold();
         int bar = Math.round(height * BAR * ClientScene.letterboxProgress(partialTick));
         graphics.drawManaged(() -> {

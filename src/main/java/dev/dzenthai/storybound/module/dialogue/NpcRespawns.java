@@ -50,8 +50,8 @@ public final class NpcRespawns extends SavedData {
     public static final int DELAY_TICKS = 100;
     private static final int CHECK_INTERVAL = 10;
     /** What the copy does not keep from the moment it was gone: it comes back still, unhurt and on its own. */
-    private static final List<String> RESET = List.of("Health", "DeathTime", "HurtTime", "HurtByTimestamp", "Fire", "active_effects", "Motion",
-            "FallDistance", "Air", "AbsorptionAmount", "Passengers", "leash");
+    private static final List<String> RESET = List.of("Health", "DeathTime", "HurtTime", "HurtByTimestamp", "Fire", "ActiveEffects", "Motion",
+            "FallDistance", "Air", "AbsorptionAmount", "Passengers", "Leash");
     private static final SavedDataFactory<NpcRespawns> FACTORY = new SavedDataFactory<>(() -> new NpcRespawns(List.of()), NpcRespawns::load);
 
     /**

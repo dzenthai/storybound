@@ -189,7 +189,7 @@
   "music_finale": {
     "sounds": [
       {
-        "name": "minecraft:music/game/end/alpha",
+        "name": "minecraft:music/game/end/credits",
         "stream": true,
         "volume": 0.9
       }

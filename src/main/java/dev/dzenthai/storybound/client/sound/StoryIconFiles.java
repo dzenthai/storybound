@@ -150,6 +150,12 @@ public final class StoryIconFiles {
         String[] kinds = {"book", "scroll", "note", "letter", "contract"};
         for (int i = 0; i < kinds.length; i++) {
             overrides.add(override("storybound:kind", (i + 1) / 10.0, "storybound:item/document_" + kinds[i]));
+            if (i == 0) {
+                // The book held open while it is read.
+                JsonObject open = override("storybound:kind", 0.1, "storybound:item/document_book_reading");
+                open.getAsJsonObject("predicate").addProperty("storybound:open", 1.0);
+                overrides.add(open);
+            }
         }
         icons.stream().sorted(java.util.Comparator.comparingInt(Icon::number))
                 .forEach(icon -> overrides.add(override("custom_model_data", icon.number(), icon.namespace() + ":item/story_icon/" + icon.name())));

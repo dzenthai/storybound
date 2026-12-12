@@ -112,7 +112,7 @@
     },
     {
       "type": "run_command",
-      "command": "summon minecraft:firework_rocket ~2 ~1 ~ {LifeTime:28,FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":{flight_duration:1b,explosions:[{shape:\"large_ball\",colors:[I;16766976,16711680],has_trail:1b,has_twinkle:1b}]}}}}"
+      "command": "summon minecraft:firework_rocket ~2 ~1 ~ {LifeTime:28,FireworksItem:{id:\"minecraft:firework_rocket\",Count:1b,tag:{Fireworks:{Flight:1b,Explosions:[{Type:1b,Colors:[I;16766976,16711680],Trail:1b,Flicker:1b}]}}}}"
     },
     {
       "type": "wait",
@@ -120,7 +120,7 @@
     },
     {
       "type": "run_command",
-      "command": "summon minecraft:firework_rocket ~-2 ~1 ~ {LifeTime:28,FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":{flight_duration:1b,explosions:[{shape:\"large_ball\",colors:[I;65535,16777215],has_trail:1b,has_twinkle:1b}]}}}}"
+      "command": "summon minecraft:firework_rocket ~-2 ~1 ~ {LifeTime:28,FireworksItem:{id:\"minecraft:firework_rocket\",Count:1b,tag:{Fireworks:{Flight:1b,Explosions:[{Type:1b,Colors:[I;65535,16777215],Trail:1b,Flicker:1b}]}}}}"
     },
     {
       "type": "wait",
@@ -128,7 +128,7 @@
     },
     {
       "type": "run_command",
-      "command": "summon minecraft:firework_rocket ~0 ~1 ~ {LifeTime:28,FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":{flight_duration:1b,explosions:[{shape:\"large_ball\",colors:[I;16753920,8388736],has_trail:1b,has_twinkle:1b}]}}}}"
+      "command": "summon minecraft:firework_rocket ~0 ~1 ~ {LifeTime:28,FireworksItem:{id:\"minecraft:firework_rocket\",Count:1b,tag:{Fireworks:{Flight:1b,Explosions:[{Type:1b,Colors:[I;16753920,8388736],Trail:1b,Flicker:1b}]}}}}"
     },
     {
       "type": "play_sound",

@@ -85,7 +85,7 @@
           "description": "Whether this rule is active. Turn off to disable it without deleting."
         },
         "entities": {
-          "description": "Locked mobs: an entity id, a #tag (#minecraft:undead), or a list of them.",
+          "description": "Locked mobs: an entity id, a #tag (#minecraft:skeletons), or a list of them.",
           "$ref": "logic.schema.json#/definitions/id_list"
         },
         "dimension": {
@@ -112,7 +112,7 @@
         "block_spawners": {
           "type": "boolean",
           "default": false,
-          "description": "Also block monster spawners and trial spawners (otherwise only natural, chunk, patrol, and reinforcement spawns are blocked)."
+          "description": "Also block monster spawners (otherwise only natural, chunk, patrol, and reinforcement spawns are blocked)."
         },
         "replace_with": {
           "description": "Optional mob to spawn instead when this mob is blocked (e.g. minecraft:zombie).",
@@ -224,7 +224,7 @@
           ]
         },
         "entities": {
-          "description": "Mob drops: an entity id, a #tag (#minecraft:undead), or a list of mobs whose loot is modified.",
+          "description": "Mob drops: an entity id, a #tag (#minecraft:skeletons), or a list of mobs whose loot is modified.",
           "$ref": "logic.schema.json#/definitions/id_list"
         },
         "dimension": {

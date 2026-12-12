@@ -45,6 +45,8 @@ in a resource pack. How to format it is described in [Long texts](languages.md#l
 - loot tables, with `set_components` and `storybound:document`;
 - KubeJS: `Item.of('storybound:document', '[storybound:document={id:"mypack:x"}]')`.
 
+On Forge 1.20.1 the last two are written differently, see [Minecraft 1.20.1 (Forge)](README.md#minecraft-1201-forge).
+
 The Storybound creative tab lists every document.
 
 ### Documents in chests

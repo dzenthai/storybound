@@ -51,14 +51,7 @@ public final class Codecs {
      * A text component kept as its JSON in a string, the way the game keeps one in NBT; the tree form is read too. Through
      * NBT the tree brings {@code bold} and the other flags back as bytes, which the component reader takes for false.
      */
-    public static final Codec<Component> COMPONENT = withAlternative(Codec.STRING.<Component>comapFlatMap(json -> {
-        try {
-            Component component = Component.Serializer.fromJson(json);
-            return component != null ? DataResult.success(component) : DataResult.error(() -> "Not a text component: " + json);
-        } catch (RuntimeException e) {
-            return DataResult.error(e::getMessage);
-        }
-    }, Component.Serializer::toJson), ExtraCodecs.COMPONENT);
+    public static final Codec<Component> COMPONENT = withAlternative(ExtraCodecs.FLAT_COMPONENT, ExtraCodecs.COMPONENT);
 
     private Codecs() {}
 

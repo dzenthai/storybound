@@ -16,7 +16,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** "Storybound quests": the quest's title, its items in a row and what it wants with them. */
+/**
+ * "Storybound quests": the quest's title, its items in a row and what it wants with them. Written for every JEI 15:
+ * before 15.20 a category must give {@code getBackground} and a slot has no {@code setStandardSlotBackground}.
+ */
 final class QuestRecipeCategory implements IRecipeCategory<QuestRecipe> {
     private static final int WIDTH = 162;
     private static final int HEIGHT = 44;
@@ -24,9 +27,19 @@ final class QuestRecipeCategory implements IRecipeCategory<QuestRecipe> {
     private static final int MAX_SLOTS = 8;
 
     private final IDrawable icon;
+    private final IDrawable background;
+    private final IDrawable slot;
 
     QuestRecipeCategory(IGuiHelper helper) {
         icon = helper.createDrawableItemStack(new ItemStack(Items.WRITABLE_BOOK));
+        background = helper.createBlankDrawable(WIDTH, HEIGHT);
+        slot = helper.getSlotDrawable();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public IDrawable getBackground() {
+        return background;
     }
 
     @Override
@@ -61,7 +74,7 @@ final class QuestRecipeCategory implements IRecipeCategory<QuestRecipe> {
                 ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT;
         List<List<ItemStack>> slots = recipe.slots();
         for (int i = 0; i < slots.size() && i < MAX_SLOTS; i++) {
-            builder.addSlot(role, 1 + i * 20, 13).setStandardSlotBackground().addItemStacks(slots.get(i));
+            builder.addSlot(role, 1 + i * 20, 13).setBackground(slot, -1, -1).addItemStacks(slots.get(i));
         }
     }
 

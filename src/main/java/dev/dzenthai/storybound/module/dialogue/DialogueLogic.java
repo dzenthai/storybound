@@ -14,18 +14,16 @@ import dev.dzenthai.storybound.core.logic.StoryContext;
 import dev.dzenthai.storybound.core.logic.Trigger;
 import dev.dzenthai.storybound.core.logic.TriggerType;
 import dev.dzenthai.storybound.core.logic.action.SceneActions;
-import java.lang.reflect.Method;
+import dev.dzenthai.storybound.mixin.VillagerAccessor;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.trading.Merchant;
 import net.minecraftforge.registries.RegistryObject;
 import net.minecraftforge.registries.DeferredRegister;
-import org.jetbrains.annotations.Nullable;
 import dev.dzenthai.storybound.platform.Codecs;
 
 /** The dialogue module's additions to the logic language. */
@@ -141,35 +139,12 @@ public final class DialogueLogic {
                     throw new StoryException(Component.translatableWithFallback("storybound.dialogue.trade_refused",
                             "Cannot open trade: the villager does not trade right now"));
                 }
-                if (START_TRADING != null) {
-                    // The vanilla path: reputation discounts and Hero of the Village apply.
-                    try {
-                        START_TRADING.invoke(villager, player);
-                        return;
-                    } catch (ReflectiveOperationException | RuntimeException e) {
-                        Storybound.LOGGER.warn("Storybound: Villager.startTrading failed, opening the trade directly", e);
-                    }
-                }
-                merchant.setTradingPlayer(player);
-                merchant.openTradingScreen(player, entity.getDisplayName(), villager.getVillagerData().getLevel());
+                // The vanilla path: reputation discounts and Hero of the Village apply.
+                ((VillagerAccessor) villager).storybound$startTrading(player);
                 return;
             }
             merchant.setTradingPlayer(player);
             merchant.openTradingScreen(player, entity.getDisplayName(), 1);
-        }
-
-        /** {@code Villager#startTrading}: private; the same name at runtime, as NeoForge runs with Mojang's names. */
-        private static final @Nullable Method START_TRADING = findStartTrading();
-
-        private static @Nullable Method findStartTrading() {
-            try {
-                Method method = Villager.class.getDeclaredMethod("startTrading", Player.class);
-                method.setAccessible(true);
-                return method;
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                Storybound.LOGGER.warn("Storybound: Villager.startTrading not found; villagers open trades without discounts", e);
-                return null;
-            }
         }
     }
 

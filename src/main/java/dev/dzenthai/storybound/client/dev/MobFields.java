@@ -70,10 +70,10 @@ public final class MobFields {
      * mob from another. The base of every mob, not any kind's own.
      */
     private static final Set<String> NOISE = Set.of("Pos", "Motion", "Rotation", "FallDistance", "Fire", "Air", "OnGround", "Invulnerable",
-            "PortalCooldown", "UUID", "Health", "HurtTime", "HurtByTimestamp", "DeathTime", "AbsorptionAmount", "Attributes", "active_effects",
+            "PortalCooldown", "UUID", "Health", "HurtTime", "HurtByTimestamp", "DeathTime", "AbsorptionAmount", "Attributes", "ActiveEffects",
             "FallFlying", "Brain", "ArmorItems", "HandItems", "ArmorDropChances", "HandDropChances", "body_armor_item", "body_armor_drop_chance",
-            "LeftHanded", "CanPickUpLoot", "PersistenceRequired", "leash", "Tags", "CustomName", "CustomNameVisible", "Silent", "NoGravity",
-            "Glowing", "TicksFrozen", "HasVisualFire", "Passengers", "neoforge:attachments", "NeoForgeData", "SleepingX", "SleepingY", "SleepingZ",
+            "LeftHanded", "CanPickUpLoot", "PersistenceRequired", "Leash", "Tags", "CustomName", "CustomNameVisible", "Silent", "NoGravity",
+            "Glowing", "TicksFrozen", "HasVisualFire", "Passengers", "ForgeCaps", "ForgeData", "SleepingX", "SleepingY", "SleepingZ",
             "InLove", "LoveCause", "AngerTime", "AngryAt", "OwnerUUID", "Owner", "Sitting", "WanderTarget", "DespawnDelay");
     /** Left out where the form asks the age itself. */
     private static final Set<String> AGE = Set.of("Age", "ForcedAge", "IsBaby");

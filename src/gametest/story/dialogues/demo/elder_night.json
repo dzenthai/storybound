@@ -149,24 +149,24 @@
               {},
               {
                 "id": "minecraft:jack_o_lantern",
-                "count": 1
+                "Count": 1
               }
             ],
             "HandItems": [
               {
                 "id": "minecraft:iron_hoe",
-                "count": 1
+                "Count": 1
               },
               {}
             ],
-            "attributes": [
+            "Attributes": [
               {
-                "id": "minecraft:generic.max_health",
-                "base": 60
+                "Name": "minecraft:generic.max_health",
+                "Base": 60
               },
               {
-                "id": "minecraft:generic.attack_damage",
-                "base": 5
+                "Name": "minecraft:generic.attack_damage",
+                "Base": 5
               }
             ],
             "Health": 60,

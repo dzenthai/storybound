@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 /**
@@ -133,11 +134,13 @@ public final class HudChrome {
         graphics.pose().pushPose();
         try {
             graphics.pose().translate(centerX, centerY, 50.0);
-            graphics.pose().scale(adjustedScale, adjustedScale, -adjustedScale);
+            // As the inventory does it: PoseStack.scale with one negative axis ruins the normals in this version (the
+            // lighting goes flat, black under a shader pack).
+            graphics.pose().mulPoseMatrix(new Matrix4f().scaling(adjustedScale, adjustedScale, -adjustedScale));
             graphics.pose().translate(0.0f, entity.getBbHeight() / 2.0f + yOffset * entityScale, 0.0f);
             graphics.pose().mulPose(pose);
             Lighting.setupForEntityInInventory();
-            dispatcher.overrideCameraOrientation(camera.conjugate(new Quaternionf()).rotateY((float) Math.PI));
+            dispatcher.overrideCameraOrientation(camera.conjugate(new Quaternionf()));
             dispatcher.setRenderShadow(false);
             RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0f, 1.0f,
                     graphics.pose(), entityBuffers, LightTexture.FULL_BRIGHT));

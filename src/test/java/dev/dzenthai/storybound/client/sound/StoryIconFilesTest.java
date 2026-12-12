@@ -6,7 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -58,13 +61,19 @@ class StoryIconFilesTest {
         file("my_story/b.png", png(16, 16));
         file("my_story/c.png", png(16, 16));
         JsonArray overrides = JsonParser.parseString(StoryIconFiles.documentModel(StoryIconFiles.scan(folder).icons())).getAsJsonObject().getAsJsonArray("overrides");
-        assertEquals(8, overrides.size(), "the five kinds, then the three icons");
+        JsonArray kinds;
+        try (Reader reader = new InputStreamReader(StoryIconFilesTest.class.getResourceAsStream("/assets/storybound/models/item/document.json"), StandardCharsets.UTF_8)) {
+            kinds = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("overrides");
+        }
+        assertEquals(kinds.size() + 3, overrides.size(), "the kinds, then the three icons");
+        for (int i = 0; i < kinds.size(); i++) {
+            assertEquals(kinds.get(i), overrides.get(i), "the kinds keep their icons, the open book too, as the mod's own model has them");
+        }
         double previous = 0;
-        for (int i = 5; i < overrides.size(); i++) {
+        for (int i = kinds.size(); i < overrides.size(); i++) {
             double value = overrides.get(i).getAsJsonObject().getAsJsonObject("predicate").get("custom_model_data").getAsDouble();
             assertTrue(value > previous, "smallest first: an override matches from its number up and the last match wins");
             previous = value;
         }
-        assertEquals("storybound:item/document_book", overrides.get(0).getAsJsonObject().get("model").getAsString(), "the kinds keep their icons");
     }
 }

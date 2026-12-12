@@ -293,7 +293,7 @@ public final class SceneActions {
 
         private void leash(StoryContext context, Entity spawned, EntitySelector selector) {
             String what = BuiltInRegistries.ENTITY_TYPE.getKey(entity).toString();
-            if (!(spawned instanceof Mob leashable) || !leashable.canBeLeashed(null)) {
+            if (!(spawned instanceof Mob leashable) || !leashable.canBeLeashed(context.player())) {
                 StoryTrace.note(context.player(), "spawn_entity", what + " cannot be put on a lead: spawned loose");
                 return;
             }

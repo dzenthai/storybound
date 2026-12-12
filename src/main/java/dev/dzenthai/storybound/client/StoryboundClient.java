@@ -186,9 +186,10 @@ public final class StoryboundClient {
     // Below chat and titles, above the vanilla HUD; hidden by F1 and F3 like the rest of it.
     private static void onRegisterGuiLayers(RegisterGuiOverlaysEvent event) {
         ResourceLocation crosshair = VanillaGuiOverlay.CROSSHAIR.id();
-        // Under the crosshair and the rest of the HUD: markers belong to the world.
-        event.registerBelow(crosshair, "waypoint_markers", layer(WaypointMarkers::render));
-        event.registerBelow(crosshair, "speech_bubbles", layer(SpeechBubbles::render));
+        // Under the hotbar, the crosshair and the rest of the HUD: markers belong to the world. In 1.20.1 the hotbar
+        // comes before the crosshair, so below the crosshair would be over the hotbar.
+        event.registerBelow(VanillaGuiOverlay.HOTBAR.id(), "waypoint_markers", layer(WaypointMarkers::render));
+        event.registerBelow(VanillaGuiOverlay.HOTBAR.id(), "speech_bubbles", layer(SpeechBubbles::render));
         event.registerAbove(crosshair, "talk_hint", layer(TalkHint::render));
         event.registerAbove(crosshair, "observation", layer(ObservationHud::render));
         event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), "quest_tracker", layer(QuestHud::render));

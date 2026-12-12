@@ -74,7 +74,7 @@ modId = "epicfight"
 mandatory = false
 versionRange = "[20.15,)"
 ordering = "NONE"
-side = "BOTH"
+side = "CLIENT"
 
 # Items quests ask for and give show as recipes of a "Storybound quests" category.
 [[dependencies.${mod_id}]]

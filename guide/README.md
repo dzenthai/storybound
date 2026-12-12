@@ -169,6 +169,9 @@ The Forge 1.20.1 version has the same features and reads the same story files. W
 
   In the editor, "Copy from main hand" writes it for you. Items with components in a story written for 1.21 have to
   be rewritten this way.
+- A document item outside the story's own files carries its id in the same tag. In a loot table it is the
+  `set_nbt` function with `{StoryboundDocument:"mypack:x"}`; in KubeJS it is
+  `Item.of('storybound:document', '{StoryboundDocument:"mypack:x"}')`.
 - Wolves have no variants. The trial spawner and the music discs `creator` and `precipice` do not exist yet.
 - Some tags came after 1.20.1: the entity tags `#minecraft:zombies`, `#minecraft:illager` and `#minecraft:undead`,
   and the item tag `#minecraft:chest_armor`. `#minecraft:raiders` and `#minecraft:skeletons` are there.

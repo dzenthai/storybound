@@ -133,6 +133,10 @@ public final class Attachments {
 
         CompoundTag save() {
             CompoundTag tag = new CompoundTag();
+            if (values.isEmpty()) {
+                // Most entities: an arrow or an item on the ground has nothing of the mod's.
+                return tag;
+            }
             RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, entity.level().registryAccess());
             values.forEach((type, value) -> {
                 Tag saved = encode(type, value, ops);
@@ -144,6 +148,9 @@ public final class Attachments {
         }
 
         void load(CompoundTag tag) {
+            if (tag.isEmpty()) {
+                return;
+            }
             RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, entity.level().registryAccess());
             for (String key : tag.getAllKeys()) {
                 ResourceLocation id = ResourceLocation.tryParse(key);

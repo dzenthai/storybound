@@ -129,7 +129,12 @@ public final class PayloadChannel {
         if (player == null) {
             return;
         }
-        entry.handle(buffer, player);
+        // Forge runs this inside a future nobody reads: without the catch an error would leave no trace.
+        try {
+            entry.handle(buffer, player);
+        } catch (RuntimeException e) {
+            Storybound.LOGGER.error("Storybound: failed to handle packet {}", id, e);
+        }
     }
 
     /** The whole packet once its last frame is in, otherwise null. */
