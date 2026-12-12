@@ -6,7 +6,7 @@
   **Story: Yes / No** (Yes by default; game rule `storyboundStory`, off in older worlds and on dedicated servers). With
   Yes, the player starts 150–200 blocks from a village, and the story is copied into the story folder
   (`config/storybound/vanilla/`) to open and change in the editor; a copy already there is kept. Elsewhere it installs
-  with **⬇ Install** in the stories list or `/storybound story install vanilla [replace]`.
+  with **Install** in the stories list or `/storybound story install vanilla [replace]`.
 - `spawn` in `project.json` keeps the start within a seventh of `distance` (it could land up to 64 blocks off), so a
   village at 175 means 150 to 200 blocks.
 - A structure waypoint points at the nearest structure: the search, like `/locate`, could take one across the map

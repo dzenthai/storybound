@@ -40,6 +40,10 @@ starts where Minecraft puts them. You can turn the story on or off later with
 `/gamerule storyboundStory true|false`; the starting point only changes for a new world. Worlds made before, and
 dedicated servers, start with it off.
 
+The story is made for one player. On a server where several people play it, the characters it brings into the world
+(Brann, the guests of the feast) appear once for the whole world, so only the first player to reach them gets the
+scene; the others' quests wait for a character who is already busy with someone else.
+
 When a world with the story starts, the story is copied into your story folder (`config/storybound/vanilla/`), so you
 can open it in the editor and change it; the world plays your copy. A copy already there is never replaced. In a
 world without the story, the stories list has **⬇ Install**, or run `/storybound story install vanilla`.
