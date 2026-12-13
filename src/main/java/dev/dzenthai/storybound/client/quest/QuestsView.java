@@ -466,11 +466,15 @@ public class QuestsView extends ListDetailView<QuestsView.Entry> {
         return detailWidth() < 180 ? 44 : super.buttonRowHeight();
     }
 
+    /** The difficulty's inks on the paper, easiest first: green, yellow, orange, red, burgundy. */
+    private static final int[] DIFFICULTY_INKS = {
+            UiPalette.GREEN_SHADOW, UiPalette.OCHRE, UiPalette.RED_LIGHT, UiPalette.RED, UiPalette.BURGUNDY};
+
     private Component difficultyLabel(ResourceLocation quest, QuestDefinition.Difficulty difficulty) {
-        Component label = DifficultyScale.forQuest(quest).render(difficulty);
-        int rank = DifficultyScale.forQuest(quest).stars(difficulty);
-        int ink = rank <= 1 ? UiPalette.GREEN_DARK : rank == 2 ? UiPalette.OCHRE_DARK : UiPalette.RED_SHADOW;
-        return Component.literal(label.getString()).withStyle(style -> style.withColor(ink));
+        DifficultyScale scale = DifficultyScale.forQuest(quest);
+        Component label = Component.literal(scale.render(difficulty).getString());
+        int shade = scale.shade(difficulty, DIFFICULTY_INKS.length);
+        return shade < 0 ? label : label.copy().withStyle(style -> style.withColor(DIFFICULTY_INKS[shade]));
     }
 
     public record Entry(ResourceLocation id, QuestDefinition definition, QuestProgress progress) {

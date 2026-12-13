@@ -477,6 +477,11 @@ class DevEditsTest {
         assertEquals("hud", FormView.nextChoice(presentation, "screen", "screen"), "a default written by hand moves on too");
         assertEquals("a", FormView.nextChoice(List.of("", "a", "b"), "", null), "without a default unset is its own step");
         assertEquals("off", FormView.nextChoice(List.of("auto", "off"), "", "auto"), "a required field with a default");
+        List<String> style = List.of("", "stars", "levels");
+        assertEquals("stars", FormView.nextChoice(style, "", "levels"), "the default last: unset goes on to the first choice");
+        assertEquals("levels", FormView.nextChoice(style, "stars", "levels"));
+        assertEquals("stars", FormView.nextChoice(style, "levels", "levels"), "unset after the default means the same, so it is passed over");
+        assertEquals("", FormView.nextChoice(List.of("", "levels"), "", "levels"), "nothing else to go to: it stays");
     }
 
     @Test

@@ -159,6 +159,22 @@ public record DifficultyScale(Style style, List<Level> levels) {
         return 0;
     }
 
+    /**
+     * Which of {@code count} shades, easiest first, a quest's difficulty takes: the scale's steps (5 stars, or its
+     * levels) spread over them, so the easiest takes the first and the hardest the last; -1 for a level not in the scale.
+     */
+    public int shade(QuestDefinition.Difficulty difficulty, int count) {
+        int rank = stars(difficulty);
+        if (rank == 0 || count < 1) {
+            return -1;
+        }
+        int steps = style == Style.STARS ? MAX_STARS : levels.size();
+        if (steps <= 1) {
+            return 0;
+        }
+        return Math.round((Math.min(rank, steps) - 1) * (count - 1) / (float) (steps - 1));
+    }
+
     /** What a quest's difficulty can be on this scale, easiest first: 1 to 5 stars, or the levels by id. */
     public List<QuestDefinition.Difficulty> choices() {
         List<QuestDefinition.Difficulty> choices = new ArrayList<>();

@@ -828,14 +828,29 @@ abstract class FormCore {
      * saves definitions in canonical form,
      * which leaves a default value out, so writing the default would come back
      * unset and the button would never get
-     * past it (a dialogue's presentation stuck on "screen").
+     * past it (a dialogue's presentation stuck on "screen"). A choice that means
+     * the same as the current one is passed over,
+     * so with the default last the step after it is the first choice, not unset
+     * (the difficulty's "Shown as" stuck on "Levels by name").
      *
      * @param values  the choices, "" (unset) first when the field is optional
      * @param current the value written, "" when unset
      */
     static String nextChoice(List<String> values, String current, @Nullable String byDefault) {
-        String effective = current.isEmpty() && byDefault != null && values.contains(byDefault) ? byDefault : current;
-        return values.get((values.indexOf(effective) + 1) % values.size());
+        String effective = meaning(values, current, byDefault);
+        int from = values.indexOf(effective);
+        for (int step = 1; step <= values.size(); step++) {
+            String next = values.get(Math.floorMod(from + step, values.size()));
+            if (!meaning(values, next, byDefault).equals(effective)) {
+                return next;
+            }
+        }
+        return current;
+    }
+
+    /** The value a choice stands for: unset stands for the default, when the default is one of the choices. */
+    private static String meaning(List<String> values, String value, @Nullable String byDefault) {
+        return value.isEmpty() && byDefault != null && values.contains(byDefault) ? byDefault : value;
     }
 
     static Component variantLabel(Node variant) {

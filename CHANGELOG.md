@@ -15,6 +15,14 @@ included. Where 1.20.1 differs:
 - Integrations: KubeJS 6 (2001.6 or newer), JEI 15, Cutscene API 1.6, Xaero's Minimap and World Map, JourneyMap,
   Shoulder Surfing 5, Epic Fight 20.
 
+Fixed since 0.3.0:
+
+- The Journal writes a quest's difficulty in five inks, green, yellow, orange, red and burgundy, spread over the
+  scale: each of the 5 stars its own, the default levels green, yellow, red, burgundy. From the third star on every
+  step was red.
+- In the editor, a choice button whose default is its last choice goes round: the story settings' "Shown as" stuck on
+  "Levels by name".
+
 ## 0.3.0
 
 - The story that comes with the mod: the prologue "Iron Heart" for vanilla Minecraft. A new world's Game tab has

@@ -233,6 +233,9 @@ You can have up to five levels. `name` is a translation key or the text itself. 
 A quest gives either a level or a number of stars. The first level equals one star, the second two stars, and so on,
 so you can switch styles later without editing every quest.
 
+The Journal writes the difficulty in inks that read on its paper: green, yellow, orange, red and burgundy, from the
+easiest step of the scale to the hardest. A level's `color` is shown in the editor.
+
 ## Pinned quests
 
 Players pin up to five quests to the HUD from the Quests tab. The most recently pinned one is the main one. A quest
