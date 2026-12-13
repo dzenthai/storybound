@@ -1,7 +1,7 @@
 {
   "letterbox": true,
   "skippable": false,
-  "music": "minecraft:music_disc.creator",
+  "music": "minecraft:music_disc.relic",
   "invulnerable": true,
   "world": "calm",
   "shots": [

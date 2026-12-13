@@ -1,7 +1,7 @@
 {
   "letterbox": true,
   "skippable": true,
-  "music": "minecraft:music_disc.precipice",
+  "music": "minecraft:music_disc.strad",
   "invulnerable": true,
   "world": "calm",
   "shots": [
